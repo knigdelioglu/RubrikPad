@@ -1153,14 +1153,14 @@ export const RubricBuilder: React.FC<RubricBuilderProps> = ({
                       <span className="font-bold text-blue-950">
                         Tek Değerlendirme, İki Sonuç Sistemi:
                       </span>{' '}
-                      {activeRubric.scoringMode === 'dual_weighted_book_and_speaking' ? (activeRubric.version ?? 0) >= 7 ? 'Kitap notunda K1–K4 70, K5–K7 onar puandır. K8–K10 yalnızca konuşma sınavında kullanılır. Konuşma notunda K1 10, K5–K10 sırasıyla 15, 20, 20, 15, 15, 5 puandır.' : 'Kitap notunda K5–K10 beşer puandır; konuşma notunda K1 10, K5–K10 sırasıyla 15, 20, 20, 15, 15, 5 puandır.' : 'Dört içerik ve altı konuşma ölçütü birer kez puanlanır.'}
+                      {activeRubric.scoringMode === 'dual_weighted_book_and_speaking' ? (activeRubric.version ?? 0) >= 8 ? 'Kitap notunda K1–K4 70, K5–K7 onar puandır. Konuşma sınavında yalnızca K5–K10 değerlendirilir; ağırlıkları bağımsız konuşma sınavıyla aynıdır: 20, 20, 20, 20, 10, 10.' : (activeRubric.version ?? 0) >= 7 ? 'Kitap notunda K1–K4 70, K5–K7 onar puandır. K8–K10 yalnızca konuşma sınavında kullanılır. Konuşma notunda K1 10, K5–K10 sırasıyla 15, 20, 20, 15, 15, 5 puandır.' : 'Kitap notunda K5–K10 beşer puandır; konuşma notunda K1 10, K5–K10 sırasıyla 15, 20, 20, 15, 15, 5 puandır.' : 'Dört içerik ve altı konuşma ölçütü birer kez puanlanır.'}
                     </div>
                     <div className="flex flex-wrap items-center gap-1.5 shrink-0 font-mono-num font-bold">
                       <span className="px-2 py-0.5 rounded bg-blue-900 text-white">
                         {activeRubric.scoringMode === 'dual_weighted_book_and_speaking' ? 'Kitap: İçerik 70 + Sunum 30' : 'Kitap: İçerik 70 + Konuşmanın %30’u'}
                       </span>
                       <span className="px-2 py-0.5 rounded bg-emerald-800 text-white">
-                        {activeRubric.scoringMode === 'dual_weighted_book_and_speaking' ? 'Konuşma: K1 10 + Konuşma 90' : 'Konuşma: 6 ölçüt 100'}
+                        {activeRubric.scoringMode === 'dual_weighted_book_and_speaking' ? (activeRubric.version ?? 0) >= 8 ? 'Konuşma: K5–K10 = 100' : 'Konuşma: K1 10 + Konuşma 90' : 'Konuşma: 6 ölçüt 100'}
                       </span>
                     </div>
                   </div>
