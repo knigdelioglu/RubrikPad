@@ -1259,6 +1259,7 @@ export const IndividualEvaluationView: React.FC<
                         )}
 
                         <RubricCriterionCard
+                          rubric={activeRubric}
                           criterion={criterion}
                           criterionIndex={cIdx}
                           selectedPoints={selectedPts}

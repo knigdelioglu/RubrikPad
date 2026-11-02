@@ -449,11 +449,11 @@ export function generatePaginatedSessionPdfBytes(
 
   const speakingCriteria = isDualRubric
     ? allCriteria.filter(
-        (c, idx) => getCriterionSection(c, idx, effectiveRubric) === 'speaking' || (effectiveRubric.scoringMode === 'dual_weighted_book_and_speaking' && idx === 0)
+        (c, idx) => getCriterionSection(c, idx, effectiveRubric) === 'speaking' || (effectiveRubric.scoringMode === 'dual_weighted_book_and_speaking' && (effectiveRubric.version ?? 0) < 8 && idx === 0)
       )
     : [];
   const weightedDual = effectiveRubric.scoringMode === 'dual_weighted_book_and_speaking';
-  const speakingCodes = weightedDual ? ['K1', 'K5', 'K6', 'K7', 'K8', 'K9', 'K10'] : speakingCriteria.map((_, i) => `S${i + 1}`);
+  const speakingCodes = weightedDual ? (effectiveRubric.version ?? 0) >= 8 ? ['K5', 'K6', 'K7', 'K8', 'K9', 'K10'] : ['K1', 'K5', 'K6', 'K7', 'K8', 'K9', 'K10'] : speakingCriteria.map((_, i) => `S${i + 1}`);
   const speakingStudentPages = includeSpeakingSection
     ? chunkArray(sessionStudents, Math.min(rowsPerPage, maxRowsForLegend(speakingCriteria.length + (weightedDual ? 4 : 0))))
     : [];
@@ -730,10 +730,14 @@ export function generatePaginatedSessionPdfBytes(
     });
 
     if (weightedDual) {
-      pushTextOp(ops, '/F1', 7, 36, legendY, 'Konuşma notu ağırlıkları: K1 10, K5 15, K6 20, K7 20, K8 15, K9 15, K10 5.');
+      pushTextOp(ops, '/F1', 7, 36, legendY, (effectiveRubric.version ?? 0) >= 8
+        ? 'Konuşma notu ağırlıkları: K5 20, K6 20, K7 20, K8 20, K9 10, K10 10. (Bağımsız konuşma sınavıyla aynı)'
+        : 'Konuşma notu ağırlıkları: K1 10, K5 15, K6 20, K7 20, K8 15, K9 15, K10 5.');
       legendY -= 10;
       if ((effectiveRubric.version ?? 0) >= 6) {
-        pushTextOp(ops, '/F1', 7, 36, legendY, 'Kısmen düzeyi: 5 puanlık ölçütte 3, 15 puanlık ölçütte 8 puan.');
+        pushTextOp(ops, '/F1', 7, 36, legendY, (effectiveRubric.version ?? 0) >= 8
+          ? 'Kısmen düzeyi: 20 puanlık ölçütte 10, 10 puanlık ölçütte 5 puan.'
+          : 'Kısmen düzeyi: 5 puanlık ölçütte 3, 15 puanlık ölçütte 8 puan.');
         legendY -= 10;
       }
     }

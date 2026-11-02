@@ -13,6 +13,7 @@ import type {
   Student,
 } from '../../types.ts';
 import {
+  getWeightedDualReportCriterion,
   getStudentConsecutiveLowScoreReminder,
   getStudentEvaluationBreakdown,
   hasStudentObservationData,
@@ -189,12 +190,24 @@ export const MatrixEvaluationView: React.FC<MatrixEvaluationViewProps> = ({
                     <div className="flex items-center justify-between gap-1 text-[10px] font-mono-num text-slate-500">
                       <span>ÖLÇÜT {String(idx + 1).padStart(2, '0')}</span>
                       <span className="font-bold text-slate-800">
-                        {c.maxPoints ?? c.weight}P
+                        {activeRubric.scoringMode === 'dual_weighted_book_and_speaking' ? 'Ham ' : ''}{c.maxPoints ?? c.weight}P
                       </span>
                     </div>
                     <div className="text-slate-900 font-bold text-xs line-clamp-1">
                       {c.title}
                     </div>
+                    {activeRubric.scoringMode === 'dual_weighted_book_and_speaking' && (
+                      <div className="mt-0.5 flex flex-wrap gap-x-1.5 text-[10px] text-slate-600">
+                        {(['book', 'speaking'] as const).map((report) => {
+                          const part = getWeightedDualReportCriterion(activeRubric, idx, report, {});
+                          return part ? (
+                            <span key={report}>
+                              {report === 'book' ? 'Kitap' : 'Konuşma'} {part.maximum}P
+                            </span>
+                          ) : null;
+                        })}
+                      </div>
+                    )}
                   </th>
                 ))}
                 {isDualBookSpeakingRubric(activeRubric) ? (
