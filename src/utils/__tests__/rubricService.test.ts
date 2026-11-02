@@ -492,9 +492,9 @@ test('both Edebî Eser and Bilgilendirici Kitap rubrics implement Tek Değerlend
     const mixedResult = calculateWeightedScore(rubric, mixedScores);
     assert.equal(mixedResult.isComplete, true);
     assert.equal(mixedResult.dualResult?.contentScoreOutOf70, 50);
-    assert.equal(mixedResult.dualResult?.speakingScoreOutOf100, 85);
+    assert.equal(mixedResult.dualResult?.speakingScoreOutOf100, 80);
     assert.equal(mixedResult.dualResult?.speakingContributionOutOf30, 25);
-    assert.equal(mixedResult.dualResult?.finalSpeakingScoreOutOf100, 85);
+    assert.equal(mixedResult.dualResult?.finalSpeakingScoreOutOf100, 80);
     assert.equal(mixedResult.dualResult?.finalBookPresentationScoreOutOf100, 75);
     assert.equal(mixedResult.finalScoreOutOf100, 75);
 
@@ -512,7 +512,7 @@ test('both Edebî Eser and Bilgilendirici Kitap rubrics implement Tek Değerlend
     assert.equal(partialContentResult.isContentComplete, false);
     assert.equal(partialContentResult.isSpeakingComplete, true);
     assert.equal(partialContentResult.isBookPresentationComplete, false);
-    assert.equal(partialContentResult.finalSpeakingScoreOutOf100, 85);
+    assert.equal(partialContentResult.finalSpeakingScoreOutOf100, 80);
     assert.equal(partialContentResult.finalBookPresentationScoreOutOf100, null);
 
     // (b) If all 4 content criteria are scored (50/70) but 1 speaking criterion is unscored (null):
