@@ -476,7 +476,7 @@ test('both Edebî Eser and Bilgilendirici Kitap rubrics implement Tek Değerlend
     // Speaking: s1(20)=Evet(20), s2(20)=Evet(20), s3(20)=Kısmen(10), s4(20)=Evet(20), s5(10)=Evet(10), s6(10)=Hayır(0) => 80 / 100
     // Expected:
     // - Konuşma Sınavı Notu = 80 / 100
-    // - Kitap Sunumu Notu = 50 + (80 * 0.30 = 24) = 74 / 100
+    // - Kitap Sunumu Notu = 50 + (K5=10 + K6=10 + K7=5) = 75 / 100
     const mixedScores: Record<string, number | null> = {
       [rubric.criteria[0].id]: 2, // 20
       [rubric.criteria[1].id]: 1, // 10
@@ -570,7 +570,7 @@ test('both Edebî Eser and Bilgilendirici Kitap rubrics implement Tek Değerlend
     }
     assert.ok(persistedEval);
     assert.equal(persistedEval.contentScoreOutOf70, 50);
-    assert.equal(persistedEval.speakingExamScore, 85);
+    assert.equal(persistedEval.speakingExamScore, 80);
     assert.equal(persistedEval.bookPresentationScore, 75);
 
     // 7. CSV export contains separate columns for Content (70), %30 Speaking (30), Book Presentation (100), and Speaking Exam (100)
@@ -605,7 +605,7 @@ test('both Edebî Eser and Bilgilendirici Kitap rubrics implement Tek Değerlend
     assert.equal(csvText.includes('Sunum Katkısı (30)'), true);
     assert.equal(csvText.includes('Kitap Sunumu Notu (100)'), true);
     assert.equal(csvText.includes('Konuşma Sınavı Notu (100)'), true);
-    assert.equal(csvText.includes('50,25,75,85'), true);
+    assert.equal(csvText.includes('50,25,75,80'), true);
 
     // 8. Bulk fast evaluation ("Sadece Puanlanmamışlara Uygula") respects Hayır (0 points) as already scored:
     const bulkEvaluations = applyCriterionScoreToStudents(
@@ -700,7 +700,7 @@ test('generateStudentPortfolioPdfBytes and generateClassroomOverviewPdfBytes pro
   const rubricsMap: Record<string, Rubric> = {};
   for (const r of INITIAL_RUBRICS) rubricsMap[r.id] = r;
 
-  // Dual evaluation session (Content = 50/70, Speaking = 80/100 => Book = 74/100, Speaking = 80/100)
+  // Dual evaluation session (Content = 50/70, Speaking = 80/100 => Book = 75/100, Speaking = 80/100)
   const dualScores: Record<string, number> = {
     [LITERARY_BOOK_PRESENTATION_RUBRIC.criteria[0].id]: 2,
     [LITERARY_BOOK_PRESENTATION_RUBRIC.criteria[1].id]: 1,
