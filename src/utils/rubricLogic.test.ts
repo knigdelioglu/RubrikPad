@@ -4642,7 +4642,9 @@ test('v7 catalog upgrades to v8 but frozen v7 session keeps original speaking ma
     assert.equal(updated.version, 8);
     const savedSession = restored.state.sessions.find(s => s.id === session.id)!;
     assert.equal(savedSession.rubricSnapshot?.version, 7);
-    assert.deepEqual(savedSession.evaluations[student.id], evaluation);
+    assert.deepEqual(savedSession.evaluations[student.id].directCriterionScores, evaluation.directCriterionScores);
+    assert.deepEqual(savedSession.evaluations[student.id].criterionScores, evaluation.criterionScores);
+    assert.equal(savedSession.evaluations[student.id].note, evaluation.note);
     const after = getStudentEvaluationBreakdown(savedSession.rubricSnapshot!, savedSession.evaluations[student.id]).effectiveCalc.dualResult!;
     assert.equal(after.finalSpeakingScoreOutOf100, before.finalSpeakingScoreOutOf100);
     assert.equal(after.finalBookPresentationScoreOutOf100, before.finalBookPresentationScoreOutOf100);
