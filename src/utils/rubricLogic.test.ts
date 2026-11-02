@@ -4312,7 +4312,7 @@ test('upgrading a v4 catalog freezes the old rubric on existing sessions and pre
   } finally { (globalThis as unknown as { window?: unknown }).window = prevWindow; }
 });
 
-test('v6 catalog upgrade freezes existing sessions and activates v7 only for new sessions', () => {
+test('v6 catalog upgrade freezes existing sessions and activates v8 only for new sessions', () => {
   const store = new Map<string, string>();
   const previous = (globalThis as unknown as { window?: unknown }).window;
   (globalThis as unknown as { window: unknown }).window = { localStorage: {
@@ -4614,3 +4614,39 @@ test('distributeTargetScoreToStudents distributes a target score (e.g. 90) acros
   assert.ok(distributeBarSource.includes('distribute-student-picker-modal'));
 });
 
+
+
+test('v7 catalog upgrades to v8 but frozen v7 session keeps original speaking mark', () => {
+  const mock = new Map<string, string>();
+  const previous = (globalThis as unknown as { window?: unknown }).window;
+  (globalThis as unknown as { window: unknown }).window = { localStorage: {
+    getItem: (key: string) => mock.get(key) ?? null,
+    setItem: (key: string, value: string) => mock.set(key, value),
+    removeItem: (key: string) => mock.delete(key),
+  } };
+  try {
+    const historical = { ...structuredClone(INFORMATIVE_BOOK_PRESENTATION_RUBRIC), version: 7 };
+    const classroom: Classroom = { id: 'cl-v7', name: 'A', gradeLevel: '11. Sınıf', subject: 'Türk Dili ve Edebiyatı', academicYear: '2026-2027' };
+    const student: Student = { id: 'stu-v7', classId: 'cl-v7', studentNumber: '1', fullName: 'Örnek' };
+    const values = [20, 20, 20, 10, 10, 20, 10, 20, 10, 10];
+    const directCriterionScores = Object.fromEntries(historical.criteria.map((c, i) => [c.id, values[i]]));
+    const evaluation = { studentId: student.id, criterionScores: {}, directCriterionScores, note: '', tags: [], updatedAt: '2026-10-30' };
+    const session: EvaluationSession = { id: 'ses-v7', title: 'Önceki oturum', classId: classroom.id, rubricId: historical.id, date: '2026-10-30', status: 'completed', mode: 'individual', groups: [], generalSessionNote: '', evaluations: { [student.id]: evaluation } };
+    const before = calculateWeightedScore(historical, {}, directCriterionScores).dualResult!;
+    assert.equal(before.finalSpeakingScoreOutOf100, 83);
+    mock.set(STORAGE_KEY, JSON.stringify(createVerifiedBackupBundle({ classrooms: [classroom], students: [student], rubrics: [historical], sessions: [session] })));
+    purgeSyntheticSeedDataSync(INITIAL_RUBRICS);
+    const restored = verifyAndParseBackupBundle(mock.get(STORAGE_KEY)!);
+    assert.ok(restored.isValid && restored.state);
+    const updated = restored.state.rubrics.find(r => r.id === historical.id)!;
+    assert.equal(updated.version, 8);
+    const savedSession = restored.state.sessions.find(s => s.id === session.id)!;
+    assert.equal(savedSession.rubricSnapshot?.version, 7);
+    assert.deepEqual(savedSession.evaluations[student.id], evaluation);
+    const after = getStudentEvaluationBreakdown(savedSession.rubricSnapshot!, savedSession.evaluations[student.id]).effectiveCalc.dualResult!;
+    assert.equal(after.finalSpeakingScoreOutOf100, before.finalSpeakingScoreOutOf100);
+    assert.equal(after.finalBookPresentationScoreOutOf100, before.finalBookPresentationScoreOutOf100);
+    const newSpeaking = calculateWeightedScore(updated, {}, directCriterionScores).dualResult!;
+    assert.equal(newSpeaking.finalSpeakingScoreOutOf100, 80);
+  } finally { (globalThis as unknown as { window?: unknown }).window = previous; }
+});
