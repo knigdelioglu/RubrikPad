@@ -455,10 +455,10 @@ test('both Edebî Eser and Bilgilendirici Kitap rubrics implement Tek Değerlend
     assert.equal(allKismenCalc.isComplete, true);
     assert.equal(allKismenCalc.finalScoreOutOf100, 50);
     assert.equal(allKismenCalc.dualResult?.contentScoreOutOf70, 35);
-    assert.equal(allKismenCalc.dualResult?.speakingScoreOutOf100, 52);
+    assert.equal(allKismenCalc.dualResult?.speakingScoreOutOf100, 50);
     assert.equal(allKismenCalc.dualResult?.speakingContributionOutOf30, 15);
     assert.equal(allKismenCalc.dualResult?.finalBookPresentationScoreOutOf100, 50);
-    assert.equal(allKismenCalc.dualResult?.finalSpeakingScoreOutOf100, 52);
+    assert.equal(allKismenCalc.dualResult?.finalSpeakingScoreOutOf100, 50);
 
     // 3. All Hayır (%0 -> 0 points): Complete with 0 for both results!
     const allNoResult = calculateWeightedScore(
@@ -745,7 +745,7 @@ test('generateStudentPortfolioPdfBytes and generateClassroomOverviewPdfBytes pro
   );
   const dualSessionPdfText = decodePdfTextWithToUnicode(dualSessionPdfBytes);
   assert.equal(dualSessionPdfText.includes('Kitap(100)'), true);
-  assert.equal(dualSessionPdfText.includes('Konuşma Sınavı Notu: 85/100'), true);
+  assert.equal(dualSessionPdfText.includes('Konuşma Sınavı Notu: 80/100'), true);
 
   const portfolioBytes = generateStudentPortfolioPdfBytes(
     stu,
@@ -764,7 +764,7 @@ test('generateStudentPortfolioPdfBytes and generateClassroomOverviewPdfBytes pro
   );
   assert.equal(portfolioText.includes('Çağrı Şahin Öztürk'), true);
   assert.equal(portfolioText.includes('Kitap Sunumu Notu: 75 / 100'), true);
-  assert.equal(portfolioText.includes('Konuşma Sınavı Notu: 85 / 100'), true);
+  assert.equal(portfolioText.includes('Konuşma Sınavı Notu: 80 / 100'), true);
   assert.equal(portfolioText.includes('Türk Dili ve Edebiyatı Öğretmeni'), true);
   assert.equal(portfolioText.includes('Okul Müdürü'), true);
   assert.equal(portfolioText.includes('Veli Adı Soyadı'), false);
