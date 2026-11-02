@@ -32,8 +32,8 @@ test('dual rubric has separate grids with the actual book and speaking criterion
   const text = decodePdfTextWithToUnicode(generateBlankRubricSheetPdfBytes(INFORMATIVE_BOOK_PRESENTATION_RUBRIC, classroom, roster)).replace(/\s+/g, ' ');
   assert.ok(text.includes('Kitap Sunumu') && text.includes('Konuşma Sınavı'));
   assert.ok(text.includes('K5 (10)'));
-  assert.ok(text.includes('K5 (15)'));
-  assert.ok(text.includes('K10 (5)'));
+  assert.ok(text.includes('K5 (20)'));
+  assert.ok(text.includes('K10 (10)'));
 });
 
 test('large rosters and many criteria continue across pages without dropping students or criteria', () => {
