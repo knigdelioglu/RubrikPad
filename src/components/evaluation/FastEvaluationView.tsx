@@ -761,6 +761,7 @@ export const FastEvaluationView: React.FC<FastEvaluationViewProps> = ({
                               </div>
                             )}
                           <RubricCriterionCard
+                            rubric={activeRubric}
                             criterion={criterion}
                             criterionIndex={cIdx}
                             selectedPoints={selectedPts}
