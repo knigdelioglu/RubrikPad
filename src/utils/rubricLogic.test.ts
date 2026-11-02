@@ -3837,7 +3837,7 @@ test('Regression: runtime legacy V3 session without rubricSnapshot, bulk criteri
     }
   }
   assert.equal(bulkEvals['stu-bulk-1'].contentScoreOutOf70, 70);
-  assert.equal(bulkEvals['stu-bulk-1'].speakingExamScore, 57);
+  assert.equal(bulkEvals['stu-bulk-1'].speakingExamScore, 50);
   assert.equal(bulkEvals['stu-bulk-1'].bookPresentationScore, 85);
 
   // 3. Group evaluation and membership reconciliation persist and clean up dual group scores
@@ -3891,12 +3891,12 @@ test('Regression: runtime legacy V3 session without rubricSnapshot, bulk criteri
   assert.equal(grpRes.transferredToMembers, true);
   const updatedGroup = grpRes.updatedSession.groups[0];
   assert.equal(updatedGroup.groupContentScoreOutOf70, 55);
-  assert.equal(updatedGroup.groupSpeakingExamScore, 76);
+  assert.equal(updatedGroup.groupSpeakingExamScore, 80);
   assert.equal(updatedGroup.groupBookPresentationScore, 80);
 
   const memberEval = grpRes.updatedSession.evaluations['stu-g1'];
   assert.equal(memberEval.groupContentScoreOutOf70, 55);
-  assert.equal(memberEval.groupSpeakingExamScore, 76);
+  assert.equal(memberEval.groupSpeakingExamScore, 80);
   assert.equal(memberEval.groupBookPresentationScore, 80);
 
   // Removing stu-g2 from the group clears their reflected group dual scores
@@ -3919,7 +3919,7 @@ test('Regression: runtime legacy V3 session without rubricSnapshot, bulk criteri
     undefined
   );
   assert.equal(reconciledAfterRemoval['stu-g1'].groupBookPresentationScore, 80);
-  assert.equal(reconciledAfterRemoval['stu-g1'].groupSpeakingExamScore, 76);
+  assert.equal(reconciledAfterRemoval['stu-g1'].groupSpeakingExamScore, 80);
 });
 
 test('Dual Evaluation Reports: Progress history, CSV, and PDF use real earned points (20, 10, 5, 0) instead of raw level indices (2, 1, 0) and include dedicated Speaking Exam Report', () => {
@@ -3992,7 +3992,7 @@ test('Dual Evaluation Reports: Progress history, CSV, and PDF use real earned po
     cls.id
   );
   assert.ok(
-    csv.includes('20,20,20,10,10,5,5,10,15,10,10,15,15,3,70,20,90,78'),
+    csv.includes('20,20,20,10,10,5,5,20,10,10,20,10,5,70,20,90,75'),
     `Expected weighted criterion contributions and totals in CSV, got: ${csv}`
   );
 
@@ -4013,9 +4013,9 @@ test('Dual Evaluation Reports: Progress history, CSV, and PDF use real earned po
     pdfBothText.includes('KONUŞMA SINAVI DEĞERLENDİRME RAPORU (100 PUAN)')
   );
   assert.ok(pdfBothText.includes('K5:10'));
-  assert.ok(pdfBothText.includes('K5:15'));
+  assert.ok(pdfBothText.includes('K5:20'));
   assert.ok(pdfBothText.includes('K6:10'));
-  assert.ok(pdfBothText.includes('K10:3'));
+  assert.ok(pdfBothText.includes('K10:5'));
 
   // 4. Standalone Speaking Exam PDF mode ('speaking') generates only the Speaking Exam Report
   const pdfSpeakingOnlyBytes = generatePaginatedSessionPdfBytes(
@@ -4027,12 +4027,12 @@ test('Dual Evaluation Reports: Progress history, CSV, and PDF use real earned po
     { dualReportMode: 'speaking' }
   );
   const pdfSpeakingText = new TextDecoder('utf-8').decode(pdfSpeakingOnlyBytes);
-  assert.ok(pdfSpeakingText.includes('Konuşma notu ağırlıkları: K1 10, K5 15, K6 20, K7 20, K8 15, K9 15, K10 5.'));
-  assert.ok(pdfSpeakingText.includes('K1:10'));
-  assert.ok(pdfSpeakingText.includes('K5(15P)'));
-  assert.ok(pdfSpeakingText.includes('K9(15P)'));
-  assert.ok(pdfSpeakingText.includes('K10(5P)'));
-  assert.match(pdfSpeakingText, /111\s+Ayşe Kaya[^\n]*K1:10[^\n]*K5:15[^\n]*K10:3[^\n]*78\/100/);
+  assert.ok(pdfSpeakingText.includes('Konuşma notu ağırlıkları: K5 20, K6 20, K7 20, K8 20, K9 10, K10 10.'));
+  assert.ok(!pdfSpeakingText.includes('K1:10'));
+  assert.ok(pdfSpeakingText.includes('K5(20P)'));
+  assert.ok(pdfSpeakingText.includes('K9(10P)'));
+  assert.ok(pdfSpeakingText.includes('K10(10P)'));
+  assert.match(pdfSpeakingText, /111\s+Ayşe Kaya[^\n]*K5:20[^\n]*K10:5[^\n]*75\/100/);
   assert.ok(
     pdfSpeakingText.includes('KONUŞMA SINAVI DEĞERLENDİRME RAPORU (100 PUAN)')
   );
@@ -4216,9 +4216,9 @@ test('weighted book and speaking model uses separate weights, whole final scores
   const zeynep = calculateWeightedScore(rubric, {}, scores([20, 20, 20, 10, 10, 20, 10, 20, 10, 10])).dualResult!;
   const fatma = calculateWeightedScore(rubric, {}, scores([10, 0, 20, 5, 20, 20, 20, 10, 10, 10])).dualResult!;
   assert.equal(zeynep.finalBookPresentationScoreOutOf100, 90);
-  assert.equal(zeynep.finalSpeakingScoreOutOf100, 83);
+  assert.equal(zeynep.finalSpeakingScoreOutOf100, 80);
   assert.equal(fatma.finalBookPresentationScoreOutOf100, 65);
-  assert.equal(fatma.finalSpeakingScoreOutOf100, 88);
+  assert.equal(fatma.finalSpeakingScoreOutOf100, 90);
   for (const [values, result] of [
     [[20, 20, 20, 10, 10, 20, 10, 20, 10, 10], zeynep],
     [[10, 0, 20, 5, 20, 20, 20, 10, 10, 10], fatma],
@@ -4234,9 +4234,9 @@ test('weighted book and speaking model uses separate weights, whole final scores
   const withoutK1 = scores([20, 20, 20, 10, 20, 20, 20, 20, 10, 10]);
   delete withoutK1[rubric.criteria[0].id];
   const partial = calculateWeightedScore(rubric, {}, withoutK1).dualResult!;
-  assert.equal(partial.finalSpeakingScoreOutOf100, null);
+  assert.equal(partial.finalSpeakingScoreOutOf100, 100);
   assert.equal(partial.completedSpeakingCount, 6);
-  assert.equal(partial.totalSpeakingCount, 7);
+  assert.equal(partial.totalSpeakingCount, 6);
   const oldRubric: Rubric = { ...rubric, version: 4, scoringMode: 'dual_book_and_speaking' };
   const old = calculateWeightedScore(oldRubric, {}, scores([20, 20, 20, 10, 10, 20, 10, 20, 10, 10])).dualResult!;
   assert.equal(old.finalBookPresentationScoreOutOf100, 94);
@@ -4259,13 +4259,13 @@ test('weighted book and speaking model uses separate weights, whole final scores
   const allPartial = calculateWeightedScore(rubric, Object.fromEntries(rubric.criteria.map(c => [c.id, 1]))).dualResult!;
   assert.equal(allPartial.speakingContributionOutOf30, 15);
   assert.equal(allPartial.finalBookPresentationScoreOutOf100, 50);
-  assert.equal(allPartial.finalSpeakingScoreOutOf100, 52);
+  assert.equal(allPartial.finalSpeakingScoreOutOf100, 50);
   const bookOnlyScores = Object.fromEntries(rubric.criteria.slice(0, 7).map(c => [c.id, 2]));
   const bookOnly = calculateWeightedScore(rubric, bookOnlyScores);
   assert.equal(bookOnly.dualResult?.finalBookPresentationScoreOutOf100, 100);
   assert.equal(bookOnly.dualResult?.finalSpeakingScoreOutOf100, null);
   assert.equal(bookOnly.isComplete, false); // Do not auto-advance before K8–K10.
-  const speakingOnlyScores = Object.fromEntries([rubric.criteria[0], ...rubric.criteria.slice(4)].map(c => [c.id, 2]));
+  const speakingOnlyScores = Object.fromEntries(rubric.criteria.slice(4).map(c => [c.id, 2]));
   const speakingOnly = calculateWeightedScore(rubric, speakingOnlyScores).dualResult!;
   assert.equal(speakingOnly.finalBookPresentationScoreOutOf100, null);
   assert.equal(speakingOnly.finalSpeakingScoreOutOf100, 100);
@@ -4330,7 +4330,7 @@ test('v6 catalog upgrade freezes existing sessions and activates v7 only for new
     purgeSyntheticSeedDataSync(INITIAL_RUBRICS);
     const result = verifyAndParseBackupBundle(store.get(STORAGE_KEY)!);
     assert.ok(result.isValid && result.state);
-    assert.equal(result.state.rubrics.find(r => r.id === rubric.id)?.version, 7);
+    assert.equal(result.state.rubrics.find(r => r.id === rubric.id)?.version, 8);
     const frozen = result.state.sessions[0].rubricSnapshot;
     assert.equal(frozen?.version, 6);
     assert.equal(getStudentEvaluationBreakdown(frozen!, session.evaluations.student).effectiveCalc.finalScoreOutOf100, 96);
