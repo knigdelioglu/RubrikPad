@@ -10,8 +10,9 @@ import {
   List,
   RotateCcw,
 } from 'lucide-react';
-import type { RubricCriterion } from '../../types.ts';
+import type { Rubric, RubricCriterion } from '../../types.ts';
 import {
+  getWeightedDualReportCriterion,
   isScoreAssigned,
   type CriterionFocusDisplayMode,
   type FocusModeCriterionStep,
@@ -395,6 +396,7 @@ export function getScoreLevelVisualTheme(
 }
 
 export interface RubricCriterionCardProps {
+  rubric?: Rubric;
   criterion: RubricCriterion;
   criterionIndex: number;
   selectedPoints: number | null | undefined;
@@ -421,6 +423,7 @@ export interface RubricCriterionCardProps {
 }
 
 export const RubricCriterionCard: React.FC<RubricCriterionCardProps> = ({
+  rubric,
   criterion,
   criterionIndex,
   selectedPoints,
@@ -440,6 +443,19 @@ export const RubricCriterionCard: React.FC<RubricCriterionCardProps> = ({
   const hasLevel = isScoreAssigned(selectedPoints);
   const isAnswered = hasDirect || hasLevel;
   const critMaxPts = criterion.maxPoints ?? criterion.weight;
+  // The shared 20-point scale can contribute only 15 points to a speaking exam.
+  // Use the same report calculation as exports to reveal the actual weights.
+  const showDualContributions = rubric?.scoringMode === 'dual_weighted_book_and_speaking';
+  const scoredLevels = { [criterion.id]: selectedPoints };
+  const scoredDirect = { [criterion.id]: directPoints };
+  const bookContribution = showDualContributions && rubric
+    ? getWeightedDualReportCriterion(rubric, criterionIndex, 'book', scoredLevels, scoredDirect)
+    : null;
+  const speakingContribution = showDualContributions && rubric
+    ? getWeightedDualReportCriterion(rubric, criterionIndex, 'speaking', scoredLevels, scoredDirect)
+    : null;
+  const formatContribution = (result: { maximum: number; earned: number | null }) =>
+    `${result.earned ?? '—'}/${result.maximum}`;
   const maxLevelPoints = Math.max(...criterion.levels.map((l) => l.points), 1);
   const isThreeLevelScale =
     criterion.levels.length === 3 && maxLevelPoints === 2;
@@ -483,13 +499,13 @@ export const RubricCriterionCard: React.FC<RubricCriterionCardProps> = ({
             {criterion.title}
           </span>
           <span className="font-mono-num text-xs font-semibold text-slate-400 shrink-0">
-            (%{critMaxPts})
+            {showDualContributions ? `(ham ${critMaxPts} P)` : `(%${critMaxPts})`}
           </span>
         </div>
 
         <div className="flex items-center gap-3 shrink-0">
           <span className="font-mono-num text-sm font-bold text-slate-900">
-            {earnedPoints !== null ? `${earnedPoints} P` : '— P'}
+            {earnedPoints !== null ? `${earnedPoints} P${showDualContributions ? ' ham' : ''}` : '— P'}
           </span>
           <button
             type="button"
@@ -533,7 +549,7 @@ export const RubricCriterionCard: React.FC<RubricCriterionCardProps> = ({
               {criterion.title}
             </span>
             <span className="font-mono-num text-xs font-semibold text-slate-400 ml-2">
-              (%{critMaxPts})
+              {showDualContributions ? `(ham ${critMaxPts} P)` : `(%${critMaxPts})`}
             </span>
             {isAnswered && (
               <span className="ml-2 inline-flex items-center gap-1 rounded-md bg-emerald-100 px-2 py-0.5 text-[11px] font-semibold text-emerald-800">
@@ -554,6 +570,20 @@ export const RubricCriterionCard: React.FC<RubricCriterionCardProps> = ({
             <p className="text-xs sm:text-[13px] text-slate-500 leading-relaxed">
               {criterionSubtitle}
             </p>
+          )}
+          {(bookContribution || speakingContribution) && (
+            <div
+              data-testid={`dual-criterion-contributions-${criterionIndex}`}
+              className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-semibold text-slate-700"
+              aria-label="Kitap ve konuşma sınavı notlarındaki gerçek puan katkıları"
+            >
+              {bookContribution && (
+                <span>Kitap notuna: {formatContribution(bookContribution)} P</span>
+              )}
+              {speakingContribution && (
+                <span>Konuşma notuna: {formatContribution(speakingContribution)} P</span>
+              )}
+            </div>
           )}
         </div>
 
@@ -629,7 +659,7 @@ export const RubricCriterionCard: React.FC<RubricCriterionCardProps> = ({
                 min={0}
                 max={critMaxPts}
                 step={1}
-                aria-label={`${criterion.title} doğrudan puan (0-${critMaxPts})`}
+                aria-label={`${criterion.title} ${showDualContributions ? 'ham ' : ''}doğrudan puan (0-${critMaxPts})`}
                 placeholder={`0-${critMaxPts}`}
                 value={hasDirect ? directPoints : ''}
                 onChange={(e) => {
@@ -659,7 +689,7 @@ export const RubricCriterionCard: React.FC<RubricCriterionCardProps> = ({
                 earnedPoints !== null ? 'text-slate-900' : 'text-slate-300'
               }`}
             >
-              {earnedPoints !== null ? `${earnedPoints} P` : '— P'}
+              {earnedPoints !== null ? `${earnedPoints} P${showDualContributions ? ' ham' : ''}` : '— P'}
             </span>
             {onClearScore && isAnswered && (
               <button
