@@ -462,7 +462,9 @@ export function getWeightedDualReportCriterion(
   const bookUsesThreeSpeakingCriteria = (rubric.version ?? 0) >= 7;
   const maximum = report === 'book'
     ? section === 'content' ? (criterion.maxPoints ?? criterion.weight) : bookUsesThreeSpeakingCriteria ? (speakingIndex < 3 ? 10 : undefined) : 5
-    : index === 0 ? 10 : section === 'speaking' ? [15, 20, 20, 15, 15, 5][speakingIndex] : undefined;
+    : (rubric.version ?? 0) >= 8
+      ? section === 'speaking' ? (criterion.maxPoints ?? criterion.weight) : undefined
+      : index === 0 ? 10 : section === 'speaking' ? [15, 20, 20, 15, 15, 5][speakingIndex] : undefined;
   if (maximum === undefined) return null;
   const raw = getCriterionEarnedPoints(criterion, scores?.[criterion.id], directScores?.[criterion.id]);
   if (raw === null) return { maximum, earned: null };
@@ -488,6 +490,9 @@ export function calculateDualBookSpeakingScore(
   // snapshots keep their original final-only rounding for historical reports.
   const wholeCriterionScores = weightedDual && (rubric.version ?? 0) >= 6;
   const bookUsesThreeSpeakingCriteria = weightedDual && (rubric.version ?? 0) >= 7;
+  // v8: speaking mark is calculated solely from the same six shared criteria as the standalone exam.
+  // v5-v7 still require K1, preserving historical snapshots and their grades.
+  const speakingIncludesTopic = weightedDual && (rubric.version ?? 0) < 8;
   let contentEarnedPoints = 0;
   let contentMaxPoints = 0;
   let contentCompletedCount = 0;
@@ -529,7 +534,7 @@ export function calculateDualBookSpeakingScore(
         contentCompletedCount += 1;
         if (isRequired) contentCompletedRequiredCount += 1;
         contentEarnedPoints += wholeCriterionScores ? Math.ceil(earned - 1e-10) : earned;
-        if (weightedDual && idx === 0) {
+        if (speakingIncludesTopic && idx === 0) {
           weightedSpeaking += getWeightedDualReportCriterion(rubric, idx, 'speaking', criterionScores, directCriterionScores)?.earned ?? 0;
           sharedTopicCompleted = true;
         }
@@ -564,7 +569,7 @@ export function calculateDualBookSpeakingScore(
     speakingTotalCount > 0 &&
     speakingCompletedRequiredCount === speakingRequiredCount &&
     speakingCompletedCount === speakingTotalCount &&
-    (!weightedDual || sharedTopicCompleted);
+    (!speakingIncludesTopic || sharedTopicCompleted);
 
   const normalizedContentEarned =
     contentMaxPoints > 0 && contentMaxPoints !== 70
@@ -607,10 +612,10 @@ export function calculateDualBookSpeakingScore(
     : null;
 
   const speakingPerformanceLabel =
-    speakingCompletedCount === 0 && !(weightedDual && sharedTopicCompleted)
+    speakingCompletedCount === 0 && !(speakingIncludesTopic && sharedTopicCompleted)
       ? 'Değerlendirilmedi'
       : !isSpeakingComplete
-      ? `Eksik Ölçüt (${speakingCompletedCount + (weightedDual && sharedTopicCompleted ? 1 : 0)}/${speakingTotalCount + (weightedDual ? 1 : 0)})`
+      ? `Eksik Ölçüt (${speakingCompletedCount + (speakingIncludesTopic && sharedTopicCompleted ? 1 : 0)}/${speakingTotalCount + (speakingIncludesTopic ? 1 : 0)})`
       : getPerformanceBandAndLabel(provisionalSpeakingScoreOutOf100)
           .performanceLabel;
 
@@ -642,10 +647,10 @@ export function calculateDualBookSpeakingScore(
     speakingEarnedPoints: weightedDual ? Math.round(roundedSpeakingEarned) : roundedSpeakingEarned,
     speakingScoreOutOf100: provisionalSpeakingScoreOutOf100,
     speakingMaxPoints: speakingMaxPoints || 100,
-    speakingCompletedCount: speakingCompletedCount + (weightedDual && sharedTopicCompleted ? 1 : 0),
-    completedSpeakingCount: speakingCompletedCount + (weightedDual && sharedTopicCompleted ? 1 : 0),
-    speakingTotalCount: speakingTotalCount + (weightedDual ? 1 : 0),
-    totalSpeakingCount: speakingTotalCount + (weightedDual ? 1 : 0),
+    speakingCompletedCount: speakingCompletedCount + (speakingIncludesTopic && sharedTopicCompleted ? 1 : 0),
+    completedSpeakingCount: speakingCompletedCount + (speakingIncludesTopic && sharedTopicCompleted ? 1 : 0),
+    speakingTotalCount: speakingTotalCount + (speakingIncludesTopic ? 1 : 0),
+    totalSpeakingCount: speakingTotalCount + (speakingIncludesTopic ? 1 : 0),
     isSpeakingComplete,
     finalSpeakingScoreOutOf100,
     provisionalSpeakingScoreOutOf100,
