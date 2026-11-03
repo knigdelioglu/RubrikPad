@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -131,6 +131,29 @@ export const IndividualEvaluationView: React.FC<
   const [focusDisplayMode, setFocusDisplayMode] =
     useState<CriterionFocusDisplayMode>('hide_others');
   const [focusedCriterionIndex, setFocusedCriterionIndex] = useState(0);
+  const rosterRef = useRef<HTMLElement>(null);
+  const [rosterHeight, setRosterHeight] = useState<number>();
+
+  useEffect(() => {
+    const updateRosterHeight = () => {
+      const roster = rosterRef.current;
+      if (!roster || window.innerWidth < 1024) {
+        setRosterHeight(undefined);
+        return;
+      }
+      setRosterHeight(Math.max(180, window.innerHeight - Math.max(76, roster.getBoundingClientRect().top) - 16));
+    };
+    updateRosterHeight();
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(updateRosterHeight);
+    observer?.observe(document.body);
+    window.addEventListener('scroll', updateRosterHeight, { passive: true });
+    window.addEventListener('resize', updateRosterHeight);
+    return () => {
+      window.removeEventListener('scroll', updateRosterHeight);
+      window.removeEventListener('resize', updateRosterHeight);
+      observer?.disconnect();
+    };
+  }, []);
 
   useEffect(() => {
     if (isDualBookSpeakingRubric(activeRubric)) {
@@ -346,11 +369,13 @@ export const IndividualEvaluationView: React.FC<
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
         {/* Left Roster Panel: Always visible on Landscape Tablet/Desktop (lg+), toggleable drawer on Portrait Tablet (<lg) */}
         <aside
+          ref={rosterRef}
+          style={rosterHeight === undefined ? undefined : { height: rosterHeight }}
           className={`${
             showPortraitRosterDrawer ? 'block' : 'hidden'
           } lg:flex lg:col-span-4 xl:col-span-3 min-w-0 flex-col bg-white border border-slate-300 rounded-2xl overflow-hidden shadow-xs lg:sticky lg:top-[76px] lg:max-h-[calc(100dvh-92px)]`}
         >
-          <div className="p-3.5 border-b border-slate-200 bg-slate-50 space-y-2.5">
+          <div className="p-3.5 border-b border-slate-200 bg-slate-50 space-y-2.5 shrink-0">
             {sessionClassrooms.length > 1 && onSelectClassroom && (
               <div
                 data-testid="individual-view-class-switcher"
@@ -468,7 +493,7 @@ export const IndividualEvaluationView: React.FC<
             </div>
           </div>
 
-          <div className="divide-y divide-slate-200/80 max-h-[60vh] lg:max-h-none lg:min-h-0 overflow-y-auto overscroll-contain">
+          <div className="divide-y divide-slate-200/80 max-h-[60dvh] lg:max-h-none lg:flex-1 min-h-0 overflow-y-auto overscroll-contain pb-4">
             {searchedStudents.length === 0 ? (
               <div className="p-6 text-center text-xs text-slate-500">
                 Arama veya filtre ölçütüne uygun öğrenci bulunamadı.
@@ -494,7 +519,7 @@ export const IndividualEvaluationView: React.FC<
                   <div
                     key={stu.id}
                     data-testid={`student-card-${stu.id}`}
-                    className={`w-full flex items-center justify-between gap-1.5 pr-2.5 transition-all ${
+                    className={`w-full h-[68px] flex items-center gap-1.5 pr-2.5 transition-colors ${
                       isSelected
                         ? 'bg-blue-50/90 ring-2 ring-inset ring-blue-900'
                         : calc.isComplete
@@ -511,9 +536,9 @@ export const IndividualEvaluationView: React.FC<
                         onDismissBanner();
                         setShowPortraitRosterDrawer(false);
                       }}
-                      className="flex-1 min-w-0 text-left pl-3.5 pr-1.5 py-3 flex items-center justify-between gap-2 cursor-pointer min-h-[54px]"
+                      className="flex-1 min-w-0 h-full text-left pl-3.5 pr-1.5 flex items-center gap-2 cursor-pointer"
                     >
-                      <div className="flex items-center gap-2.5 min-w-0">
+                      <div className="flex flex-1 items-center gap-2.5 min-w-0">
                         <div
                           className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold shrink-0 ${
                             isSelected
@@ -527,10 +552,10 @@ export const IndividualEvaluationView: React.FC<
                         >
                           {getInitials(stu.fullName)}
                         </div>
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-1.5">
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center min-w-0 gap-1.5">
                             <span
-                              className={`font-mono-num text-xs font-bold ${
+                              className={`font-mono-num text-xs font-bold shrink-0 ${
                                 isSelected
                                   ? 'text-blue-900'
                                   : 'text-slate-500'
@@ -539,7 +564,8 @@ export const IndividualEvaluationView: React.FC<
                               #{stu.studentNumber}
                             </span>
                             <span
-                              className={`text-sm font-bold truncate ${
+                              title={stu.fullName}
+                              className={`min-w-0 text-sm font-bold truncate ${
                                 isSelected
                                   ? 'text-slate-950'
                                   : 'text-slate-800'
@@ -548,106 +574,20 @@ export const IndividualEvaluationView: React.FC<
                               {stu.fullName}
                             </span>
                           </div>
-                          <div className="flex flex-wrap items-center gap-1.5 mt-0.5 text-[11px] text-slate-500">
-                            <span>
-                              {calc.completedCriteriaCount}/
-                              {calc.totalCriteriaCount} ölçüt
-                            </span>
-                            {stuBreakdown.individualCalc
-                              .completedCriteriaCount > 0 &&
-                              stuBreakdown.groupCalc.completedCriteriaCount >
-                                0 && (
-                                <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-slate-800 bg-slate-100 border border-slate-300 px-1.5 py-0.5 rounded">
-                                  <Users className="w-2.5 h-2.5 text-slate-700" />
-                                  Bireysel + Grup
-                                </span>
-                              )}
-                            {hasObsData && (
-                              <span className="inline-flex items-center gap-1 text-[10px] font-bold text-slate-800 bg-slate-200/80 border border-slate-300 px-1.5 py-0.5 rounded">
-                                <MessageSquare className="w-2.5 h-2.5 text-slate-700" />
-                                Not var
-                              </span>
+                          <div className="flex items-center gap-1.5 mt-0.5 text-[11px] text-slate-500 whitespace-nowrap overflow-hidden">
+                            <span>{calc.completedCriteriaCount}/{calc.totalCriteriaCount} ölçüt</span>
+                            {stuBreakdown.individualCalc.completedCriteriaCount > 0 && stuBreakdown.groupCalc.completedCriteriaCount > 0 && (
+                              <Users className="w-3 h-3 shrink-0" aria-label="Bireysel ve grup değerlendirmesi" />
                             )}
-                            {lowScoreRem.shouldRemind && (
-                              <span
-                                className="inline-flex items-center gap-1 text-[10px] font-bold text-amber-950 bg-amber-100 border border-amber-300 px-1.5 py-0.5 rounded"
-                                title="Üst üste 3 değerlendirmede düşük puan (1 veya 2) — Gözlem notu ekle"
-                              >
-                                <AlertTriangle className="w-2.5 h-2.5 text-amber-800" />
-                                Gözlem notu ekle
+                            {calc.dualResult ? (
+                              <span className="font-mono-num font-semibold" title={`Kitap: ${calc.dualResult.finalBookPresentationScoreOutOf100 ?? 'Taslak'}; Konuşma: ${calc.dualResult.finalSpeakingScoreOutOf100 ?? 'Taslak'}`}>
+                                · K: {calc.dualResult.finalBookPresentationScoreOutOf100 ?? '—'} · Kn: {calc.dualResult.finalSpeakingScoreOutOf100 ?? '—'}
                               </span>
-                            )}
+                            ) : calc.isComplete && calc.finalScoreOutOf100 !== null ? (
+                              <span className="font-mono-num font-semibold">· {calc.finalScoreOutOf100} puan</span>
+                            ) : null}
                           </div>
                         </div>
-                      </div>
-
-                      <div className="flex items-center gap-1.5 shrink-0">
-                        {/* Definitive score rule: NEVER show a 100-point grade unless required criteria are complete */}
-                        {calc.dualResult ? (
-                          calc.dualResult.isBookPresentationComplete &&
-                          calc.dualResult.finalBookPresentationScoreOutOf100 !==
-                            null ? (
-                            <div className="flex flex-col items-end gap-0.5">
-                              <span
-                                className={`font-mono-num text-[11px] font-bold px-2 py-0.5 rounded-md border flex items-center gap-1 ${
-                                  isSelected
-                                    ? 'bg-blue-900 text-white border-blue-950'
-                                    : 'bg-slate-100 text-slate-900 border-slate-300'
-                                }`}
-                              >
-                                <Check className="w-2.5 h-2.5 stroke-[2.5]" />
-                                Kitap:{' '}
-                                {
-                                  calc.dualResult
-                                    .finalBookPresentationScoreOutOf100
-                                }
-                              </span>
-                              <span className="font-mono-num text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-800 text-white">
-                                {calc.dualResult.isSpeakingComplete ? 'Konuşma' : 'Konuşma taslak'}:{' '}
-                                {calc.dualResult.finalSpeakingScoreOutOf100 ?? calc.dualResult.provisionalSpeakingScoreOutOf100}
-                              </span>
-                            </div>
-                          ) : calc.dualResult.isSpeakingComplete &&
-                            calc.dualResult.finalSpeakingScoreOutOf100 !==
-                              null ? (
-                            <div className="flex flex-col items-end gap-0.5">
-                              <span className="font-mono-num text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-300">
-                                Kitap Taslak ({calc.completedCriteriaCount}/
-                                {calc.totalCriteriaCount})
-                              </span>
-                              <span className="font-mono-num text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-800 text-white">
-                                Konuşma:{' '}
-                                {calc.dualResult.finalSpeakingScoreOutOf100}
-                              </span>
-                            </div>
-                          ) : calc.completedCriteriaCount > 0 ? (
-                            <span className="font-mono-num text-[11px] font-bold px-2 py-0.5 rounded-lg bg-slate-100 text-slate-700 border border-slate-300">
-                              Taslak ({calc.completedCriteriaCount}/
-                              {calc.totalCriteriaCount})
-                            </span>
-                          ) : (
-                            <Clock className="w-4 h-4 text-slate-300" />
-                          )
-                        ) : calc.isComplete &&
-                          calc.finalScoreOutOf100 !== null ? (
-                          <span
-                            className={`font-mono-num text-xs font-bold px-2.5 py-1 rounded-lg border flex items-center gap-1 ${
-                              isSelected
-                                ? 'bg-blue-900 text-white border-blue-950'
-                                : 'bg-slate-100 text-slate-900 border-slate-300'
-                            }`}
-                          >
-                            <Check className="w-3 h-3 stroke-[2.5]" />
-                            {calc.finalScoreOutOf100}
-                          </span>
-                        ) : calc.completedCriteriaCount > 0 ? (
-                          <span className="font-mono-num text-[11px] font-bold px-2 py-0.5 rounded-lg bg-slate-100 text-slate-700 border border-slate-300">
-                            Taslak ({calc.completedCriteriaCount}/
-                            {calc.totalCriteriaCount})
-                          </span>
-                        ) : (
-                          <Clock className="w-4 h-4 text-slate-300" />
-                        )}
                       </div>
                     </button>
 
@@ -659,12 +599,14 @@ export const IndividualEvaluationView: React.FC<
                           onOpenQuickNoteModal(stu.id);
                         }}
                         data-testid={`quick-note-icon-${stu.id}`}
-                        aria-label={`${stu.fullName} için Hızlı Gözlem Notu`}
+                        aria-label={hasObsData ? `${stu.fullName}: gözlem notunu düzenle` : lowScoreRem.shouldRemind ? `${stu.fullName}: gözlem notu ekle hatırlatması` : `${stu.fullName}: gözlem notu ekle`}
                         title={
                           hasObsData
                             ? `Hızlı Gözlem Notunu Düzenle (${stu.fullName})${
                                 ev?.note ? `: "${ev.note}"` : ''
                               }`
+                            : lowScoreRem.shouldRemind
+                            ? `${stu.fullName}: Üst üste 3 düşük puan — gözlem notu ekle`
                             : `${stu.fullName} için Hızlı Gözlem Notu Ekle`
                         }
                         className={`shrink-0 p-2 rounded-xl border transition-colors cursor-pointer flex items-center justify-center relative min-w-[34px] min-h-[34px] ${
@@ -1251,6 +1193,7 @@ export const IndividualEvaluationView: React.FC<
                         <RubricCriterionCard
                           criterion={criterion}
                           criterionIndex={cIdx}
+                          rubric={activeRubric}
                           selectedPoints={selectedPts}
                           directPoints={directPts}
                           reflectedGroupPoints={groupPts}

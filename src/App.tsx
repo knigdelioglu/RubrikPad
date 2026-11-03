@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
+import { Capacitor, registerPlugin } from '@capacitor/core';
 import {
   ClipboardCheck,
   Users,
@@ -60,6 +61,7 @@ import {
   checkClassroomDeletionImpact,
   checkStudentDeletionImpact,
   freezeRubricSnapshot,
+  migrateSpeakingScoringSession,
   partitionSessionsByArchiveStatus,
 } from './utils/rubricLogic.ts';
 import { RubrikService } from './services/RubrikService.ts';
@@ -71,6 +73,10 @@ import { SettingsPanel } from './components/SettingsPanel.tsx';
 import { ArchivePanel } from './components/ArchivePanel.tsx';
 
 type ActiveTab = 'evaluate' | 'classes' | 'rubrics' | 'reports' | 'archive' | 'settings';
+
+const systemBarsTheme = registerPlugin<{ setDark(options: { dark: boolean }): Promise<void> }>(
+  'SystemBarsTheme'
+);
 
 export function App() {
   const [initialMeta] = useState(() => {
@@ -148,6 +154,11 @@ export function App() {
       );
       document.documentElement.dataset.theme = effectiveTheme;
       document.documentElement.dataset.themeMode = themeMode;
+      if (Capacitor.getPlatform() === 'android' && Capacitor.isNativePlatform()) {
+        void systemBarsTheme.setDark({ dark: effectiveTheme === 'dark' }).catch((error) => {
+          console.error('Android sistem çubuklarının teması güncellenemedi:', error);
+        });
+      }
     }
   }, [themeMode, systemPrefersDark]);
 
@@ -346,6 +357,24 @@ export function App() {
     setSessions((prev) =>
       prev.map((s) => (s.id === updated.id ? updated : s))
     );
+  };
+
+  const migrateExistingSpeakingScores = async (): Promise<string> => {
+    if (!isStorageHydrated) return 'Veriler henüz hazır değil; işlem uygulanmadı.';
+    const byId = Object.fromEntries(rubrics.map(rubric => [rubric.id, rubric]));
+    const nextSessions = sessions.map(session => migrateSpeakingScoringSession(session, byId));
+    const count = nextSessions.filter((session, index) => session !== sessions[index]).length;
+    if (!count) return 'Geçişe uygun değerlendirme bulunamadı.';
+    const result = await saveTransactionalState(
+      { classrooms, students, rubrics, sessions: nextSessions },
+      { expectedPreviousChecksum: lastSyncedChecksumRef.current || undefined }
+    );
+    if (!result.ok || result.errors.length > 0) {
+      return `Geçiş kaydedilemedi: ${result.errorMessage || result.errors.join(' ')}`;
+    }
+    lastSyncedChecksumRef.current = result.checksum;
+    setSessions(nextSessions);
+    return `${count} değerlendirme yeni konuşma puanlamasına geçirildi. Her oturumda geri alınabilir.`;
   };
 
   const handleCreateSession = (newSession: EvaluationSession) => {
@@ -972,6 +1001,7 @@ export function App() {
             onUpdateSettings={handleUpdateInstitutionSettings}
             themeMode={themeMode}
             onUpdateThemeMode={handleUpdateThemeMode}
+            onMigrateSpeakingScores={migrateExistingSpeakingScores}
           />
         )}
       </main>

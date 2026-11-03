@@ -21,6 +21,8 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 
 import java.io.ByteArrayOutputStream;
 import java.io.FileDescriptor;
+import java.io.File;
+import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -63,13 +65,14 @@ public class SafBackupPlugin extends Plugin {
         }
 
         String safeFileName = sanitizeFileName(suggestedFileName);
+        if (!stageContent(call, utf8Bytes)) return;
 
         Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
         intent.addCategory(Intent.CATEGORY_OPENABLE);
         intent.setType("application/json");
         intent.putExtra(Intent.EXTRA_TITLE, safeFileName);
 
-        startActivityForResult(call, intent, "handleSaveDocumentResult");
+        startStagedSave(call, intent);
     }
 
     @PluginMethod
@@ -81,11 +84,66 @@ public class SafBackupPlugin extends Plugin {
         }
         String name = call.getString("fileName", "rapor.pdf").replaceAll("[\\\\/:*?\"<>|]", "_");
         if (!name.toLowerCase().endsWith(".pdf")) name += ".pdf";
+        try {
+            byte[] bytes = Base64.decode(content, Base64.DEFAULT);
+            if (bytes.length == 0 || bytes.length > MAX_BACKUP_BYTES) {
+                call.reject("PDF dosyası boş veya çok büyük.");
+                return;
+            }
+            if (!stageContent(call, bytes)) return;
+        } catch (IllegalArgumentException ex) {
+            call.reject("PDF içeriği geçersiz.", ex);
+            return;
+        }
         Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
         intent.addCategory(Intent.CATEGORY_OPENABLE);
         intent.setType("application/pdf");
         intent.putExtra(Intent.EXTRA_TITLE, name);
-        startActivityForResult(call, intent, "handleSaveDocumentResult");
+        startStagedSave(call, intent);
+    }
+
+    // Capacitor saves activity call options in Android's limited-size Bundle.
+    // Keep only a private cache file name in that Bundle, never the file contents.
+    private boolean stageContent(PluginCall call, byte[] bytes) {
+        File staged = null;
+        try {
+            File cache = getContext().getCacheDir();
+            File[] oldFiles = cache.listFiles((dir, name) -> name.startsWith("saf-export-") && name.endsWith(".tmp"));
+            if (oldFiles != null) {
+                long cutoff = System.currentTimeMillis() - 24L * 60 * 60 * 1000;
+                for (File oldFile : oldFiles) {
+                    if (oldFile.lastModified() < cutoff) oldFile.delete();
+                }
+            }
+            staged = File.createTempFile("saf-export-", ".tmp", cache);
+            try (FileOutputStream output = new FileOutputStream(staged)) {
+                output.write(bytes);
+                output.getFD().sync();
+            }
+            call.getData().put("stagedFile", staged.getName());
+            call.getData().remove("content");
+            return true;
+        } catch (Exception ex) {
+            if (staged != null) staged.delete();
+            call.reject("Dosya geçici olarak hazırlanamadı.", ex);
+            return false;
+        }
+    }
+
+    private File stagedFile(PluginCall call) {
+        String name = call.getString("stagedFile", "");
+        if (!name.matches("saf-export-[a-zA-Z0-9]+\\.tmp")) return null;
+        return new File(getContext().getCacheDir(), name);
+    }
+
+    private void startStagedSave(PluginCall call, Intent intent) {
+        try {
+            startActivityForResult(call, intent, "handleSaveDocumentResult");
+        } catch (Exception ex) {
+            File staged = stagedFile(call);
+            if (staged != null) staged.delete();
+            call.reject("Dosya seçici açılamadı.", ex);
+        }
     }
 
     @ActivityCallback
@@ -115,29 +173,29 @@ public class SafBackupPlugin extends Plugin {
                 return;
             }
 
-            String content = call.getString("content");
             boolean isPdf = "savePdfDocument".equals(call.getMethodName());
             String fallbackName = isPdf ? call.getString("fileName", "rapor.pdf") : sanitizeFileName(call.getString("fileName", "rubrikpad_yedek.json"));
-            if (content == null || content.trim().isEmpty()) {
-                JSObject res = new JSObject();
-                res.put("saved", false);
-                res.put("cancelled", false);
-                res.put("error", "Yedek verisi bulunamadı.");
-                call.resolve(res);
-                return;
-            }
-
-            byte[] expectedBytes;
-            try {
-                expectedBytes = isPdf ? Base64.decode(content, Base64.DEFAULT) : content.getBytes(StandardCharsets.UTF_8);
-                if (expectedBytes.length == 0 || expectedBytes.length > MAX_BACKUP_BYTES) throw new IllegalArgumentException("Dosya boyutu geçersiz.");
-            } catch (IllegalArgumentException ex) {
-                call.reject("Dosya içeriği geçersiz.", ex);
-                return;
-            }
             ContentResolver resolver = getContext().getContentResolver();
+            boolean writeStarted = false;
 
             try {
+                File staged = stagedFile(call);
+                if (staged == null || !staged.isFile() || staged.length() == 0 || staged.length() > MAX_BACKUP_BYTES) {
+                    throw new IOException("Hazırlanan dosya bulunamadı veya boyutu geçersiz.");
+                }
+                byte[] expectedBytes;
+                try (InputStream input = new FileInputStream(staged); ByteArrayOutputStream buffer = new ByteArrayOutputStream()) {
+                    byte[] chunk = new byte[16384];
+                    int read;
+                    int total = 0;
+                    while ((read = input.read(chunk)) != -1) {
+                        total += read;
+                        if (total > MAX_BACKUP_BYTES) throw new IOException("Dosya boyutu güvenli sınırı aşıyor.");
+                        buffer.write(chunk, 0, read);
+                    }
+                    expectedBytes = buffer.toByteArray();
+                }
+                writeStarted = true;
                 writeBytesToUriWithSync(resolver, uri, expectedBytes);
                 int verifiedBytes = verifyWrittenBytesAtUri(resolver, uri, expectedBytes.length);
                 String displayName = resolveDisplayName(resolver, uri, fallbackName);
@@ -150,10 +208,12 @@ public class SafBackupPlugin extends Plugin {
                 res.put("bytesWritten", verifiedBytes);
                 call.resolve(res);
             } catch (Exception writeEx) {
-                try {
-                    DocumentsContract.deleteDocument(resolver, uri);
-                } catch (Exception ignored) {
-                    // Best-effort cleanup of incomplete document
+                if (writeStarted) {
+                    try {
+                        DocumentsContract.deleteDocument(resolver, uri);
+                    } catch (Exception ignored) {
+                        // Best-effort cleanup of incomplete document
+                    }
                 }
                 JSObject res = new JSObject();
                 res.put("saved", false);
@@ -162,6 +222,8 @@ public class SafBackupPlugin extends Plugin {
                 call.resolve(res);
             }
         } finally {
+            File staged = stagedFile(call);
+            if (staged != null) staged.delete();
             if (bridge != null) {
                 bridge.releaseCall(call);
             }

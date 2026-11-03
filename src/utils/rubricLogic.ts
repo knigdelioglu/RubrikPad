@@ -462,7 +462,9 @@ export function getWeightedDualReportCriterion(
   const bookUsesThreeSpeakingCriteria = (rubric.version ?? 0) >= 7;
   const maximum = report === 'book'
     ? section === 'content' ? (criterion.maxPoints ?? criterion.weight) : bookUsesThreeSpeakingCriteria ? (speakingIndex < 3 ? 10 : undefined) : 5
-    : index === 0 ? 10 : section === 'speaking' ? [15, 20, 20, 15, 15, 5][speakingIndex] : undefined;
+    : (rubric.version ?? 0) >= 8
+      ? section === 'speaking' ? (criterion.maxPoints ?? criterion.weight) : undefined
+      : index === 0 ? 10 : section === 'speaking' ? [15, 20, 20, 15, 15, 5][speakingIndex] : undefined;
   if (maximum === undefined) return null;
   const raw = getCriterionEarnedPoints(criterion, scores?.[criterion.id], directScores?.[criterion.id]);
   if (raw === null) return { maximum, earned: null };
@@ -488,6 +490,7 @@ export function calculateDualBookSpeakingScore(
   // snapshots keep their original final-only rounding for historical reports.
   const wholeCriterionScores = weightedDual && (rubric.version ?? 0) >= 6;
   const bookUsesThreeSpeakingCriteria = weightedDual && (rubric.version ?? 0) >= 7;
+  const speakingIncludesContent = weightedDual && (rubric.version ?? 0) < 8;
   let contentEarnedPoints = 0;
   let contentMaxPoints = 0;
   let contentCompletedCount = 0;
@@ -529,7 +532,7 @@ export function calculateDualBookSpeakingScore(
         contentCompletedCount += 1;
         if (isRequired) contentCompletedRequiredCount += 1;
         contentEarnedPoints += wholeCriterionScores ? Math.ceil(earned - 1e-10) : earned;
-        if (weightedDual && idx === 0) {
+        if (speakingIncludesContent && idx === 0) {
           weightedSpeaking += getWeightedDualReportCriterion(rubric, idx, 'speaking', criterionScores, directCriterionScores)?.earned ?? 0;
           sharedTopicCompleted = true;
         }
@@ -564,7 +567,7 @@ export function calculateDualBookSpeakingScore(
     speakingTotalCount > 0 &&
     speakingCompletedRequiredCount === speakingRequiredCount &&
     speakingCompletedCount === speakingTotalCount &&
-    (!weightedDual || sharedTopicCompleted);
+    (!speakingIncludesContent || sharedTopicCompleted);
 
   const normalizedContentEarned =
     contentMaxPoints > 0 && contentMaxPoints !== 70
@@ -607,10 +610,10 @@ export function calculateDualBookSpeakingScore(
     : null;
 
   const speakingPerformanceLabel =
-    speakingCompletedCount === 0 && !(weightedDual && sharedTopicCompleted)
+    speakingCompletedCount === 0 && !(speakingIncludesContent && sharedTopicCompleted)
       ? 'Değerlendirilmedi'
       : !isSpeakingComplete
-      ? `Eksik Ölçüt (${speakingCompletedCount + (weightedDual && sharedTopicCompleted ? 1 : 0)}/${speakingTotalCount + (weightedDual ? 1 : 0)})`
+      ? `Eksik Ölçüt (${speakingCompletedCount + (speakingIncludesContent && sharedTopicCompleted ? 1 : 0)}/${speakingTotalCount + (speakingIncludesContent ? 1 : 0)})`
       : getPerformanceBandAndLabel(provisionalSpeakingScoreOutOf100)
           .performanceLabel;
 
@@ -642,10 +645,10 @@ export function calculateDualBookSpeakingScore(
     speakingEarnedPoints: weightedDual ? Math.round(roundedSpeakingEarned) : roundedSpeakingEarned,
     speakingScoreOutOf100: provisionalSpeakingScoreOutOf100,
     speakingMaxPoints: speakingMaxPoints || 100,
-    speakingCompletedCount: speakingCompletedCount + (weightedDual && sharedTopicCompleted ? 1 : 0),
-    completedSpeakingCount: speakingCompletedCount + (weightedDual && sharedTopicCompleted ? 1 : 0),
-    speakingTotalCount: speakingTotalCount + (weightedDual ? 1 : 0),
-    totalSpeakingCount: speakingTotalCount + (weightedDual ? 1 : 0),
+    speakingCompletedCount: speakingCompletedCount + (speakingIncludesContent && sharedTopicCompleted ? 1 : 0),
+    completedSpeakingCount: speakingCompletedCount + (speakingIncludesContent && sharedTopicCompleted ? 1 : 0),
+    speakingTotalCount: speakingTotalCount + (speakingIncludesContent ? 1 : 0),
+    totalSpeakingCount: speakingTotalCount + (speakingIncludesContent ? 1 : 0),
     isSpeakingComplete,
     finalSpeakingScoreOutOf100,
     provisionalSpeakingScoreOutOf100,
@@ -3749,6 +3752,47 @@ export function recordSessionUndoEntry(
   return [nextEntry, ...current].slice(0, MAX_UNDO_HISTORY_ENTRIES);
 }
 
+/** Upgrades compatible v7 book sessions while retaining every original score and an undo snapshot. */
+export function migrateSpeakingScoringSession(
+  session: EvaluationSession,
+  rubricsById: Record<string, Rubric>
+): EvaluationSession {
+  const previous = getEffectiveSessionRubric(session, rubricsById);
+  if (!previous || ![LITERARY_BOOK_PRESENTATION_RUBRIC_ID, INFORMATIVE_BOOK_PRESENTATION_RUBRIC_ID].includes(previous.id) ||
+      previous.scoringMode !== 'dual_weighted_book_and_speaking' || previous.version !== 7 ||
+      previous.criteria.length !== 10 ||
+      !previous.criteria.slice(4).every((c, i) => getCriterionSection(c, i + 4, previous) === 'speaking' && (c.maxPoints ?? c.weight) === [20, 20, 20, 20, 10, 10][i])) return session;
+
+  const rubric = { ...freezeRubricSnapshot(previous), version: 8 };
+  const evaluations = Object.fromEntries(Object.entries(session.evaluations).map(([id, evaluation]) => {
+    const { individualCalc, groupCalc } = getStudentEvaluationBreakdown(rubric, evaluation);
+    return [id, {
+      ...evaluation,
+      bookPresentationScore: individualCalc.dualResult?.finalBookPresentationScoreOutOf100,
+      speakingExamScore: individualCalc.dualResult?.finalSpeakingScoreOutOf100,
+      contentScoreOutOf70: individualCalc.dualResult?.finalContentScoreOutOf70,
+      groupBookPresentationScore: groupCalc.dualResult?.finalBookPresentationScoreOutOf100,
+      groupSpeakingExamScore: groupCalc.dualResult?.finalSpeakingScoreOutOf100,
+      groupContentScoreOutOf70: groupCalc.dualResult?.finalContentScoreOutOf70,
+    }];
+  }));
+  const groups = session.groups.map(group => {
+    const result = calculateWeightedScore(rubric, group.criterionScores, group.directCriterionScores).dualResult;
+    return { ...group, groupBookPresentationScore: result?.finalBookPresentationScoreOutOf100, groupSpeakingExamScore: result?.finalSpeakingScoreOutOf100, groupContentScoreOutOf70: result?.finalContentScoreOutOf70 };
+  });
+  return {
+    ...session,
+    rubricSnapshot: rubric,
+    evaluations,
+    groups,
+    undoHistory: recordSessionUndoEntry(session, {
+      scope: 'session', description: 'Konuşma puanlama sistemi güncellemesi',
+      previousEvaluations: session.evaluations, previousGroups: session.groups,
+      previousRubricId: session.rubricId, previousRubricSnapshot: previous,
+    }),
+  };
+}
+
 /**
  * Computes longitudinal progress points for a given student across chronological evaluation sessions.
  */
@@ -4159,7 +4203,7 @@ export function generateSessionCsv(
     isDual && dualReportMode === 'speaking'
       ? effectiveRubric.criteria.filter(
           (c, idx) =>
-            getCriterionSection(c, idx, effectiveRubric) === 'speaking' || (effectiveRubric.scoringMode === 'dual_weighted_book_and_speaking' && idx === 0)
+            getCriterionSection(c, idx, effectiveRubric) === 'speaking' || (effectiveRubric.scoringMode === 'dual_weighted_book_and_speaking' && (effectiveRubric.version ?? 0) < 8 && idx === 0)
         )
       : effectiveRubric.criteria;
 

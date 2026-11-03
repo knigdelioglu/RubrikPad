@@ -3175,11 +3175,11 @@ export function purgeSyntheticSeedDataSync(seedRubrics: Rubric[] = []): void {
             seedMatch &&
             (BOOK_PRESENTATION_RUBRIC_IDS as readonly string[]).includes(r.id) &&
             (r.version ?? 3) < (seedMatch.version ?? 4) &&
-            (r.criteria.length === 7 || ((r.version === 4 || r.version === 5 || r.version === 6) && r.criteria.length === 10))
+            (r.criteria.length === 7 || ((r.version === 4 || r.version === 5 || r.version === 6 || r.version === 7) && r.criteria.length === 10))
           ) {
             gradeBackfilled = true;
             return r.criteria.length === 7 ? { ...seedMatch } : {
-              ...r, version: seedMatch.version, scoringMode: seedMatch.scoringMode,
+              ...r, version: seedMatch.version, scoringMode: seedMatch.scoringMode, description: seedMatch.description,
               criteria: r.criteria.map((criterion, index) => index === 0 ? { ...criterion, title: seedMatch.criteria[0].title, levels: seedMatch.criteria[0].levels } : criterion),
             };
           }
@@ -3370,11 +3370,11 @@ export async function purgeSyntheticSeedDataAsync(
                       r.id
                     ) &&
                     (r.version ?? 3) < (seedMatch.version ?? 4) &&
-                    (r.criteria.length === 7 || ((r.version === 4 || r.version === 5 || r.version === 6) && r.criteria.length === 10))
+                    (r.criteria.length === 7 || ((r.version === 4 || r.version === 5 || r.version === 6 || r.version === 7) && r.criteria.length === 10))
                   ) {
                     gradeBackfilled = true;
                     return r.criteria.length === 7 ? { ...seedMatch } : {
-                      ...r, version: seedMatch.version, scoringMode: seedMatch.scoringMode,
+                      ...r, version: seedMatch.version, scoringMode: seedMatch.scoringMode, description: seedMatch.description,
                       criteria: r.criteria.map((criterion, index) => index === 0 ? { ...criterion, title: seedMatch.criteria[0].title, levels: seedMatch.criteria[0].levels } : criterion),
                     };
                   }

@@ -1561,6 +1561,7 @@ export const GroupEvaluationView: React.FC<GroupEvaluationViewProps> = ({
                           <RubricCriterionCard
                             criterion={criterion}
                             criterionIndex={cIdx}
+                            rubric={activeRubric}
                             selectedPoints={selectedPts}
                             directPoints={directPts}
                             viewMode={cardViewMode}

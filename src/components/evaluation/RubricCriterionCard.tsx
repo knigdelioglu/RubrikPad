@@ -10,8 +10,9 @@ import {
   List,
   RotateCcw,
 } from 'lucide-react';
-import type { RubricCriterion } from '../../types.ts';
+import type { Rubric, RubricCriterion } from '../../types.ts';
 import {
+  getWeightedDualReportCriterion,
   isScoreAssigned,
   type CriterionFocusDisplayMode,
   type FocusModeCriterionStep,
@@ -397,6 +398,7 @@ export function getScoreLevelVisualTheme(
 export interface RubricCriterionCardProps {
   criterion: RubricCriterion;
   criterionIndex: number;
+  rubric?: Rubric;
   selectedPoints: number | null | undefined;
   directPoints?: number | null | undefined;
   reflectedGroupPoints?: number | null | undefined;
@@ -423,6 +425,7 @@ export interface RubricCriterionCardProps {
 export const RubricCriterionCard: React.FC<RubricCriterionCardProps> = ({
   criterion,
   criterionIndex,
+  rubric,
   selectedPoints,
   directPoints,
   reflectedGroupPoints,
@@ -456,6 +459,15 @@ export const RubricCriterionCard: React.FC<RubricCriterionCardProps> = ({
     ? Number(directPoints)
     : selectedLevelObj
     ? formatLevelEarnedPts(selectedLevelObj.points)
+    : null;
+  const speakingContribution = rubric?.scoringMode === 'dual_weighted_book_and_speaking' && (rubric.version ?? 0) < 8
+    ? getWeightedDualReportCriterion(
+        rubric,
+        criterionIndex,
+        'speaking',
+        { [criterion.id]: selectedPoints },
+        { [criterion.id]: directPoints }
+      )
     : null;
 
   const topLevelObj = React.useMemo(() => {
@@ -553,6 +565,11 @@ export const RubricCriterionCard: React.FC<RubricCriterionCardProps> = ({
           {criterionSubtitle && (
             <p className="text-xs sm:text-[13px] text-slate-500 leading-relaxed">
               {criterionSubtitle}
+            </p>
+          )}
+          {speakingContribution && (
+            <p className="text-xs text-slate-600">
+              Rubrik puanı: {earnedPoints ?? '—'}/{critMaxPts} · Konuşma sınavına katkısı: {speakingContribution.earned ?? '—'}/{speakingContribution.maximum} puan
             </p>
           )}
         </div>

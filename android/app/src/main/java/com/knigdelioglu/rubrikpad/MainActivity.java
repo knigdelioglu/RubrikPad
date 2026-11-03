@@ -59,17 +59,10 @@ public class MainActivity extends BridgeActivity {
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(MlKitTextRecognitionPlugin.class);
         registerPlugin(SafBackupPlugin.class);
+        registerPlugin(SystemBarsPlugin.class);
         super.onCreate(savedInstanceState);
 
-        getWindow().setStatusBarColor(Color.parseColor("#FFFFFF"));
-        getWindow().setNavigationBarColor(Color.parseColor("#F1F5F9"));
-
-        WindowInsetsControllerCompat insetsController =
-                WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
-        if (insetsController != null) {
-            insetsController.setAppearanceLightStatusBars(true);
-            insetsController.setAppearanceLightNavigationBars(true);
-        }
+        applySystemBarsTheme(false);
 
         View contentView = findViewById(android.R.id.content);
         if (contentView != null) {
@@ -79,5 +72,25 @@ public class MainActivity extends BridgeActivity {
                 return windowInsets;
             });
         }
+    }
+
+    public void applySystemBarsTheme(boolean dark) {
+        int canvasColor = Color.parseColor(dark ? "#0B1120" : "#F1F5F9");
+        getWindow().setStatusBarColor(Color.parseColor(dark ? "#0B1120" : "#FFFFFF"));
+        getWindow().setNavigationBarColor(canvasColor);
+        getWindow().setNavigationBarContrastEnforced(false);
+
+        // Android 15+ draws system bars edge-to-edge, so the padded content's
+        // background supplies the color behind both system bars.
+        View contentView = findViewById(android.R.id.content);
+        if (contentView != null) contentView.setBackgroundColor(canvasColor);
+        // Capacitor applies system-bar insets to the decor view itself; its
+        // padding, not the content view, is visible behind edge-to-edge bars.
+        getWindow().getDecorView().setBackgroundColor(canvasColor);
+
+        WindowInsetsControllerCompat controller =
+                WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
+        controller.setAppearanceLightStatusBars(!dark);
+        controller.setAppearanceLightNavigationBars(!dark);
     }
 }

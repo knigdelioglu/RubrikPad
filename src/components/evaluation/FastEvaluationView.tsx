@@ -143,7 +143,7 @@ export const FastEvaluationView: React.FC<FastEvaluationViewProps> = ({
         {statusAnnouncement}
       </div>
 
-      <div className="bg-white border border-slate-300 rounded-2xl p-3 flex flex-col h-[calc(100vh-76px)] min-h-[540px] overflow-hidden shadow-xs">
+      <div className="bg-white border border-slate-300 rounded-2xl p-3 flex flex-col h-[calc(100dvh-76px)] min-h-0 overflow-hidden shadow-xs">
         {/* Compact Top Bar */}
         <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 mb-2.5 border-b border-slate-200 shrink-0">
           <div className="flex flex-wrap items-center gap-2">
@@ -320,7 +320,7 @@ export const FastEvaluationView: React.FC<FastEvaluationViewProps> = ({
               </span>
             </div>
 
-            <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain space-y-1 pr-0.5 pb-1">
+            <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain space-y-1 pr-0.5 pb-4">
               {classStudents.map((stu) => {
                 const ev = activeSession.evaluations[stu.id];
                 const calc = getStudentEvaluationBreakdown(
@@ -329,12 +329,13 @@ export const FastEvaluationView: React.FC<FastEvaluationViewProps> = ({
                 ).effectiveCalc;
                 const isSelected = stu.id === selectedStudent?.id;
                 const hasObsData = hasStudentObservationData(ev);
+                const lowScoreRem = getStudentConsecutiveLowScoreReminder(stu.id, activeSession, effectiveSessions, effectiveRubricsMap);
 
                 return (
                   <div
                     key={stu.id}
                     data-testid={`fast-student-card-${stu.id}`}
-                    className={`w-full rounded-xl border transition-all flex items-center justify-between gap-1 pr-1.5 min-h-[40px] ${
+                    className={`w-full rounded-xl border transition-all flex items-center gap-1 pr-1.5 h-[56px] ${
                       isSelected
                         ? 'bg-blue-900 border-blue-950 text-white shadow-xs'
                         : calc.isComplete
@@ -350,9 +351,9 @@ export const FastEvaluationView: React.FC<FastEvaluationViewProps> = ({
                         onSelectStudent(stu.id);
                         onDismissBanner();
                       }}
-                      className="flex-1 min-w-0 text-left pl-2.5 pr-1 py-2 flex items-center justify-between gap-1.5 cursor-pointer min-h-[40px]"
+                      className="flex-1 min-w-0 h-full text-left pl-2.5 pr-1 flex flex-col justify-center gap-0.5 cursor-pointer"
                     >
-                      <div className="flex items-center gap-1.5 min-w-0">
+                      <div className="flex items-center gap-1.5 w-full min-w-0">
                         <span
                           className={`font-mono-num text-[11px] font-bold shrink-0 ${
                             isSelected ? 'text-blue-200' : 'text-slate-400'
@@ -360,82 +361,19 @@ export const FastEvaluationView: React.FC<FastEvaluationViewProps> = ({
                         >
                           #{stu.studentNumber}
                         </span>
-                        <span className="text-xs font-bold truncate">
+                        <span title={stu.fullName} className="min-w-0 text-xs font-bold truncate">
                           {stu.fullName}
                         </span>
                       </div>
 
-                      <div className="flex items-center gap-1 shrink-0 max-w-[65%]">
+                      <div className={`w-full truncate text-[10px] font-semibold ${isSelected ? 'text-blue-100' : 'text-slate-600'}`}>
+                        {calc.completedCriteriaCount}/{calc.totalCriteriaCount} ölçüt
                         {calc.dualResult ? (
-                          calc.dualResult.isBookPresentationComplete &&
-                          calc.dualResult.finalBookPresentationScoreOutOf100 !==
-                            null ? (
-                            <span
-                              className={`font-mono-num text-[10px] font-bold px-1.5 py-0.5 rounded flex flex-wrap justify-end items-center gap-1 ${
-                                isSelected
-                                  ? 'bg-white text-blue-950'
-                                  : 'bg-slate-700 text-white'
-                              }`}
-                            >
-                              <Check className="w-2.5 h-2.5 stroke-[2.5]" />
-                              Kitap:{' '}
-                              {
-                                calc.dualResult
-                                  .finalBookPresentationScoreOutOf100
-                              }{' '}
-                              · {calc.dualResult.isSpeakingComplete ? 'Konuşma' : 'Konuşma taslak'}:{' '}
-                              {calc.dualResult.finalSpeakingScoreOutOf100 ?? calc.dualResult.provisionalSpeakingScoreOutOf100}
-                            </span>
-                          ) : calc.dualResult.isSpeakingComplete &&
-                            calc.dualResult.finalSpeakingScoreOutOf100 !==
-                              null ? (
-                            <span
-                              className={`font-mono-num text-[10px] font-bold px-1.5 py-0.5 rounded ${
-                                isSelected
-                                  ? 'bg-blue-800 text-blue-100'
-                                  : 'bg-slate-200 text-slate-800'
-                              }`}
-                            >
-                              Konuşma:{' '}
-                              {calc.dualResult.finalSpeakingScoreOutOf100} ·
-                              Taslak ({calc.completedCriteriaCount}/
-                              {calc.totalCriteriaCount})
-                            </span>
-                          ) : calc.completedCriteriaCount > 0 ? (
-                            <span
-                              className={`font-mono-num text-[10px] font-bold px-1.5 py-0.5 rounded ${
-                                isSelected
-                                  ? 'bg-blue-800 text-blue-100'
-                                  : 'bg-slate-200 text-slate-800'
-                              }`}
-                            >
-                              Taslak ({calc.completedCriteriaCount}/
-                              {calc.totalCriteriaCount})
-                            </span>
-                          ) : null
-                        ) : calc.isComplete &&
-                          calc.finalScoreOutOf100 !== null ? (
-                          <span
-                            className={`font-mono-num text-[11px] font-bold px-1.5 py-0.5 rounded flex items-center gap-0.5 ${
-                              isSelected
-                                ? 'bg-white text-blue-950'
-                                : 'bg-slate-700 text-white'
-                            }`}
-                          >
-                            <Check className="w-3 h-3 stroke-[2.5]" />
-                            {calc.finalScoreOutOf100}
+                          <span title={`Kitap: ${calc.dualResult.finalBookPresentationScoreOutOf100 ?? 'Taslak'}; Konuşma: ${calc.dualResult.finalSpeakingScoreOutOf100 ?? 'Taslak'}`}>
+                            {' '}· K: {calc.dualResult.finalBookPresentationScoreOutOf100 ?? '—'} · Kn: {calc.dualResult.finalSpeakingScoreOutOf100 ?? '—'}
                           </span>
-                        ) : calc.completedCriteriaCount > 0 ? (
-                          <span
-                            className={`font-mono-num text-[10px] font-bold px-1.5 py-0.5 rounded ${
-                              isSelected
-                                ? 'bg-blue-800 text-blue-100'
-                                : 'bg-slate-200 text-slate-800'
-                            }`}
-                          >
-                            Taslak ({calc.completedCriteriaCount}/
-                            {calc.totalCriteriaCount})
-                          </span>
+                        ) : calc.isComplete && calc.finalScoreOutOf100 !== null ? (
+                          <span> · {calc.finalScoreOutOf100} puan</span>
                         ) : null}
                       </div>
                     </button>
@@ -448,12 +386,14 @@ export const FastEvaluationView: React.FC<FastEvaluationViewProps> = ({
                           onOpenQuickNoteModal(stu.id);
                         }}
                         data-testid={`fast-quick-note-icon-${stu.id}`}
-                        aria-label={`${stu.fullName} için Hızlı Gözlem Notu`}
+                        aria-label={hasObsData ? `${stu.fullName}: gözlem notunu düzenle` : lowScoreRem.shouldRemind ? `${stu.fullName}: gözlem notu ekle hatırlatması` : `${stu.fullName}: gözlem notu ekle`}
                         title={
                           hasObsData
                             ? `Hızlı Gözlem Notunu Düzenle (${stu.fullName})${
                                 ev?.note ? `: "${ev.note}"` : ''
                               }`
+                            : lowScoreRem.shouldRemind
+                            ? `${stu.fullName}: Üst üste 3 düşük puan — gözlem notu ekle`
                             : `${stu.fullName} için Hızlı Gözlem Notu Ekle`
                         }
                         className={`shrink-0 p-1.5 rounded-lg border transition-colors cursor-pointer flex items-center justify-center relative ${
@@ -463,7 +403,7 @@ export const FastEvaluationView: React.FC<FastEvaluationViewProps> = ({
                               : 'bg-blue-800 text-blue-100 border-blue-700 hover:bg-blue-950'
                             : hasObsData
                             ? 'bg-slate-800 text-white border-slate-900 hover:bg-slate-900'
-                            : 'bg-white text-slate-500 border-slate-200 hover:border-blue-900 hover:text-blue-900'
+                            : lowScoreRem.shouldRemind ? 'bg-amber-100 text-amber-950 border-amber-300' : 'bg-white text-slate-500 border-slate-200 hover:border-blue-900 hover:text-blue-900'
                         }`}
                       >
                         <MessageSquare className="w-3 h-3" />
@@ -764,6 +704,7 @@ export const FastEvaluationView: React.FC<FastEvaluationViewProps> = ({
                           <RubricCriterionCard
                             criterion={criterion}
                             criterionIndex={cIdx}
+                            rubric={activeRubric}
                             selectedPoints={selectedPts}
                             directPoints={directPts}
                             reflectedGroupPoints={groupPts}

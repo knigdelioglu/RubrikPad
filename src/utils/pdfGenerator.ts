@@ -449,11 +449,11 @@ export function generatePaginatedSessionPdfBytes(
 
   const speakingCriteria = isDualRubric
     ? allCriteria.filter(
-        (c, idx) => getCriterionSection(c, idx, effectiveRubric) === 'speaking' || (effectiveRubric.scoringMode === 'dual_weighted_book_and_speaking' && idx === 0)
+        (c, idx) => getCriterionSection(c, idx, effectiveRubric) === 'speaking' || (effectiveRubric.scoringMode === 'dual_weighted_book_and_speaking' && (effectiveRubric.version ?? 0) < 8 && idx === 0)
       )
     : [];
   const weightedDual = effectiveRubric.scoringMode === 'dual_weighted_book_and_speaking';
-  const speakingCodes = weightedDual ? ['K1', 'K5', 'K6', 'K7', 'K8', 'K9', 'K10'] : speakingCriteria.map((_, i) => `S${i + 1}`);
+  const speakingCodes = weightedDual ? ((effectiveRubric.version ?? 0) >= 8 ? ['K5', 'K6', 'K7', 'K8', 'K9', 'K10'] : ['K1', 'K5', 'K6', 'K7', 'K8', 'K9', 'K10']) : speakingCriteria.map((_, i) => `S${i + 1}`);
   const speakingStudentPages = includeSpeakingSection
     ? chunkArray(sessionStudents, Math.min(rowsPerPage, maxRowsForLegend(speakingCriteria.length + (weightedDual ? 4 : 0))))
     : [];
@@ -729,7 +729,7 @@ export function generatePaginatedSessionPdfBytes(
       legendY -= 10;
     });
 
-    if (weightedDual) {
+    if (weightedDual && (effectiveRubric.version ?? 0) < 8) {
       pushTextOp(ops, '/F1', 7, 36, legendY, 'Konuşma notu ağırlıkları: K1 10, K5 15, K6 20, K7 20, K8 15, K9 15, K10 5.');
       legendY -= 10;
       if ((effectiveRubric.version ?? 0) >= 6) {
