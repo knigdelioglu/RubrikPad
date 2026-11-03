@@ -320,7 +320,7 @@ export const FastEvaluationView: React.FC<FastEvaluationViewProps> = ({
               </span>
             </div>
 
-            <div className="flex-1 overflow-y-auto space-y-1 pr-0.5">
+            <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain space-y-1 pr-0.5 pb-1">
               {classStudents.map((stu) => {
                 const ev = activeSession.evaluations[stu.id];
                 const calc = getStudentEvaluationBreakdown(
@@ -365,13 +365,13 @@ export const FastEvaluationView: React.FC<FastEvaluationViewProps> = ({
                         </span>
                       </div>
 
-                      <div className="flex items-center gap-1 shrink-0">
+                      <div className="flex items-center gap-1 shrink-0 max-w-[65%]">
                         {calc.dualResult ? (
                           calc.dualResult.isBookPresentationComplete &&
                           calc.dualResult.finalBookPresentationScoreOutOf100 !==
                             null ? (
                             <span
-                              className={`font-mono-num text-[10px] font-bold px-1.5 py-0.5 rounded flex items-center gap-1 ${
+                              className={`font-mono-num text-[10px] font-bold px-1.5 py-0.5 rounded flex flex-wrap justify-end items-center gap-1 ${
                                 isSelected
                                   ? 'bg-white text-blue-950'
                                   : 'bg-slate-700 text-white'
@@ -383,8 +383,8 @@ export const FastEvaluationView: React.FC<FastEvaluationViewProps> = ({
                                 calc.dualResult
                                   .finalBookPresentationScoreOutOf100
                               }{' '}
-                              · Konuşma:{' '}
-                              {calc.dualResult.finalSpeakingScoreOutOf100}
+                              · {calc.dualResult.isSpeakingComplete ? 'Konuşma' : 'Konuşma taslak'}:{' '}
+                              {calc.dualResult.finalSpeakingScoreOutOf100 ?? calc.dualResult.provisionalSpeakingScoreOutOf100}
                             </span>
                           ) : calc.dualResult.isSpeakingComplete &&
                             calc.dualResult.finalSpeakingScoreOutOf100 !==
@@ -583,8 +583,9 @@ export const FastEvaluationView: React.FC<FastEvaluationViewProps> = ({
                       </span>
                     ) : currentScoreCalc.completedCriteriaCount > 0 ? (
                       <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-xs font-bold bg-slate-100 text-slate-800 border border-slate-300 font-mono-num">
-                        Taslak ({currentScoreCalc.completedCriteriaCount}/
-                        {currentScoreCalc.totalCriteriaCount})
+                        Toplam Puan (Taslak): {currentScoreCalc.provisionalScoreOutOf100} / 100
+                        {' · '}{currentScoreCalc.completedCriteriaCount}/
+                        {currentScoreCalc.totalCriteriaCount} ölçüt
                       </span>
                     ) : (
                       <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-semibold bg-slate-100 text-slate-600">
@@ -687,7 +688,7 @@ export const FastEvaluationView: React.FC<FastEvaluationViewProps> = ({
                   </div>
                 </div>
 
-                <div className="flex-1 flex flex-col gap-2 min-h-0 overflow-y-auto pr-1">
+                <div className="flex-1 flex flex-col gap-2 min-h-0 overflow-y-auto overscroll-contain pr-1">
                   {(() => {
                     const firstUnscoredCrit = activeRubric.criteria.find(
                       (crit) => {

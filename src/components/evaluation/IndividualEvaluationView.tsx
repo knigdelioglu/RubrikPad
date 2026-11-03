@@ -352,7 +352,7 @@ export const IndividualEvaluationView: React.FC<
         <aside
           className={`${
             showPortraitRosterDrawer ? 'block' : 'hidden'
-          } lg:block lg:col-span-4 xl:col-span-3 bg-white border border-slate-300 rounded-2xl overflow-hidden shadow-xs lg:sticky lg:top-4`}
+          } lg:flex lg:col-span-4 xl:col-span-3 flex-col bg-white border border-slate-300 rounded-2xl overflow-hidden shadow-xs lg:sticky lg:top-[76px] lg:max-h-[calc(100dvh-92px)]`}
         >
           <div className="p-3.5 border-b border-slate-200 bg-slate-50 space-y-2.5">
             {sessionClassrooms.length > 1 && onSelectClassroom && (
@@ -496,7 +496,7 @@ export const IndividualEvaluationView: React.FC<
             </div>
           </div>
 
-          <div className="divide-y divide-slate-200/80 max-h-[600px] overflow-y-auto">
+          <div className="divide-y divide-slate-200/80 max-h-[60vh] lg:max-h-none lg:min-h-0 overflow-y-auto overscroll-contain">
             {searchedStudents.length === 0 ? (
               <div className="p-6 text-center text-xs text-slate-500">
                 Arama veya filtre ölçütüne uygun öğrenci bulunamadı.
@@ -631,8 +631,8 @@ export const IndividualEvaluationView: React.FC<
                                 }
                               </span>
                               <span className="font-mono-num text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-800 text-white">
-                                Konuşma:{' '}
-                                {calc.dualResult.finalSpeakingScoreOutOf100}
+                                {calc.dualResult.isSpeakingComplete ? 'Konuşma' : 'Konuşma taslak'}:{' '}
+                                {calc.dualResult.finalSpeakingScoreOutOf100 ?? calc.dualResult.provisionalSpeakingScoreOutOf100}
                               </span>
                             </div>
                           ) : calc.dualResult.isSpeakingComplete &&
@@ -788,6 +788,24 @@ export const IndividualEvaluationView: React.FC<
             </div>
           )}
 
+          {selectedStudent && (
+            <div className="sticky top-[60px] z-20 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2 shadow-sm">
+              <span className="min-w-0 truncate text-sm font-bold text-slate-900">
+                {selectedStudent.fullName}
+              </span>
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm font-bold font-mono-num text-slate-900" aria-live="polite">
+                <span>
+                  {effectiveCalc.finalScoreOutOf100 !== null ? 'Toplam' : 'Toplam (Taslak)'}: {effectiveCalc.finalScoreOutOf100 ?? effectiveCalc.provisionalScoreOutOf100} / 100
+                </span>
+                {effectiveCalc.dualResult && (
+                  <span>
+                    {effectiveCalc.dualResult.isSpeakingComplete ? 'Konuşma' : 'Konuşma (Taslak)'}: {effectiveCalc.dualResult.finalSpeakingScoreOutOf100 ?? effectiveCalc.dualResult.provisionalSpeakingScoreOutOf100} / 100
+                  </span>
+                )}
+              </div>
+            </div>
+          )}
+
           {selectedStudent ? (
             <div className="bg-white border border-slate-200/90 rounded-2xl p-5 sm:p-7 space-y-6 shadow-xs">
               {/* Top Header & Progress Bar (Matches Reference Design) */}
@@ -829,7 +847,7 @@ export const IndividualEvaluationView: React.FC<
                   {/* Right: Toplam Puan: XX / 100 */}
                   <div className="flex items-baseline gap-2 shrink-0 ml-auto">
                     <span className="text-xs sm:text-sm font-medium text-slate-500">
-                      Toplam Puan:
+                      {effectiveCalc.isComplete ? 'Toplam Puan:' : 'Toplam Puan (Taslak):'}
                     </span>
                     <span className="font-mono-num text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
                       {effectiveCalc.finalScoreOutOf100 ??
