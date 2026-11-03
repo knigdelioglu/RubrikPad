@@ -26,8 +26,6 @@ import {
   getCriterionSection,
   getFocusModeStepSummary,
   getNextFocusedCriterionIndexAfterScore,
-  getSessionProgressStats,
-  getSessionStudentsForClassroom,
   getStudentConsecutiveLowScoreReminder,
   getStudentEvaluationBreakdown,
   hasStudentObservationData,
@@ -92,7 +90,6 @@ interface IndividualEvaluationViewProps {
   sessionClassrooms?: Classroom[];
   activeClassroom?: Classroom;
   onSelectClassroom?: (classId: string) => void;
-  allStudents?: Student[];
 }
 
 export const IndividualEvaluationView: React.FC<
@@ -126,7 +123,6 @@ export const IndividualEvaluationView: React.FC<
   sessionClassrooms = [],
   activeClassroom,
   onSelectClassroom,
-  allStudents = [],
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [showPortraitRosterDrawer, setShowPortraitRosterDrawer] =
@@ -352,7 +348,7 @@ export const IndividualEvaluationView: React.FC<
         <aside
           className={`${
             showPortraitRosterDrawer ? 'block' : 'hidden'
-          } lg:flex lg:col-span-4 xl:col-span-3 flex-col bg-white border border-slate-300 rounded-2xl overflow-hidden shadow-xs lg:sticky lg:top-[76px] lg:max-h-[calc(100dvh-92px)]`}
+          } lg:flex lg:col-span-4 xl:col-span-3 min-w-0 flex-col bg-white border border-slate-300 rounded-2xl overflow-hidden shadow-xs lg:sticky lg:top-[76px] lg:max-h-[calc(100dvh-92px)]`}
         >
           <div className="p-3.5 border-b border-slate-200 bg-slate-50 space-y-2.5">
             {sessionClassrooms.length > 1 && onSelectClassroom && (
@@ -366,24 +362,9 @@ export const IndividualEvaluationView: React.FC<
                     {sessionClassrooms.length} Şube
                   </span>
                 </div>
-                <div className="flex flex-wrap gap-1">
+                <div className="flex min-w-0 gap-1 overflow-x-auto overscroll-x-contain pb-1">
                   {sessionClassrooms.map((cls) => {
                     const isSelectedCls = activeClassroom?.id === cls.id;
-                    const clsStuList =
-                      allStudents.length > 0
-                        ? getSessionStudentsForClassroom(
-                            allStudents,
-                            activeSession,
-                            cls.id
-                          )
-                        : isSelectedCls
-                        ? classStudents
-                        : [];
-                    const clsStats = getSessionProgressStats(
-                      clsStuList,
-                      activeSession.evaluations,
-                      activeRubric
-                    );
                     return (
                       <button
                         key={cls.id}
@@ -393,22 +374,13 @@ export const IndividualEvaluationView: React.FC<
                           onSelectClassroom(cls.id);
                           onDismissBanner();
                         }}
-                        className={`flex-1 min-w-[92px] px-2.5 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer flex items-center justify-between gap-1.5 ${
+                        className={`shrink-0 whitespace-nowrap px-2.5 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
                           isSelectedCls
                             ? 'bg-blue-900 text-white shadow-xs'
                             : 'bg-slate-100 text-slate-700 hover:bg-slate-200/80 border border-slate-200'
                         }`}
                       >
-                        <span className="truncate">{cls.name}</span>
-                        <span
-                          className={`font-mono-num text-[10px] px-1.5 py-0.5 rounded ${
-                            isSelectedCls
-                              ? 'bg-blue-950 text-blue-100'
-                              : 'bg-white text-slate-600 border border-slate-200'
-                          }`}
-                        >
-                          {clsStats.fullyEvaluatedCount}/{clsStats.totalStudents}
-                        </span>
+                        {cls.name}
                       </button>
                     );
                   })}

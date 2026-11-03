@@ -1952,7 +1952,6 @@ export const EvaluationWorkspace: React.FC<EvaluationWorkspaceProps> = ({
           sessionClassrooms={sessionClassrooms}
           activeClassroom={activeClassroom}
           onSelectClassroom={handleSelectSessionClassroom}
-          allStudents={students}
           selectedStudent={selectedStudent}
           selectedStudentId={selectedStudent?.id || ''}
           onSelectStudent={setSelectedStudentId}
