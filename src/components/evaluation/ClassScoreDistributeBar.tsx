@@ -10,14 +10,20 @@ import {
   Search,
 } from 'lucide-react';
 import type { Student, StudentEvaluation, Rubric } from '../../types.ts';
-import { getStudentEvaluationBreakdown } from '../../utils/rubricLogic.ts';
+import {
+  DEFAULT_DISTRIBUTE_SCOPE_MODE,
+  getStudentEvaluationBreakdown,
+  resolveDistributeScopeTarget,
+  type DistributeScopeMode,
+} from '../../utils/rubricLogic.ts';
 
-export type DistributeScopeMode = 'all' | 'unscored' | 'selected';
+export type { DistributeScopeMode };
 
 interface ClassScoreDistributeBarProps {
   classStudentsCount: number;
   pendingStudentsCount: number;
   classroomName?: string;
+  currentStudent?: Pick<Student, 'id' | 'fullName' | 'studentNumber'> | null;
   classStudents?: Student[];
   evaluations?: Record<string, StudentEvaluation>;
   activeRubric?: Rubric;
@@ -37,6 +43,7 @@ export const ClassScoreDistributeBar: React.FC<ClassScoreDistributeBarProps> = (
   classStudentsCount,
   pendingStudentsCount,
   classroomName,
+  currentStudent = null,
   classStudents = [],
   evaluations = {},
   activeRubric,
@@ -48,7 +55,9 @@ export const ClassScoreDistributeBar: React.FC<ClassScoreDistributeBarProps> = (
   compact = false,
 }) => {
   const [scoreInput, setScoreInput] = useState<string>('90');
-  const [scope, setScope] = useState<DistributeScopeMode>('all');
+  const [scope, setScope] = useState<DistributeScopeMode>(
+    DEFAULT_DISTRIBUTE_SCOPE_MODE
+  );
   const [selectedStudentIds, setSelectedStudentIds] = useState<string[]>([]);
   const [isStudentPickerOpen, setIsStudentPickerOpen] = useState<boolean>(false);
   const [pickerSearchQuery, setPickerSearchQuery] = useState<string>('');
@@ -95,11 +104,22 @@ export const ClassScoreDistributeBar: React.FC<ClassScoreDistributeBarProps> = (
     Number.isFinite(parsedScore) && parsedScore >= 0 && parsedScore <= 100;
 
   const targetCount =
-    scope === 'selected'
+    scope === 'current'
+      ? currentStudent
+        ? 1
+        : 0
+      : scope === 'selected'
       ? selectedStudentIds.length
       : scope === 'unscored'
       ? pendingStudentsCount
       : classStudentsCount;
+
+  const currentStudentOptionLabel = currentStudent
+    ? `Geçerli Öğrenci (${currentStudent.fullName})`
+    : 'Geçerli Öğrenci';
+
+  const isSubmitDisabled =
+    classStudentsCount === 0 || (scope === 'current' && !currentStudent);
 
   const handleScopeChange = (nextScope: DistributeScopeMode) => {
     setScope(nextScope);
@@ -141,34 +161,28 @@ export const ClassScoreDistributeBar: React.FC<ClassScoreDistributeBarProps> = (
       setValidationError('Lütfen 0 ile 100 arasında bir puan girin.');
       return false;
     }
-    if (effectiveScope === 'selected') {
-      if (selectedStudentIds.length === 0) {
-        setValidationError(
-          'Lütfen sınıf listesinden en az 1 öğrenci seçin (tik atın).'
-        );
-        setIsStudentPickerOpen(true);
-        return false;
-      }
-      setValidationError(null);
-      onDistributeScore(Math.round(parsedScore), false, selectedStudentIds);
-      return true;
-    }
 
-    const effectiveCount =
-      effectiveScope === 'unscored' ? pendingStudentsCount : classStudentsCount;
-    if (effectiveCount === 0) {
-      setValidationError(
-        effectiveScope === 'unscored'
-          ? 'Bu şubede puanlanmamış öğrenci kalmadı.'
-          : 'Bu şubede dağıtım yapılacak öğrenci bulunmuyor.'
-      );
+    const resolution = resolveDistributeScopeTarget({
+      scope: effectiveScope,
+      currentStudentId: currentStudent?.id,
+      selectedStudentIds,
+      classStudentsCount,
+      pendingStudentsCount,
+    });
+
+    if (resolution.validationError) {
+      setValidationError(resolution.validationError);
+      if (resolution.requiresStudentPicker) {
+        setIsStudentPickerOpen(true);
+      }
       return false;
     }
+
     setValidationError(null);
     onDistributeScore(
       Math.round(parsedScore),
-      effectiveScope === 'unscored',
-      undefined
+      resolution.onlyUnscored,
+      resolution.targetStudentIds
     );
     return true;
   };
@@ -418,8 +432,9 @@ export const ClassScoreDistributeBar: React.FC<ClassScoreDistributeBarProps> = (
             onChange={(e) =>
               handleScopeChange(e.target.value as DistributeScopeMode)
             }
-            className="px-2 py-0.5 text-[11px] font-semibold text-slate-800 bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-900 cursor-pointer"
+            className="max-w-[215px] truncate px-2 py-0.5 text-[11px] font-semibold text-slate-800 bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-900 cursor-pointer"
           >
+            <option value="current">{currentStudentOptionLabel}</option>
             <option value="all">Tüm Öğrenciler ({classStudentsCount})</option>
             <option value="unscored">
               Sadece Bekleyenler ({pendingStudentsCount})
@@ -445,12 +460,14 @@ export const ClassScoreDistributeBar: React.FC<ClassScoreDistributeBarProps> = (
           <button
             type="submit"
             data-testid="distribute-class-score-btn"
-            disabled={classStudentsCount === 0}
+            disabled={isSubmitDisabled}
             className="px-2.5 py-1 rounded-lg bg-blue-900 hover:bg-blue-950 disabled:opacity-40 text-white text-xs font-bold flex items-center gap-1 cursor-pointer transition-colors"
             title="Girilen puanı ölçütlere tam/yarım karışık dağıtarak uygula"
           >
             <Shuffle className="w-3 h-3" />
-            {scope === 'selected'
+            {scope === 'current'
+              ? 'Geçerli Öğrenciye Dağıt'
+              : scope === 'selected'
               ? `Seçiliye Dağıt (${selectedStudentIds.length})`
               : 'Tüm Sınıfa Dağıt'}
           </button>
@@ -465,6 +482,15 @@ export const ClassScoreDistributeBar: React.FC<ClassScoreDistributeBarProps> = (
               <RotateCcw className="w-3 h-3" />
               Geri Al
             </button>
+          )}
+          {validationError && (
+            <span
+              role="alert"
+              data-testid="distribute-class-score-error"
+              className="text-[11px] font-semibold text-rose-700 bg-rose-50 border border-rose-200 rounded-md px-2 py-0.5"
+            >
+              {validationError}
+            </span>
           )}
         </form>
         {studentPickerModal}
@@ -537,8 +563,9 @@ export const ClassScoreDistributeBar: React.FC<ClassScoreDistributeBarProps> = (
             onChange={(e) =>
               handleScopeChange(e.target.value as DistributeScopeMode)
             }
-            className="px-2.5 py-1.5 text-xs font-semibold text-slate-800 bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-900 cursor-pointer"
+            className="max-w-[240px] truncate px-2.5 py-1.5 text-xs font-semibold text-slate-800 bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-900 cursor-pointer"
           >
+            <option value="current">{currentStudentOptionLabel}</option>
             <option value="all">Tüm Öğrenciler ({classStudentsCount})</option>
             <option value="unscored">
               Sadece Bekleyenler ({pendingStudentsCount})
@@ -566,12 +593,14 @@ export const ClassScoreDistributeBar: React.FC<ClassScoreDistributeBarProps> = (
           <button
             type="submit"
             data-testid="distribute-class-score-btn"
-            disabled={classStudentsCount === 0}
+            disabled={isSubmitDisabled}
             className="px-3.5 py-1.5 rounded-lg bg-blue-900 hover:bg-blue-950 disabled:opacity-40 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer shadow-2xs transition-colors"
           >
             <Shuffle className="w-3.5 h-3.5" />
             <span>
-              {scope === 'selected'
+              {scope === 'current'
+                ? 'Geçerli Öğrenciye Dağıt'
+                : scope === 'selected'
                 ? `Seçili Öğrencilere Dağıt (${targetCount})`
                 : 'Tüm Sınıfa Dağıt'}
             </span>

@@ -757,9 +757,15 @@ export const EvaluationWorkspace: React.FC<EvaluationWorkspaceProps> = ({
       }
 
       const clsLabel = activeClassroom?.name || 'Sınıf';
+      const singleStudent =
+        result.appliedStudentIds.length === 1
+          ? classStudents.find((s) => s.id === result.appliedStudentIds[0])
+          : undefined;
       const undoHistory = recordSessionUndoEntry(activeSession, {
         scope: 'session',
-        description: `${clsLabel} — ${result.appliedStudentIds.length} öğrenciye ${result.targetScoreOutOf100} puan karışık dağıtıldı`,
+        description: singleStudent
+          ? `${clsLabel} — ${singleStudent.fullName} için ${result.targetScoreOutOf100} puan karışık dağıtıldı`
+          : `${clsLabel} — ${result.appliedStudentIds.length} öğrenciye ${result.targetScoreOutOf100} puan karışık dağıtıldı`,
         previousEvaluations: activeSession.evaluations,
       });
 
@@ -773,7 +779,9 @@ export const EvaluationWorkspace: React.FC<EvaluationWorkspaceProps> = ({
       setFastCompletionBanner(null);
       setCompletionNotice(null);
 
-      const message = `${clsLabel} şubesindeki ${result.appliedStudentIds.length} öğrenciye ${result.targetScoreOutOf100} puan, ölçütlere tam ve yarım/kısmi puanlar karışık dağıtılarak uygulandı.`;
+      const message = singleStudent
+        ? `${clsLabel} şubesindeki ${singleStudent.fullName} için ${result.targetScoreOutOf100} puan, ölçütlere tam ve yarım/kısmi puanlar karışık dağıtılarak uygulandı.`
+        : `${clsLabel} şubesindeki ${result.appliedStudentIds.length} öğrenciye ${result.targetScoreOutOf100} puan, ölçütlere tam ve yarım/kısmi puanlar karışık dağıtılarak uygulandı.`;
       setDistributeFeedback(message);
       setStatusAnnouncement(message);
     },
@@ -1255,6 +1263,7 @@ export const EvaluationWorkspace: React.FC<EvaluationWorkspaceProps> = ({
       classStudentsCount={classStudents.length}
       pendingStudentsCount={pendingStudentsCount}
       classroomName={activeClassroom?.name}
+      currentStudent={selectedStudent}
       classStudents={classStudents}
       evaluations={activeSession.evaluations}
       activeRubric={activeRubric}
@@ -1767,6 +1776,7 @@ export const EvaluationWorkspace: React.FC<EvaluationWorkspaceProps> = ({
           classStudentsCount={classStudents.length}
           pendingStudentsCount={pendingStudentsCount}
           classroomName={activeClassroom?.name}
+          currentStudent={selectedStudent}
           classStudents={classStudents}
           evaluations={activeSession.evaluations}
           activeRubric={activeRubric}

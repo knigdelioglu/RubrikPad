@@ -1466,6 +1466,87 @@ export interface CriterionCombinationCandidate {
   fullCount: number;
 }
 
+export type DistributeScopeMode = 'current' | 'all' | 'unscored' | 'selected';
+
+export const DEFAULT_DISTRIBUTE_SCOPE_MODE: DistributeScopeMode = 'current';
+
+export interface DistributeScopeResolution {
+  onlyUnscored: boolean;
+  targetStudentIds?: string[];
+  targetCount: number;
+  validationError: string | null;
+  requiresStudentPicker?: boolean;
+}
+
+export function resolveDistributeScopeTarget(params: {
+  scope: DistributeScopeMode;
+  currentStudentId?: string | null;
+  selectedStudentIds: string[];
+  classStudentsCount: number;
+  pendingStudentsCount: number;
+}): DistributeScopeResolution {
+  const {
+    scope,
+    currentStudentId,
+    selectedStudentIds,
+    classStudentsCount,
+    pendingStudentsCount,
+  } = params;
+
+  if (scope === 'current') {
+    if (!currentStudentId) {
+      return {
+        onlyUnscored: false,
+        targetCount: 0,
+        validationError: 'Dağıtım yapılacak geçerli bir öğrenci seçili değil.',
+      };
+    }
+    return {
+      onlyUnscored: false,
+      targetStudentIds: [currentStudentId],
+      targetCount: 1,
+      validationError: null,
+    };
+  }
+
+  if (scope === 'selected') {
+    if (selectedStudentIds.length === 0) {
+      return {
+        onlyUnscored: false,
+        targetStudentIds: [],
+        targetCount: 0,
+        validationError:
+          'Lütfen sınıf listesinden en az 1 öğrenci seçin (tik atın).',
+        requiresStudentPicker: true,
+      };
+    }
+    return {
+      onlyUnscored: false,
+      targetStudentIds: selectedStudentIds,
+      targetCount: selectedStudentIds.length,
+      validationError: null,
+    };
+  }
+
+  const isUnscored = scope === 'unscored';
+  const effectiveCount = isUnscored ? pendingStudentsCount : classStudentsCount;
+  if (effectiveCount === 0) {
+    return {
+      onlyUnscored: isUnscored,
+      targetCount: 0,
+      validationError: isUnscored
+        ? 'Bu şubede puanlanmamış öğrenci kalmadı.'
+        : 'Bu şubede dağıtım yapılacak öğrenci bulunmuyor.',
+    };
+  }
+
+  return {
+    onlyUnscored: isUnscored,
+    targetCount: effectiveCount,
+    validationError: null,
+  };
+}
+
 export interface DistributeTargetScoreOptions {
   onlyUnscored?: boolean;
   targetStudentIds?: string[];
@@ -1841,7 +1922,7 @@ export function distributeTargetScoreToStudents(
   const baseSeed =
     typeof options?.seed === 'number' && Number.isFinite(options.seed)
       ? Math.abs(Math.floor(options.seed))
-      : Date.now();
+      : (Date.now() ^ Math.floor(Math.random() * 2147483647)) >>> 0;
 
   const pool = generateVariedCriterionCombinationsForTarget(
     rubric,
@@ -1866,6 +1947,8 @@ export function distributeTargetScoreToStudents(
     rngState = (rngState * 48271) % 2147483647;
     return (rngState - 1) / 2147483646;
   };
+  // Warm up LCG state so close sequential seeds diverge cleanly
+  for (let w = 0; w < 4; w++) nextRand();
 
   const buildShuffledDeck = (
     items: CriterionCombinationCandidate[],
@@ -1920,8 +2003,39 @@ export function distributeTargetScoreToStudents(
       deckIdx = 0;
     }
 
-    const chosen = currentDeck[deckIdx];
+    let chosen = currentDeck[deckIdx];
     deckIdx += 1;
+
+    // When targeting a single student repeatedly, pick a different combination if available
+    if (
+      selectedIdSet &&
+      selectedIdSet.size === 1 &&
+      pool.length > 1 &&
+      existing?.criterionScores
+    ) {
+      const existingCriteriaMatch = rubric.criteria.every(
+        (c) => existing.criterionScores[c.id] === chosen.criterionScores[c.id]
+      );
+      if (existingCriteriaMatch) {
+        if (deckIdx >= currentDeck.length) {
+          currentDeck = buildShuffledDeck(pool, chosen);
+          deckIdx = 0;
+        }
+        const alternative = currentDeck[deckIdx];
+        if (
+          alternative &&
+          rubric.criteria.some(
+            (c) =>
+              existing.criterionScores[c.id] !==
+              alternative.criterionScores[c.id]
+          )
+        ) {
+          chosen = alternative;
+          deckIdx += 1;
+        }
+      }
+    }
+
     lastAssigned = chosen;
 
     const nextScores: Record<string, number | null> = {

@@ -60,6 +60,8 @@ import {
   partitionSessionsByArchiveStatus,
   generateVariedCriterionCombinationsForTarget,
   distributeTargetScoreToStudents,
+  DEFAULT_DISTRIBUTE_SCOPE_MODE,
+  resolveDistributeScopeTarget,
 } from './rubricLogic.ts';
 import {
   STORAGE_KEY,
@@ -4664,5 +4666,106 @@ test('distributeTargetScoreToStudents distributes a target score (e.g. 90) acros
   );
   assert.ok(distributeBarSource.includes('Sınıf Listesinden Seç'));
   assert.ok(distributeBarSource.includes('distribute-student-picker-modal'));
+  assert.ok(distributeBarSource.includes('DEFAULT_DISTRIBUTE_SCOPE_MODE'));
+  assert.ok(distributeBarSource.includes('Geçerli Öğrenci'));
+  assert.ok(distributeBarSource.includes('Geçerli Öğrenciye Dağıt'));
 });
+
+test('DEFAULT_DISTRIBUTE_SCOPE_MODE defaults to current and resolveDistributeScopeTarget handles current student scope', () => {
+  assert.equal(DEFAULT_DISTRIBUTE_SCOPE_MODE, 'current');
+
+  const currentRes = resolveDistributeScopeTarget({
+    scope: DEFAULT_DISTRIBUTE_SCOPE_MODE,
+    currentStudentId: 'stu-3',
+    selectedStudentIds: [],
+    classStudentsCount: 12,
+    pendingStudentsCount: 10,
+  });
+  assert.equal(currentRes.onlyUnscored, false);
+  assert.deepEqual(currentRes.targetStudentIds, ['stu-3']);
+  assert.equal(currentRes.targetCount, 1);
+  assert.equal(currentRes.validationError, null);
+
+  const missingCurrentRes = resolveDistributeScopeTarget({
+    scope: 'current',
+    currentStudentId: null,
+    selectedStudentIds: [],
+    classStudentsCount: 12,
+    pendingStudentsCount: 10,
+  });
+  assert.equal(missingCurrentRes.targetCount, 0);
+  assert.ok(missingCurrentRes.validationError);
+
+  const speakingRubric = INITIAL_RUBRICS[0];
+  const students: Student[] = Array.from({ length: 5 }, (_, idx) => ({
+    id: `stu-${idx + 1}`,
+    classId: 'cls-1',
+    studentNumber: `${101 + idx}`,
+    fullName: `Öğrenci ${idx + 1}`,
+  }));
+  const initialEvaluations = {
+    'stu-1': {
+      studentId: 'stu-1',
+      criterionScores: Object.fromEntries(
+        speakingRubric.criteria.map((c) => [c.id, Math.max(...c.levels.map((l) => l.points))])
+      ),
+      note: 'İlk not',
+      tags: [],
+      updatedAt: '2026-04-01T10:00:00.000Z',
+    },
+    'stu-2': {
+      studentId: 'stu-2',
+      criterionScores: {},
+      note: 'Korunacak öğrenci notu',
+      tags: ['Dikkatli'],
+      updatedAt: '2026-04-01T10:00:00.000Z',
+    },
+  };
+
+  const singleRes = distributeTargetScoreToStudents(
+    speakingRubric,
+    students,
+    initialEvaluations,
+    85,
+    {
+      onlyUnscored: currentRes.onlyUnscored,
+      targetStudentIds: ['stu-2'],
+      seed: 55,
+    }
+  );
+  assert.deepEqual(singleRes.appliedStudentIds, ['stu-2']);
+  assert.equal(singleRes.skippedStudentIds.length, 4);
+  assert.equal(
+    getStudentEvaluationBreakdown(speakingRubric, singleRes.updatedEvaluations['stu-2']).effectiveCalc.finalScoreOutOf100,
+    85
+  );
+  assert.equal(singleRes.updatedEvaluations['stu-2'].note, 'Korunacak öğrenci notu');
+  assert.deepEqual(singleRes.updatedEvaluations['stu-2'].tags, ['Dikkatli']);
+  assert.equal(
+    getStudentEvaluationBreakdown(speakingRubric, singleRes.updatedEvaluations['stu-1']).effectiveCalc.finalScoreOutOf100,
+    100
+  );
+  assert.equal(singleRes.updatedEvaluations['stu-3'], undefined);
+
+  // Repeating distribution for the same single student should yield a distinct criterion combination
+  const repeatRes = distributeTargetScoreToStudents(
+    speakingRubric,
+    students,
+    singleRes.updatedEvaluations,
+    85,
+    {
+      onlyUnscored: false,
+      targetStudentIds: ['stu-2'],
+      seed: 55,
+    }
+  );
+  assert.equal(
+    getStudentEvaluationBreakdown(speakingRubric, repeatRes.updatedEvaluations['stu-2']).effectiveCalc.finalScoreOutOf100,
+    85
+  );
+  const firstSig = speakingRubric.criteria.map((c) => singleRes.updatedEvaluations['stu-2'].criterionScores[c.id]).join(',');
+  const secondSig = speakingRubric.criteria.map((c) => repeatRes.updatedEvaluations['stu-2'].criterionScores[c.id]).join(',');
+  assert.notEqual(secondSig, firstSig, 'Repeating single-student distribution should vary the criterion combination');
+});
+
 
