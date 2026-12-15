@@ -18,6 +18,11 @@ import {
   isScoreAssigned,
 } from './rubricLogic.ts';
 import {
+  OUTPUT_ID_BOOK,
+  OUTPUT_ID_SPEAKING,
+  getOutputReportCriteria,
+} from '../scoring/index.ts';
+import {
   LIBERATION_MONO_REGULAR_TTF_BASE64,
   LIBERATION_MONO_BOLD_TTF_BASE64,
 } from './embeddedTurkishFont.ts';
@@ -422,9 +427,15 @@ export function generatePaginatedSessionPdfBytes(
   const allCriteria: RubricCriterion[] = effectiveRubric.criteria || [];
   const reportCriterion = (criterion: RubricCriterion, report: 'book' | 'speaking', scores: Record<string, number | null | undefined> = {}, direct?: Record<string, number | null | undefined>) =>
     getWeightedDualReportCriterion(effectiveRubric, allCriteria.indexOf(criterion), report, scores, direct);
-  const bookCriteria = isDualBookSpeakingRubric(effectiveRubric)
-    ? allCriteria.filter(c => reportCriterion(c, 'book') !== null)
-    : allCriteria;
+  const bookReportEntries = isDualBookSpeakingRubric(effectiveRubric)
+    ? getOutputReportCriteria(effectiveRubric, OUTPUT_ID_BOOK)
+    : allCriteria.map((criterion, index) => ({
+        criterion,
+        index,
+        maximum: criterion.maxPoints ?? criterion.weight,
+        reportCode: `K${index + 1}`,
+      }));
+  const bookCriteria = bookReportEntries.map((entry) => entry.criterion);
   // All criterion columns belong on the student's single table row.
   const criterionBands = chunkArray(bookCriteria, Math.max(1, bookCriteria.length));
   const criteriaPerBand = Math.max(1, bookCriteria.length);
@@ -459,13 +470,12 @@ export function generatePaginatedSessionPdfBytes(
     isDualRubric &&
     (colOpts.dualReportMode === 'both' || colOpts.dualReportMode === 'speaking');
 
-  const speakingCriteria = isDualRubric
-    ? allCriteria.filter(
-        (c, idx) => getCriterionSection(c, idx, effectiveRubric) === 'speaking' || (effectiveRubric.scoringMode === 'dual_weighted_book_and_speaking' && (effectiveRubric.version ?? 0) < 8 && idx === 0)
-      )
+  const speakingReportEntries = isDualRubric
+    ? getOutputReportCriteria(effectiveRubric, OUTPUT_ID_SPEAKING)
     : [];
+  const speakingCriteria = speakingReportEntries.map((entry) => entry.criterion);
   const weightedDual = effectiveRubric.scoringMode === 'dual_weighted_book_and_speaking';
-  const speakingCodes = weightedDual ? ((effectiveRubric.version ?? 0) >= 8 ? ['K5', 'K6', 'K7', 'K8', 'K9', 'K10'] : ['K1', 'K5', 'K6', 'K7', 'K8', 'K9', 'K10']) : speakingCriteria.map((_, i) => `S${i + 1}`);
+  const speakingCodes = speakingReportEntries.map((entry) => entry.reportCode);
   const speakingStudentPages = includeSpeakingSection
     ? chunkArray(sessionStudents, Math.min(rowsPerPage, maxRowsForLegend(speakingCriteria.length + (weightedDual ? 4 : 0))))
     : [];

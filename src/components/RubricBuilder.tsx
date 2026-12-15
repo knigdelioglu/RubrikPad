@@ -37,7 +37,6 @@ import {
   normalizeSubjectName,
   type CurriculumGroupSummary,
 } from '../services/RubrikService.ts';
-import { downloadBlankRubricSheetPdfFile, downloadRubricCatalogPdfFile } from '../utils/pdfGenerator.ts';
 
 interface RubricBuilderProps {
   rubrics: Rubric[];
@@ -176,6 +175,7 @@ export const RubricBuilder: React.FC<RubricBuilderProps> = ({
     setPdfExporting(true);
     setPdfExportMessage(null);
     try {
+      const { downloadRubricCatalogPdfFile } = await import('../utils/pdfGenerator.ts');
       const saved = await downloadRubricCatalogPdfFile(items, filename);
       if (saved) setPdfExportMessage({ error: false, text: `PDF oluşturuldu: ${saved}` });
     } catch (error) {
@@ -191,6 +191,7 @@ export const RubricBuilder: React.FC<RubricBuilderProps> = ({
     setPdfExporting(true);
     setPdfExportMessage(null);
     try {
+      const { downloadBlankRubricSheetPdfFile } = await import('../utils/pdfGenerator.ts');
       const filename = `${sanitizeExportFilename(`${classroom.gradeLevel}-${classroom.name}-${activeRubric.title}-bos-cizelge`, 'bos-cizelge')}.pdf`;
       const saved = await downloadBlankRubricSheetPdfFile(activeRubric, classroom, students, filename);
       if (saved) setPdfExportMessage({ error: false, text: `PDF oluşturuldu: ${saved}` });

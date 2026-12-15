@@ -2,7 +2,7 @@ import React, { useMemo, useState, useEffect } from 'react';
 import { Archive, Download, FileSpreadsheet, Users } from 'lucide-react';
 import type { Classroom, Student, Rubric, EvaluationSession, InstitutionSettings } from '../types.ts';
 import { getEffectiveSessionRubric, getGroupProgressHistory, getSessionProgressStats, getStudentEvaluationBreakdown, getStudentProgressHistory, generateSessionCsv, sanitizeExportFilename, isDualBookSpeakingRubric } from '../utils/rubricLogic.ts';
-import { downloadClassroomOverviewPdfFile, downloadSessionPdfFile, downloadStudentPortfolioPdfFile, type DualReportMode, type PdfColumnPreset } from '../utils/pdfGenerator.ts';
+import type { DualReportMode, PdfColumnPreset } from '../utils/pdfGenerator.ts';
 import { ALL_ACADEMIC_TERMS, DEFAULT_ACADEMIC_TERM_OPTIONS, MANAGED_ACADEMIC_TERMS_STORAGE_KEY, addAcademicTerm, deleteAcademicTerm, ensureAutoAcademicTerms, filterSessionsByAcademicTerm, getAcademicTermOptions, computeStudentTermPercentageComparison } from '../utils/academicTermLogic.ts';
 
 interface ProgressAndReportsProps {
@@ -63,6 +63,11 @@ export const ProgressAndReports: React.FC<ProgressAndReportsProps> = ({ classroo
   const downloadPdf = async (kind: 'session' | 'student' | 'class', session?: EvaluationSession) => {
     setError(''); setDownloading(true);
     try {
+      const {
+        downloadClassroomOverviewPdfFile,
+        downloadSessionPdfFile,
+        downloadStudentPortfolioPdfFile,
+      } = await import('../utils/pdfGenerator.ts');
       if (kind === 'session' && session && classroom) {
         const rubric = getEffectiveSessionRubric(session, rubricMap);
         if (!rubric) throw new Error('Bu değerlendirmeye ait rubrik bulunamadı.');

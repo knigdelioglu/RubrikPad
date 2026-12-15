@@ -20,6 +20,24 @@ import {
   LEGACY_V3_LITERARY_BOOK_RUBRIC,
   LITERARY_BOOK_PRESENTATION_RUBRIC_ID,
 } from '../data/bookPresentationRubric.ts';
+import {
+  OUTPUT_ID_BOOK,
+  OUTPUT_ID_SPEAKING,
+  deriveGroupDualCacheFields,
+  deriveIndividualDualCacheFields,
+  evaluateOutputCriterion,
+  evaluateRubric,
+  evaluateRubricSheet,
+  evaluateSingleCriterionPoints,
+  extractScoreSheet,
+  extractStudentScoreSheets,
+  getCriterionLevelPercentage as scoringGetCriterionLevelPercentage,
+  isDualBookSpeakingRubricProfile,
+  isValidScoreValue,
+  resolveCriterionLevelRatio as scoringResolveCriterionLevelRatio,
+  resolveCriterionSection,
+  seedIndividualSheetFromGroup,
+} from '../scoring/index.ts';
 
 export const MAX_STUDENT_AUDIT_LOG_ENTRIES = 50;
 export const MAX_UNDO_HISTORY_ENTRIES = 30;
@@ -85,7 +103,7 @@ export function sanitizeExportFilename(
  * Checks whether a score value is a valid assigned score (0 is valid; null/undefined/NaN/Infinity is unscored).
  */
 export function isScoreAssigned(val: unknown): val is number {
-  return typeof val === 'number' && Number.isFinite(val) && val >= 0;
+  return isValidScoreValue(val);
 }
 
 /**
@@ -220,13 +238,7 @@ export function getEffectiveSessionRubric(
 export function isDualBookSpeakingRubric(
   rubric: Rubric | null | undefined
 ): boolean {
-  if (!rubric || !Array.isArray(rubric.criteria)) return false;
-  if (rubric.scoringMode === 'standard_100') return false;
-  if (rubric.scoringMode === 'dual_weighted_book_and_speaking') return true;
-  if (rubric.scoringMode === 'dual_book_and_speaking') return true;
-  const hasContent = rubric.criteria.some((c) => c.section === 'content');
-  const hasSpeaking = rubric.criteria.some((c) => c.section === 'speaking');
-  return hasContent && hasSpeaking;
+  return isDualBookSpeakingRubricProfile(rubric);
 }
 
 /**
@@ -237,39 +249,9 @@ export function getCriterionSection(
   index?: number,
   rubric?: Rubric | null
 ): RubricCriterionSection | null {
-  if (criterion.section === 'content' || criterion.section === 'speaking') {
-    return criterion.section;
-  }
-  if (rubric && isDualBookSpeakingRubric(rubric)) {
-    const cat = (criterion.category || '').toLocaleLowerCase('tr-TR');
-    if (cat.includes('konuşma') || cat.includes('sözlü')) {
-      return 'speaking';
-    }
-    if (cat.includes('içerik') || cat.includes('içeriği') || cat.includes('eser')) {
-      return 'content';
-    }
-    if (typeof index === 'number') {
-      return index < 4 ? 'content' : 'speaking';
-    }
-  }
-  return null;
+  return resolveCriterionSection(criterion, index, rubric);
 }
 
-function getPerformanceBandAndLabel(scoreOutOf100: number): {
-  performanceBand: 'Ornek' | 'Yetkin' | 'Gelismekte' | 'DestekGerekli';
-  performanceLabel: string;
-} {
-  if (scoreOutOf100 >= 85) {
-    return { performanceBand: 'Ornek', performanceLabel: 'Örnek Düzey' };
-  }
-  if (scoreOutOf100 >= 70) {
-    return { performanceBand: 'Yetkin', performanceLabel: 'Yetkin' };
-  }
-  if (scoreOutOf100 >= 50) {
-    return { performanceBand: 'Gelismekte', performanceLabel: 'Gelişmekte' };
-  }
-  return { performanceBand: 'DestekGerekli', performanceLabel: 'Destek Gerekli' };
-}
 
 /**
  * Validates a rubric before saving (P1 #1):
@@ -391,12 +373,7 @@ export function resolveCriterionLevelRatio(
   criterion: RubricCriterion,
   selectedLevelPts: number
 ): number {
-  const maxLevelPts = Math.max(...criterion.levels.map((l) => l.points), 1);
-  if (selectedLevelPts <= 0) return 0;
-  if (maxLevelPts === 2 && (selectedLevelPts === 50 || selectedLevelPts === 100)) {
-    return selectedLevelPts / 100;
-  }
-  return Math.max(0, Math.min(1, selectedLevelPts / maxLevelPts));
+  return scoringResolveCriterionLevelRatio(criterion, selectedLevelPts);
 }
 
 /**
@@ -406,7 +383,7 @@ export function getCriterionLevelPercentage(
   criterion: RubricCriterion,
   selectedLevelPts: number
 ): number {
-  return Math.round(resolveCriterionLevelRatio(criterion, selectedLevelPts) * 100);
+  return scoringGetCriterionLevelPercentage(criterion, selectedLevelPts);
 }
 
 /**
@@ -418,22 +395,7 @@ export function getCriterionEarnedPoints(
   selectedLevelPts: number | null | undefined,
   directPts?: number | null | undefined
 ): number | null {
-  const effectiveWeight =
-    typeof criterion.maxPoints === 'number' && criterion.maxPoints > 0
-      ? criterion.maxPoints
-      : criterion.weight;
-  if (isScoreAssigned(directPts)) {
-    return Math.max(0, Math.min(effectiveWeight, directPts));
-  }
-  if (isScoreAssigned(selectedLevelPts)) {
-    const ratio = resolveCriterionLevelRatio(criterion, selectedLevelPts);
-    const maxLevelPts = Math.max(...criterion.levels.map((l) => l.points), 1);
-    // 3 dereceli MEB ölçeklerinde (Evet - Kısmen - Hayır) buçuklu puanlar bir üst tam puana tamamlanır (Math.ceil)
-    return maxLevelPts === 2
-      ? Math.ceil(ratio * effectiveWeight)
-      : Math.round(ratio * effectiveWeight * 100) / 100;
-  }
-  return null;
+  return evaluateSingleCriterionPoints(criterion, selectedLevelPts, directPts);
 }
 
 /** Returns the actual contribution of one criterion to a weighted dual report. */
@@ -445,229 +407,57 @@ export function getWeightedDualReportCriterion(
   directScores?: Record<string, number | null | undefined>
 ): { maximum: number; earned: number | null } | null {
   if (!isDualBookSpeakingRubric(rubric)) return null;
-  const criterion = rubric.criteria[index];
-  if (!criterion) return null;
-  const section = getCriterionSection(criterion, index, rubric);
-  const speakingIndex = rubric.criteria.slice(0, index).filter((c, i) => getCriterionSection(c, i, rubric) === 'speaking').length;
-  if (rubric.scoringMode !== 'dual_weighted_book_and_speaking') {
-    if (report === 'speaking' && section !== 'speaking') return null;
-    const sectionMaximum = rubric.criteria.reduce((sum, item, i) => getCriterionSection(item, i, rubric) === section ? sum + (item.maxPoints ?? item.weight) : sum, 0);
-    if (!sectionMaximum) return null;
-    const total = section === 'content' ? 70 : report === 'book' ? 30 : 100;
-    const rawMaximum = criterion.maxPoints ?? criterion.weight;
-    const maximum = Math.round((rawMaximum / sectionMaximum) * total * 100) / 100;
-    const raw = getCriterionEarnedPoints(criterion, scores?.[criterion.id], directScores?.[criterion.id]);
-    return { maximum, earned: raw === null ? null : Math.round((raw / sectionMaximum) * total * 100) / 100 };
-  }
-  const bookUsesThreeSpeakingCriteria = (rubric.version ?? 0) >= 7;
-  const maximum = report === 'book'
-    ? section === 'content' ? (criterion.maxPoints ?? criterion.weight) : bookUsesThreeSpeakingCriteria ? (speakingIndex < 3 ? 10 : undefined) : 5
-    : (rubric.version ?? 0) >= 8
-      ? section === 'speaking' ? (criterion.maxPoints ?? criterion.weight) : undefined
-      : index === 0 ? 10 : section === 'speaking' ? [15, 20, 20, 15, 15, 5][speakingIndex] : undefined;
-  if (maximum === undefined) return null;
-  const raw = getCriterionEarnedPoints(criterion, scores?.[criterion.id], directScores?.[criterion.id]);
-  if (raw === null) return { maximum, earned: null };
-  const rawMaximum = criterion.maxPoints ?? criterion.weight;
-  const contribution = rawMaximum > 0 ? raw / rawMaximum * maximum : 0;
-  return { maximum, earned: (rubric.version ?? 0) >= 6 ? Math.ceil(contribution - 1e-10) : contribution };
+  const outputId = report === 'book' ? OUTPUT_ID_BOOK : OUTPUT_ID_SPEAKING;
+  const sheet = extractScoreSheet(scores, directScores);
+  const res = evaluateOutputCriterion(rubric, index, outputId, sheet);
+  if (!res) return null;
+  return { maximum: res.maximum, earned: res.earned };
 }
 
 /**
- * “Tek Değerlendirme, İki Sonuç” hesaplayıcısı:
- * - 1. Kitap içeriği: 4 ölçüt, 70 puan
- * - 2. Ortak konuşma değerlendirmesi: 6 ölçüt, 100 puan
- * - Konuşma sınavı notu (100 üzerinden): 6 konuşma ölçütünün toplamı (yalnızca 6 konuşma ölçütü tamamlandığında kesinleşir).
- * - Kitap sunumu notu (100 üzerinden): İçerik puanı (70 üzerinden) + konuşma puanının %30'u (yalnızca 10 ölçütün tamamı puanlandığında kesinleşir).
+ * “Tek Değerlendirme, İki Sonuç” hesaplayıcısı — declarative scoring engine üzerinden hesaplanır.
  */
 export function calculateDualBookSpeakingScore(
   rubric: Rubric,
   criterionScores: Record<string, number | null | undefined>,
   directCriterionScores?: Record<string, number | null | undefined>
 ): DualEvaluationResult {
-  const weightedDual = rubric.scoringMode === 'dual_weighted_book_and_speaking';
-  // Version 6 assigns a whole-number contribution to each criterion. Version 5
-  // snapshots keep their original final-only rounding for historical reports.
-  const wholeCriterionScores = weightedDual && (rubric.version ?? 0) >= 6;
-  const bookUsesThreeSpeakingCriteria = weightedDual && (rubric.version ?? 0) >= 7;
-  const speakingIncludesContent = weightedDual && (rubric.version ?? 0) < 8;
-  let contentEarnedPoints = 0;
-  let contentMaxPoints = 0;
-  let contentCompletedCount = 0;
-  let contentTotalCount = 0;
-  let contentRequiredCount = 0;
-  let contentCompletedRequiredCount = 0;
-
-  let speakingEarnedPoints = 0;
-  let speakingMaxPoints = 0;
-  let speakingCompletedCount = 0;
-  let speakingTotalCount = 0;
-  let speakingRequiredCount = 0;
-  let speakingCompletedRequiredCount = 0;
-
-  let weightedBookSpeaking = 0;
-  let weightedSpeaking = 0;
-  let sharedTopicCompleted = false;
-  let bookSpeakingTotal = 0;
-  let bookSpeakingCompleted = 0;
-  rubric.criteria.forEach((criterion, idx) => {
-    const sec = getCriterionSection(criterion, idx, rubric) || (idx < 4 ? 'content' : 'speaking');
-    const isRequired = criterion.required !== false;
-    const effectiveWeight =
-      typeof criterion.maxPoints === 'number' && criterion.maxPoints > 0
-        ? criterion.maxPoints
-        : criterion.weight;
-
-    const earned = getCriterionEarnedPoints(
-      criterion,
-      criterionScores?.[criterion.id],
-      directCriterionScores?.[criterion.id]
-    );
-
-    if (sec === 'content') {
-      contentTotalCount += 1;
-      contentMaxPoints += effectiveWeight;
-      if (isRequired) contentRequiredCount += 1;
-      if (earned !== null) {
-        contentCompletedCount += 1;
-        if (isRequired) contentCompletedRequiredCount += 1;
-        contentEarnedPoints += wholeCriterionScores ? Math.ceil(earned - 1e-10) : earned;
-        if (speakingIncludesContent && idx === 0) {
-          weightedSpeaking += getWeightedDualReportCriterion(rubric, idx, 'speaking', criterionScores, directCriterionScores)?.earned ?? 0;
-          sharedTopicCompleted = true;
-        }
-      }
-    } else {
-      const bookCriterion = weightedDual ? getWeightedDualReportCriterion(rubric, idx, 'book', criterionScores, directCriterionScores) : null;
-      if (bookCriterion) {
-        bookSpeakingTotal += 1;
-        if (bookCriterion.earned !== null) bookSpeakingCompleted += 1;
-      }
-      speakingTotalCount += 1;
-      speakingMaxPoints += effectiveWeight;
-      if (isRequired) speakingRequiredCount += 1;
-      if (earned !== null) {
-        speakingCompletedCount += 1;
-        if (isRequired) speakingCompletedRequiredCount += 1;
-        speakingEarnedPoints += earned;
-        if (weightedDual) {
-          weightedSpeaking += getWeightedDualReportCriterion(rubric, idx, 'speaking', criterionScores, directCriterionScores)?.earned ?? 0;
-          weightedBookSpeaking += bookCriterion?.earned ?? 0;
-        }
-      }
-    }
-  });
-
-  const isContentComplete =
-    contentTotalCount > 0 &&
-    contentCompletedRequiredCount === contentRequiredCount &&
-    contentCompletedCount === contentTotalCount;
-
-  const isSpeakingComplete =
-    speakingTotalCount > 0 &&
-    speakingCompletedRequiredCount === speakingRequiredCount &&
-    speakingCompletedCount === speakingTotalCount &&
-    (!speakingIncludesContent || sharedTopicCompleted);
-
-  const normalizedContentEarned =
-    contentMaxPoints > 0 && contentMaxPoints !== 70
-      ? (contentEarnedPoints / contentMaxPoints) * 70
-      : contentEarnedPoints;
-
-  const finalContentScoreOutOf70 = isContentComplete
-    ? Math.min(70, Math.max(0, wholeCriterionScores ? normalizedContentEarned : Math.round(normalizedContentEarned)))
-    : null;
-
-  const normalizedSpeakingEarned = weightedDual ? weightedSpeaking :
-    speakingMaxPoints > 0 && speakingMaxPoints !== 100
-      ? (speakingEarnedPoints / speakingMaxPoints) * 100
-      : speakingEarnedPoints;
-
-  const provisionalSpeakingScoreOutOf100 = Math.min(
-    100,
-    Math.max(0, wholeCriterionScores ? normalizedSpeakingEarned : Math.round(normalizedSpeakingEarned))
-  );
-
-  const finalSpeakingScoreOutOf100 = isSpeakingComplete
-    ? provisionalSpeakingScoreOutOf100
-    : null;
-
-  const speakingContributionRaw = weightedDual ? weightedBookSpeaking : normalizedSpeakingEarned * 0.3;
-  const speakingContributionOutOf30 =
-    wholeCriterionScores ? speakingContributionRaw : weightedDual ? Math.round(speakingContributionRaw) : Math.round(speakingContributionRaw * 10) / 10;
-
-  const isBookPresentationComplete = isContentComplete && (bookUsesThreeSpeakingCriteria
-    ? bookSpeakingTotal === 3 && bookSpeakingCompleted === 3
-    : isSpeakingComplete);
-
-  const provisionalBookPresentationScoreOutOf100 = Math.min(
-    100,
-    Math.max(0, wholeCriterionScores ? normalizedContentEarned + speakingContributionRaw : Math.round(normalizedContentEarned + speakingContributionRaw))
-  );
-
-  const finalBookPresentationScoreOutOf100 = isBookPresentationComplete
-    ? provisionalBookPresentationScoreOutOf100
-    : null;
-
-  const speakingPerformanceLabel =
-    speakingCompletedCount === 0 && !(speakingIncludesContent && sharedTopicCompleted)
-      ? 'Değerlendirilmedi'
-      : !isSpeakingComplete
-      ? `Eksik Ölçüt (${speakingCompletedCount + (speakingIncludesContent && sharedTopicCompleted ? 1 : 0)}/${speakingTotalCount + (speakingIncludesContent ? 1 : 0)})`
-      : getPerformanceBandAndLabel(provisionalSpeakingScoreOutOf100)
-          .performanceLabel;
-
-  const totalCompleted = contentCompletedCount + (bookUsesThreeSpeakingCriteria ? bookSpeakingCompleted : speakingCompletedCount);
-  const totalCount = contentTotalCount + (bookUsesThreeSpeakingCriteria ? bookSpeakingTotal : speakingTotalCount);
-
-  const bookPresentationPerformanceLabel =
-    totalCompleted === 0
-      ? 'Değerlendirilmedi'
-      : !isBookPresentationComplete
-      ? `Eksik Ölçüt (${totalCompleted}/${totalCount})`
-      : getPerformanceBandAndLabel(provisionalBookPresentationScoreOutOf100)
-          .performanceLabel;
-
-  const roundedContentEarned = Math.round(normalizedContentEarned * 100) / 100;
-  const roundedSpeakingEarned = Math.round(normalizedSpeakingEarned * 100) / 100;
-
+  const evaluated = evaluateRubric(rubric, criterionScores, directCriterionScores);
+  if (evaluated.dualResult) {
+    return evaluated.dualResult;
+  }
   return {
     isDualRubric: true,
-    contentEarnedPoints: roundedContentEarned,
-    contentScoreOutOf70: Math.min(70, Math.max(0, Math.round(normalizedContentEarned))),
-    contentMaxPoints: contentMaxPoints || 70,
-    contentCompletedCount,
-    completedContentCount: contentCompletedCount,
-    contentTotalCount,
-    totalContentCount: contentTotalCount,
-    isContentComplete,
-    finalContentScoreOutOf70,
-    speakingEarnedPoints: weightedDual ? Math.round(roundedSpeakingEarned) : roundedSpeakingEarned,
-    speakingScoreOutOf100: provisionalSpeakingScoreOutOf100,
-    speakingMaxPoints: speakingMaxPoints || 100,
-    speakingCompletedCount: speakingCompletedCount + (speakingIncludesContent && sharedTopicCompleted ? 1 : 0),
-    completedSpeakingCount: speakingCompletedCount + (speakingIncludesContent && sharedTopicCompleted ? 1 : 0),
-    speakingTotalCount: speakingTotalCount + (speakingIncludesContent ? 1 : 0),
-    totalSpeakingCount: speakingTotalCount + (speakingIncludesContent ? 1 : 0),
-    isSpeakingComplete,
-    finalSpeakingScoreOutOf100,
-    provisionalSpeakingScoreOutOf100,
-    speakingPerformanceLabel,
-    speakingContributionOutOf30,
-    isBookPresentationComplete,
-    finalBookPresentationScoreOutOf100,
-    provisionalBookPresentationScoreOutOf100,
-    bookPresentationPerformanceLabel,
+    contentEarnedPoints: 0,
+    contentScoreOutOf70: 0,
+    contentMaxPoints: 70,
+    contentCompletedCount: 0,
+    completedContentCount: 0,
+    contentTotalCount: 0,
+    totalContentCount: 0,
+    isContentComplete: false,
+    finalContentScoreOutOf70: null,
+    speakingEarnedPoints: 0,
+    speakingScoreOutOf100: 0,
+    speakingMaxPoints: 100,
+    speakingCompletedCount: 0,
+    completedSpeakingCount: 0,
+    speakingTotalCount: 0,
+    totalSpeakingCount: 0,
+    isSpeakingComplete: false,
+    finalSpeakingScoreOutOf100: null,
+    provisionalSpeakingScoreOutOf100: 0,
+    speakingPerformanceLabel: 'Değerlendirilmedi',
+    speakingContributionOutOf30: 0,
+    isBookPresentationComplete: false,
+    finalBookPresentationScoreOutOf100: null,
+    provisionalBookPresentationScoreOutOf100: 0,
+    bookPresentationPerformanceLabel: 'Değerlendirilmedi',
   };
 }
 
 /**
- * Strictly calculates weighted score out of 100:
- * - P0 #1: 0 is treated as a valid scored point; null/undefined is treated as unscored.
- * - P0 #2: Partial evaluations do NOT produce a final 100-point grade until all required criteria are scored.
- * - P1 #2: Supports direct integer criterion scores (directCriterionScores) within [0, maxPoints].
- * - Dual Mode (“Tek Değerlendirme, İki Sonuç”): When `isDualBookSpeakingRubric(rubric)` is true,
- *   computes both Kitap Sunumu Notu (İçerik 70 + %30 Konuşma = 100) and Konuşma Sınavı Notu (100) via `dualResult`.
+ * Strictly calculates weighted score out of 100 via the single authoritative declarative scoring engine.
  */
 export function calculateWeightedScore(
   rubric: Rubric,
@@ -692,215 +482,65 @@ export function calculateWeightedScore(
   performanceLabel: string;
   dualResult?: DualEvaluationResult;
 } {
-  const totalCriteriaCount = rubric.criteria.length;
-  if (totalCriteriaCount === 0) {
-    return {
-      scoreOutOf100: 0,
-      finalScoreOutOf100: null,
-      provisionalScoreOutOf100: 0,
-      rawPoints: 0,
-      maxRawPoints: 0,
-      completedCriteriaCount: 0,
-      totalCriteriaCount: 0,
-      isComplete: false,
-      performanceBand: 'Baslanmadi',
-      performanceLabel: 'Değerlendirilmedi',
-    };
-  }
-
-  let weightedSum = 0;
-  let totalWeight = 0;
-  let rawPoints = 0;
-  let maxRawPoints = 0;
-  let completedCriteriaCount = 0;
-  let requiredCriteriaCount = 0;
-  let completedRequiredCount = 0;
-
-  for (const criterion of rubric.criteria) {
-    const isRequired = criterion.required !== false;
-    if (isRequired) requiredCriteriaCount += 1;
-
-    const maxLevelPts = Math.max(...criterion.levels.map((l) => l.points), 1);
-    const effectiveWeight =
-      typeof criterion.maxPoints === 'number' && criterion.maxPoints > 0
-        ? criterion.maxPoints
-        : criterion.weight;
-    const critMaxDirectPts =
-      typeof criterion.maxPoints === 'number' && criterion.maxPoints > 0
-        ? criterion.maxPoints
-        : criterion.weight;
-
-    maxRawPoints += maxLevelPts;
-    totalWeight += effectiveWeight;
-
-    const directVal = directCriterionScores?.[criterion.id];
-    const selectedLevelPts = criterionScores?.[criterion.id];
-
-    if (isScoreAssigned(directVal)) {
-      const clampedDirect = Math.max(0, Math.min(critMaxDirectPts, directVal));
-      completedCriteriaCount += 1;
-      if (isRequired) completedRequiredCount += 1;
-      const ratio = critMaxDirectPts > 0 ? clampedDirect / critMaxDirectPts : 0;
-      rawPoints += Math.round(ratio * maxLevelPts * 100) / 100;
-      weightedSum += clampedDirect;
-    } else if (isScoreAssigned(selectedLevelPts)) {
-      completedCriteriaCount += 1;
-      if (isRequired) completedRequiredCount += 1;
-      const normalizedRatio = resolveCriterionLevelRatio(criterion, selectedLevelPts);
-      rawPoints +=
-        maxLevelPts === 2 && (selectedLevelPts === 50 || selectedLevelPts === 100)
-          ? Math.round(normalizedRatio * maxLevelPts * 100) / 100
-          : selectedLevelPts;
-      // 3 dereceli MEB ölçeklerinde (Evet - Kısmen - Hayır) buçuklu puanlar bir üst tam puana tamamlanır (Math.ceil)
-      const earnedCriterionPts =
-        maxLevelPts === 2
-          ? Math.ceil(normalizedRatio * effectiveWeight)
-          : normalizedRatio * effectiveWeight;
-      weightedSum += earnedCriterionPts;
-    }
-  }
-
-  if (isDualBookSpeakingRubric(rubric)) {
-    const dualResult = calculateDualBookSpeakingScore(
-      rubric,
-      criterionScores,
-      directCriterionScores
-    );
-
-    if (completedCriteriaCount === 0) {
-      return {
-        scoreOutOf100: 0,
-        finalScoreOutOf100: null,
-        provisionalScoreOutOf100: 0,
-        rawPoints: 0,
-        maxRawPoints,
-        completedCriteriaCount: 0,
-        totalCriteriaCount,
-        isComplete: false,
-        performanceBand: 'Baslanmadi',
-        performanceLabel: 'Değerlendirilmedi',
-        dualResult,
-      };
-    }
-
-    if (!dualResult.isBookPresentationComplete) {
-      return {
-        scoreOutOf100: 0,
-        finalScoreOutOf100: null,
-        provisionalScoreOutOf100:
-          dualResult.provisionalBookPresentationScoreOutOf100,
-        rawPoints,
-        maxRawPoints,
-        completedCriteriaCount,
-        totalCriteriaCount,
-        isComplete: false,
-        performanceBand: 'Kismi',
-        performanceLabel: dualResult.bookPresentationPerformanceLabel,
-        dualResult,
-      };
-    }
-
-    const scoreOutOf100 =
-      dualResult.finalBookPresentationScoreOutOf100 ??
-      dualResult.provisionalBookPresentationScoreOutOf100;
-    const { performanceBand, performanceLabel } =
-      getPerformanceBandAndLabel(scoreOutOf100);
-
-    return {
-      scoreOutOf100,
-      finalScoreOutOf100: scoreOutOf100,
-      provisionalScoreOutOf100:
-        dualResult.provisionalBookPresentationScoreOutOf100,
-      rawPoints,
-      maxRawPoints,
-      completedCriteriaCount,
-      totalCriteriaCount,
-      // Continue prompting for K8–K10 until the speaking result is complete,
-      // even when the book result has already become available.
-      isComplete: dualResult.isSpeakingComplete,
-      performanceBand,
-      performanceLabel,
-      dualResult,
-    };
-  }
-
-  if (completedCriteriaCount === 0) {
-    return {
-      scoreOutOf100: 0,
-      finalScoreOutOf100: null,
-      provisionalScoreOutOf100: 0,
-      rawPoints: 0,
-      maxRawPoints,
-      completedCriteriaCount: 0,
-      totalCriteriaCount,
-      isComplete: false,
-      performanceBand: 'Baslanmadi',
-      performanceLabel: 'Değerlendirilmedi',
-    };
-  }
-
-  const normalizer = totalWeight > 0 ? 100 / totalWeight : 1;
-  const rawProvisional = Math.round(weightedSum * normalizer);
-  const provisionalScoreOutOf100 = Math.min(100, Math.max(0, rawProvisional));
-  const isComplete =
-    completedRequiredCount === requiredCriteriaCount &&
-    completedCriteriaCount === totalCriteriaCount;
-
-  // P0 #2: Do not produce a definitive total out of 100 until all required criteria are completed
-  if (!isComplete) {
-    return {
-      scoreOutOf100: 0,
-      finalScoreOutOf100: null,
-      provisionalScoreOutOf100,
-      rawPoints,
-      maxRawPoints,
-      completedCriteriaCount,
-      totalCriteriaCount,
-      isComplete: false,
-      performanceBand: 'Kismi',
-      performanceLabel: `Eksik Ölçüt (${completedCriteriaCount}/${totalCriteriaCount})`,
-    };
-  }
-
-  const scoreOutOf100 = Math.min(100, Math.max(0, provisionalScoreOutOf100));
-  const { performanceBand, performanceLabel } =
-    getPerformanceBandAndLabel(scoreOutOf100);
-
+  const res = evaluateRubric(rubric, criterionScores, directCriterionScores);
   return {
-    scoreOutOf100,
-    finalScoreOutOf100: scoreOutOf100,
-    provisionalScoreOutOf100,
-    rawPoints,
-    maxRawPoints,
-    completedCriteriaCount,
-    totalCriteriaCount,
-    isComplete: true,
-    performanceBand,
-    performanceLabel,
+    scoreOutOf100: res.scoreOutOf100,
+    finalScoreOutOf100: res.finalScoreOutOf100,
+    provisionalScoreOutOf100: res.provisionalScoreOutOf100,
+    rawPoints: res.rawPoints,
+    maxRawPoints: res.maxRawPoints,
+    completedCriteriaCount: res.completedCriteriaCount,
+    totalCriteriaCount: res.totalCriteriaCount,
+    isComplete: res.isComplete,
+    performanceBand: res.performanceBand,
+    performanceLabel: res.performanceLabel,
+    ...(res.dualResult ? { dualResult: res.dualResult } : {}),
   };
 }
 
 /**
- * Computes both Individual and Group score breakdowns for a student without mixing them (P0 #4).
+ * Computes both Individual and Group score breakdowns for a student from canonical score sheets (P0 #4).
  */
 export function getStudentEvaluationBreakdown(
   rubric: Rubric,
   evaluation: StudentEvaluation | undefined
 ) {
-  const individualCalc = calculateWeightedScore(
-    rubric,
-    evaluation?.criterionScores || {},
-    evaluation?.directCriterionScores
-  );
-  const groupCalc = calculateWeightedScore(
-    rubric,
-    evaluation?.groupCriterionScores || {},
-    evaluation?.groupDirectScores
-  );
+  const { individualSheet, groupSheet } = extractStudentScoreSheets(evaluation);
+  const individualRes = evaluateRubricSheet(rubric, individualSheet);
+  const groupRes = evaluateRubricSheet(rubric, groupSheet);
+
+  const individualCalc = {
+    scoreOutOf100: individualRes.scoreOutOf100,
+    finalScoreOutOf100: individualRes.finalScoreOutOf100,
+    provisionalScoreOutOf100: individualRes.provisionalScoreOutOf100,
+    rawPoints: individualRes.rawPoints,
+    maxRawPoints: individualRes.maxRawPoints,
+    completedCriteriaCount: individualRes.completedCriteriaCount,
+    totalCriteriaCount: individualRes.totalCriteriaCount,
+    isComplete: individualRes.isComplete,
+    performanceBand: individualRes.performanceBand,
+    performanceLabel: individualRes.performanceLabel,
+    ...(individualRes.dualResult ? { dualResult: individualRes.dualResult } : {}),
+  };
+
+  const groupCalc = {
+    scoreOutOf100: groupRes.scoreOutOf100,
+    finalScoreOutOf100: groupRes.finalScoreOutOf100,
+    provisionalScoreOutOf100: groupRes.provisionalScoreOutOf100,
+    rawPoints: groupRes.rawPoints,
+    maxRawPoints: groupRes.maxRawPoints,
+    completedCriteriaCount: groupRes.completedCriteriaCount,
+    totalCriteriaCount: groupRes.totalCriteriaCount,
+    isComplete: groupRes.isComplete,
+    performanceBand: groupRes.performanceBand,
+    performanceLabel: groupRes.performanceLabel,
+    ...(groupRes.dualResult ? { dualResult: groupRes.dualResult } : {}),
+  };
 
   const preferGroup =
     evaluation?.activeScoreSource === 'group' ||
-    (individualCalc.completedCriteriaCount === 0 && groupCalc.completedCriteriaCount > 0);
+    (individualCalc.completedCriteriaCount === 0 &&
+      groupCalc.completedCriteriaCount > 0);
 
   const effectiveCalc = preferGroup ? groupCalc : individualCalc;
 
@@ -954,35 +594,12 @@ export function applyIndividualCriterionEdit(
   const prevCalc = breakdown.effectiveCalc;
   const seedFromGroup = breakdown.activeSource === 'group';
 
-  const nextScores: Record<string, number | null> = seedFromGroup
-    ? {
-        ...(existing?.criterionScores || {}),
-        ...(existing?.groupCriterionScores || {}),
-      }
-    : { ...(existing?.criterionScores || {}) };
-
-  const nextDirect: Record<string, number | null> = seedFromGroup
-    ? {
-        ...(existing?.directCriterionScores || {}),
-        ...(existing?.groupDirectScores || {}),
-      }
-    : { ...(existing?.directCriterionScores || {}) };
-
-  if (seedFromGroup) {
-    // Ensure group authority per criterion before applying the new individual edit:
-    // if a criterion in group was scored ONLY via level (not direct), clear any stale individual direct override for it
-    for (const crit of rubric.criteria) {
-      const grpHasDirect = isScoreAssigned(
-        existing?.groupDirectScores?.[crit.id]
-      );
-      const grpHasLevel = isScoreAssigned(
-        existing?.groupCriterionScores?.[crit.id]
-      );
-      if (grpHasLevel && !grpHasDirect) {
-        delete nextDirect[crit.id];
-      }
-    }
-  }
+  const { nextScores, nextDirect } = seedFromGroup
+    ? seedIndividualSheetFromGroup(rubric, existing)
+    : {
+        nextScores: { ...(existing?.criterionScores || {}) },
+        nextDirect: { ...(existing?.directCriterionScores || {}) },
+      };
 
   if (action.type === 'level') {
     nextScores[action.criterionId] = action.points;
@@ -999,19 +616,9 @@ export function applyIndividualCriterionEdit(
   }
 
   const newCalc = calculateWeightedScore(rubric, nextScores, nextDirect);
-
-  const dualFields: Partial<StudentEvaluation> = newCalc.dualResult
-    ? {
-        bookPresentationScore:
-          newCalc.dualResult.finalBookPresentationScoreOutOf100,
-        speakingExamScore: newCalc.dualResult.finalSpeakingScoreOutOf100,
-        contentScoreOutOf70: newCalc.dualResult.finalContentScoreOutOf70,
-      }
-    : {
-        bookPresentationScore: undefined,
-        speakingExamScore: undefined,
-        contentScoreOutOf70: undefined,
-      };
+  const dualFields: Partial<StudentEvaluation> = deriveIndividualDualCacheFields(
+    newCalc.dualResult
+  );
 
   const updatedEvaluation: StudentEvaluation = {
     ...existing,
@@ -1137,22 +744,16 @@ export function applyGroupScoresToMembers(
     return currentEvaluations;
   }
 
-  const groupDualFields: Partial<StudentEvaluation> = {};
-  if (rubric && isDualBookSpeakingRubric(rubric)) {
-    const grpCalc = calculateWeightedScore(
-      rubric,
-      group.criterionScores || {},
-      group.directCriterionScores
-    );
-    if (grpCalc.dualResult) {
-      groupDualFields.groupBookPresentationScore =
-        grpCalc.dualResult.finalBookPresentationScoreOutOf100;
-      groupDualFields.groupSpeakingExamScore =
-        grpCalc.dualResult.finalSpeakingScoreOutOf100;
-      groupDualFields.groupContentScoreOutOf70 =
-        grpCalc.dualResult.finalContentScoreOutOf70;
-    }
-  }
+  const groupDualFields: Partial<StudentEvaluation> =
+    rubric && isDualBookSpeakingRubric(rubric)
+      ? deriveGroupDualCacheFields(
+          calculateWeightedScore(
+            rubric,
+            group.criterionScores || {},
+            group.directCriterionScores
+          ).dualResult
+        )
+      : {};
 
   const updated: Record<string, StudentEvaluation> = { ...currentEvaluations };
 
@@ -1423,22 +1024,11 @@ export function applyCriterionScoreToStudents(
     const nextDirect = { ...(existing?.directCriterionScores || {}) };
     delete nextDirect[criterionId];
 
-    let scoreFields: Partial<StudentEvaluation> = {};
-    if (rubric) {
-      const calc = calculateWeightedScore(rubric, nextScores, nextDirect);
-      scoreFields = calc.dualResult
-        ? {
-            bookPresentationScore:
-              calc.dualResult.finalBookPresentationScoreOutOf100,
-            speakingExamScore: calc.dualResult.finalSpeakingScoreOutOf100,
-            contentScoreOutOf70: calc.dualResult.finalContentScoreOutOf70,
-          }
-        : {
-            bookPresentationScore: undefined,
-            speakingExamScore: undefined,
-            contentScoreOutOf70: undefined,
-          };
-    }
+    const scoreFields: Partial<StudentEvaluation> = rubric
+      ? deriveIndividualDualCacheFields(
+          calculateWeightedScore(rubric, nextScores, nextDirect).dualResult
+        )
+      : {};
 
     updated[studentId] = {
       ...existing,
@@ -2046,18 +1636,9 @@ export function distributeTargetScoreToStudents(
     };
 
     const calc = calculateWeightedScore(rubric, nextScores, nextDirect);
-    const dualFields: Partial<StudentEvaluation> = calc.dualResult
-      ? {
-          bookPresentationScore:
-            calc.dualResult.finalBookPresentationScoreOutOf100,
-          speakingExamScore: calc.dualResult.finalSpeakingScoreOutOf100,
-          contentScoreOutOf70: calc.dualResult.finalContentScoreOutOf70,
-        }
-      : {
-          bookPresentationScore: undefined,
-          speakingExamScore: undefined,
-          contentScoreOutOf70: undefined,
-        };
+    const dualFields: Partial<StudentEvaluation> = deriveIndividualDualCacheFields(
+      calc.dualResult
+    );
 
     updatedEvaluations[stu.id] = {
       ...existing,
@@ -3300,24 +2881,15 @@ export function reconcileGroupEvaluationsWithMemberships(
         ? existingTags
         : [...existingTags, 'Grup Çalışması'];
 
-      let groupDualFields: Partial<StudentEvaluation> = {};
-      if (rubric && isDualBookSpeakingRubric(rubric)) {
-        const grpCalc = calculateWeightedScore(
-          rubric,
-          assignedGroup.criterionScores || {},
-          assignedGroup.directCriterionScores
-        );
-        if (grpCalc.dualResult) {
-          groupDualFields = {
-            groupBookPresentationScore:
-              grpCalc.dualResult.finalBookPresentationScoreOutOf100,
-            groupSpeakingExamScore:
-              grpCalc.dualResult.finalSpeakingScoreOutOf100,
-            groupContentScoreOutOf70:
-              grpCalc.dualResult.finalContentScoreOutOf70,
-          };
-        }
-      }
+      const groupDualFields: Partial<StudentEvaluation> = rubric
+        ? deriveGroupDualCacheFields(
+            calculateWeightedScore(
+              rubric,
+              assignedGroup.criterionScores || {},
+              assignedGroup.directCriterionScores
+            ).dualResult
+          )
+        : {};
 
       updated[stuId] = {
         ...existing,
@@ -3361,24 +2933,15 @@ export function reconcileGroupEvaluationsWithMemberships(
       isGroupEligibleToApply(grp) &&
       groupWasAlreadyApplied
     ) {
-      let groupDualFields: Partial<StudentEvaluation> = {};
-      if (rubric && isDualBookSpeakingRubric(rubric)) {
-        const grpCalc = calculateWeightedScore(
-          rubric,
-          grp.criterionScores || {},
-          grp.directCriterionScores
-        );
-        if (grpCalc.dualResult) {
-          groupDualFields = {
-            groupBookPresentationScore:
-              grpCalc.dualResult.finalBookPresentationScoreOutOf100,
-            groupSpeakingExamScore:
-              grpCalc.dualResult.finalSpeakingScoreOutOf100,
-            groupContentScoreOutOf70:
-              grpCalc.dualResult.finalContentScoreOutOf70,
-          };
-        }
-      }
+      const groupDualFields: Partial<StudentEvaluation> = rubric
+        ? deriveGroupDualCacheFields(
+            calculateWeightedScore(
+              rubric,
+              grp.criterionScores || {},
+              grp.directCriterionScores
+            ).dualResult
+          )
+        : {};
 
       updated[stuId] = {
         studentId: stuId,
@@ -3449,26 +3012,15 @@ export function evaluateGroupAndTransferToMembers(
   ).allowed;
 
   const nextGroupRaw = updater(targetGroup);
-  let groupDualFields: Partial<StudentGroup> = {};
-  if (effectiveRubric) {
-    const grpCalc = calculateWeightedScore(
-      effectiveRubric,
-      nextGroupRaw.criterionScores || {},
-      nextGroupRaw.directCriterionScores
-    );
-    groupDualFields = grpCalc.dualResult
-      ? {
-          groupBookPresentationScore:
-            grpCalc.dualResult.finalBookPresentationScoreOutOf100,
-          groupSpeakingExamScore: grpCalc.dualResult.finalSpeakingScoreOutOf100,
-          groupContentScoreOutOf70: grpCalc.dualResult.finalContentScoreOutOf70,
-        }
-      : {
-          groupBookPresentationScore: undefined,
-          groupSpeakingExamScore: undefined,
-          groupContentScoreOutOf70: undefined,
-        };
-  }
+  const groupDualFields: Partial<StudentGroup> = effectiveRubric
+    ? deriveGroupDualCacheFields(
+        calculateWeightedScore(
+          effectiveRubric,
+          nextGroupRaw.criterionScores || {},
+          nextGroupRaw.directCriterionScores
+        ).dualResult
+      )
+    : {};
   const nextGroupWithScores: StudentGroup = {
     ...nextGroupRaw,
     ...groupDualFields,
@@ -3584,28 +3136,15 @@ export function transferAllCompletedGroupsToMembers(
       timestampIso,
       effectiveRubric
     );
-    let grpDualFields: Partial<StudentGroup> = {};
-    if (effectiveRubric) {
-      const grpCalc = calculateWeightedScore(
-        effectiveRubric,
-        grp.criterionScores || {},
-        grp.directCriterionScores
-      );
-      grpDualFields = grpCalc.dualResult
-        ? {
-            groupBookPresentationScore:
-              grpCalc.dualResult.finalBookPresentationScoreOutOf100,
-            groupSpeakingExamScore:
-              grpCalc.dualResult.finalSpeakingScoreOutOf100,
-            groupContentScoreOutOf70:
-              grpCalc.dualResult.finalContentScoreOutOf70,
-          }
-        : {
-            groupBookPresentationScore: undefined,
-            groupSpeakingExamScore: undefined,
-            groupContentScoreOutOf70: undefined,
-          };
-    }
+    const grpDualFields: Partial<StudentGroup> = effectiveRubric
+      ? deriveGroupDualCacheFields(
+          calculateWeightedScore(
+            effectiveRubric,
+            grp.criterionScores || {},
+            grp.directCriterionScores
+          ).dualResult
+        )
+      : {};
     return {
       ...grp,
       ...grpDualFields,
@@ -3890,17 +3429,13 @@ export function migrateSpeakingScoringSession(
     const { individualCalc, groupCalc } = getStudentEvaluationBreakdown(rubric, evaluation);
     return [id, {
       ...evaluation,
-      bookPresentationScore: individualCalc.dualResult?.finalBookPresentationScoreOutOf100,
-      speakingExamScore: individualCalc.dualResult?.finalSpeakingScoreOutOf100,
-      contentScoreOutOf70: individualCalc.dualResult?.finalContentScoreOutOf70,
-      groupBookPresentationScore: groupCalc.dualResult?.finalBookPresentationScoreOutOf100,
-      groupSpeakingExamScore: groupCalc.dualResult?.finalSpeakingScoreOutOf100,
-      groupContentScoreOutOf70: groupCalc.dualResult?.finalContentScoreOutOf70,
+      ...deriveIndividualDualCacheFields(individualCalc.dualResult),
+      ...deriveGroupDualCacheFields(groupCalc.dualResult),
     }];
   }));
   const groups = session.groups.map(group => {
     const result = calculateWeightedScore(rubric, group.criterionScores, group.directCriterionScores).dualResult;
-    return { ...group, groupBookPresentationScore: result?.finalBookPresentationScoreOutOf100, groupSpeakingExamScore: result?.finalSpeakingScoreOutOf100, groupContentScoreOutOf70: result?.finalContentScoreOutOf70 };
+    return { ...group, ...deriveGroupDualCacheFields(result) };
   });
   return {
     ...session,

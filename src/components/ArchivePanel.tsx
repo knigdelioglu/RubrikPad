@@ -2,7 +2,6 @@ import React, { useEffect, useMemo, useState } from 'react';
 import type { Classroom, Student, Rubric, EvaluationSession } from '../types.ts';
 import { compareAcademicTerms, resolveSessionAcademicTerm } from '../utils/academicTermLogic.ts';
 import { generateSessionCsv, getCriterionEarnedPoints, getEffectiveSessionRubric, getStudentEvaluationBreakdown, isDualBookSpeakingRubric, sanitizeExportFilename } from '../utils/rubricLogic.ts';
-import { downloadSessionPdfFile } from '../utils/pdfGenerator.ts';
 import { formatClassroomLabel } from '../utils/classroomLabel.ts';
 
 interface Props {
@@ -63,7 +62,11 @@ export function ArchivePanel({ classrooms, students, rubrics, sessions, onRestor
   };
   const exportPdf = async () => {
     if (!selected || !rubric || !classroom) return;
-    try { await downloadSessionPdfFile(selected, rubric, classroom, students); setError(''); }
+    try {
+      const { downloadSessionPdfFile } = await import('../utils/pdfGenerator.ts');
+      await downloadSessionPdfFile(selected, rubric, classroom, students);
+      setError('');
+    }
     catch (e) { setError(e instanceof Error ? e.message : 'PDF oluşturulamadı.'); }
   };
   const control = 'rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800';

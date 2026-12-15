@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, Suspense, lazy } from 'react';
 import {
   Users,
   Plus,
@@ -39,7 +39,11 @@ import {
   STANDARD_SUBJECTS,
   getRubricsForClassrooms,
 } from '../utils/rubricService.ts';
-import { LocalOcrVerificationPanel } from './ocr/LocalOcrVerificationPanel.tsx';
+const LocalOcrVerificationPanel = lazy(() =>
+  import('./ocr/LocalOcrVerificationPanel.tsx').then((m) => ({
+    default: m.LocalOcrVerificationPanel,
+  }))
+);
 
 interface ClassroomManagerProps {
   classrooms: Classroom[];
@@ -996,20 +1000,28 @@ export const ClassroomManager: React.FC<ClassroomManagerProps> = ({
           </div>
 
           {importTab === 'local_photo_ocr' ? (
-            <LocalOcrVerificationPanel
-              activeClassId={activeClassroom?.id || ''}
-              activeClassName={activeClassroom?.name || 'Sınıf'}
-              existingClassroomStudents={students.filter(
-                (s) => s.classId === activeClassroom?.id
-              )}
-              onCommitStudents={(created) => {
-                onAddStudents(created);
-                setImportSuccessBanner(
-                  `${created.length} öğrenci yerel geometrik tablo OCR ve öğretmen doğrulamasından geçerek ${activeClassroom?.name} listesine atomik olarak eklendi.`
-                );
-                setTimeout(() => setImportSuccessBanner(null), 5000);
-              }}
-            />
+            <Suspense
+              fallback={
+                <div className="p-6 text-center text-xs font-semibold text-slate-600 bg-slate-50 border border-slate-200 rounded-xl">
+                  Yerel OCR tarama motoru yükleniyor...
+                </div>
+              }
+            >
+              <LocalOcrVerificationPanel
+                activeClassId={activeClassroom?.id || ''}
+                activeClassName={activeClassroom?.name || 'Sınıf'}
+                existingClassroomStudents={students.filter(
+                  (s) => s.classId === activeClassroom?.id
+                )}
+                onCommitStudents={(created) => {
+                  onAddStudents(created);
+                  setImportSuccessBanner(
+                    `${created.length} öğrenci yerel geometrik tablo OCR ve öğretmen doğrulamasından geçerek ${activeClassroom?.name} listesine atomik olarak eklendi.`
+                  );
+                  setTimeout(() => setImportSuccessBanner(null), 5000);
+                }}
+              />
+            </Suspense>
           ) : (
             <div className="space-y-3">
               <div>

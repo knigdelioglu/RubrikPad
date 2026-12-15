@@ -1,3 +1,5 @@
+import type { RubricScoringProfile } from './scoring/types.ts';
+
 export interface StudentAuditEntry {
   timestamp: string;
   action: 'created' | 'updated' | 'archived' | 'restored';
@@ -93,6 +95,7 @@ export interface Rubric {
   createdAt: string;
   version?: number;
   scoringMode?: RubricScoringMode;
+  scoringProfile?: RubricScoringProfile;
 }
 
 export interface StudentGroup {
