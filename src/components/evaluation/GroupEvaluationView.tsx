@@ -28,6 +28,7 @@ import type {
 import {
   calculateWeightedScore,
   canApplyGroupScoresToMembers,
+  createUniqueEntityId,
   findDuplicateGroupMemberships,
   getCriterionSection,
   getFocusModeStepSummary,
@@ -303,12 +304,12 @@ export const GroupEvaluationView: React.FC<GroupEvaluationViewProps> = ({
   }, [effectiveGroups, activeSession.evaluations, activeRubric, selectedGroup]);
 
   const filteredMemberCandidates = useMemo(() => {
-    const q = memberSearchQuery.trim().toLowerCase();
+    const q = memberSearchQuery.trim().toLocaleLowerCase('tr-TR');
     if (!q) return classStudents;
     return classStudents.filter(
       (s) =>
-        s.fullName.toLowerCase().includes(q) ||
-        s.studentNumber.toLowerCase().includes(q)
+        s.fullName.toLocaleLowerCase('tr-TR').includes(q) ||
+        s.studentNumber.toLocaleLowerCase('tr-TR').includes(q)
     );
   }, [classStudents, memberSearchQuery]);
 
@@ -339,7 +340,7 @@ export const GroupEvaluationView: React.FC<GroupEvaluationViewProps> = ({
     }
 
     const newGroup: StudentGroup = {
-      id: `grp-${Date.now()}`,
+      id: createUniqueEntityId('grp'),
       name: newGroupName.trim(),
       classId: effectiveClassId,
       studentIds: newGroupMemberIds,
@@ -1074,28 +1075,15 @@ export const GroupEvaluationView: React.FC<GroupEvaluationViewProps> = ({
                         0,
                         Math.min(
                           100,
-                          (activeGroupLifecycle.finalScoreOutOf100 ??
-                            calculateWeightedScore(
-                              activeRubric,
-                              selectedGroup.criterionScores,
-                              selectedGroup.directCriterionScores
-                            ).provisionalScoreOutOf100 ??
-                            0) > 0
-                            ? activeGroupLifecycle.finalScoreOutOf100 ??
+                          activeGroupLifecycle.completedCriteriaCount === 0
+                            ? 0
+                            : activeGroupLifecycle.finalScoreOutOf100 ??
                                 calculateWeightedScore(
                                   activeRubric,
                                   selectedGroup.criterionScores,
                                   selectedGroup.directCriterionScores
                                 ).provisionalScoreOutOf100 ??
                                 0
-                            : Math.round(
-                                (activeGroupLifecycle.completedCriteriaCount /
-                                  Math.max(
-                                    1,
-                                    activeGroupLifecycle.totalCriteriaCount
-                                  )) *
-                                  100
-                              )
                         )
                       )}%`,
                     }}

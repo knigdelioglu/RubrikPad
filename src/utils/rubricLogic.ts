@@ -74,7 +74,7 @@ export function sanitizeExportFilename(
   fallback = 'rapor'
 ): string {
   const cleaned = String(rawTitle ?? '')
-    .toLowerCase()
+    .toLocaleLowerCase('tr-TR')
     .replace(/[^a-z0-9ğüşıöç]+/gi, '_')
     .replace(/^_+|_+$/g, '')
     .slice(0, 64);
@@ -82,10 +82,10 @@ export function sanitizeExportFilename(
 }
 
 /**
- * Checks whether a score value is a valid assigned score (0 is valid; null/undefined/NaN is unscored).
+ * Checks whether a score value is a valid assigned score (0 is valid; null/undefined/NaN/Infinity is unscored).
  */
 export function isScoreAssigned(val: unknown): val is number {
-  return typeof val === 'number' && !Number.isNaN(val) && val >= 0;
+  return typeof val === 'number' && Number.isFinite(val) && val >= 0;
 }
 
 /**
@@ -2357,8 +2357,12 @@ export function checkStudentDeletionImpact(
     if (ev) {
       const hasAnyScore =
         Object.values(ev.criterionScores || {}).some((v) => isScoreAssigned(v)) ||
+        Object.values(ev.directCriterionScores || {}).some((v) => isScoreAssigned(v)) ||
         Object.values(ev.groupCriterionScores || {}).some((v) => isScoreAssigned(v)) ||
-        Boolean(ev.note?.trim());
+        Object.values(ev.groupDirectScores || {}).some((v) => isScoreAssigned(v)) ||
+        Boolean(ev.note?.trim()) ||
+        Boolean(ev.groupNote?.trim()) ||
+        (Array.isArray(ev.tags) && ev.tags.length > 0);
       if (hasAnyScore) {
         sessionCount += 1;
       }
@@ -2368,7 +2372,11 @@ export function checkStudentDeletionImpact(
         const groupHasEvaluation =
           Object.values(grp.criterionScores || {}).some((v) =>
             isScoreAssigned(v)
-          ) || Boolean(grp.groupNote?.trim());
+          ) ||
+          Object.values(grp.directCriterionScores || {}).some((v) =>
+            isScoreAssigned(v)
+          ) ||
+          Boolean(grp.groupNote?.trim());
         if (groupHasEvaluation) {
           groupCount += 1;
         }
@@ -4085,8 +4093,9 @@ export function getStudentConsecutiveLowScoreReminder(
   ): 'low' | 'high_or_zero' | 'unscored' => {
     if (isScoreAssigned(directScore)) {
       const maxDirect = criterion.maxPoints ?? criterion.weight;
+      if (directScore === 0) return 'low';
       if (maxDirect > 2 && (directScore === 1 || directScore === 2)) return 'low';
-      if (directScore > 0 && maxDirect > 0 && directScore / maxDirect <= 0.5) {
+      if (maxDirect > 0 && directScore / maxDirect <= 0.5) {
         return 'low';
       }
       return 'high_or_zero';
@@ -4095,12 +4104,12 @@ export function getStudentConsecutiveLowScoreReminder(
       const maxLevelPts = Math.max(...criterion.levels.map((l) => l.points), 1);
       if (maxLevelPts <= 2) {
         const ratio = resolveCriterionLevelRatio(criterion, levelScore);
-        if (ratio > 0 && ratio <= 0.5) {
+        if (ratio <= 0.5) {
           return 'low';
         }
         return 'high_or_zero';
       }
-      if (levelScore === 1 || levelScore === 2) {
+      if (levelScore === 0 || levelScore === 1 || levelScore === 2) {
         return 'low';
       }
       return 'high_or_zero';
@@ -4297,7 +4306,7 @@ export function generateSessionCsv(
   }
 
   const sessionStudents = students.filter((s) => {
-    if (s.archived) return false;
+    if (s.archived && !session.evaluations[s.id]) return false;
     if (targetClassId) {
       return s.classId === targetClassId;
     }
@@ -4306,7 +4315,12 @@ export function generateSessionCsv(
 
   const escapeCsvCell = (val: string | number): string => {
     const safeStr = sanitizeCsvFormulaInjection(val);
-    if (safeStr.includes(',') || safeStr.includes('"') || safeStr.includes('\n')) {
+    if (
+      safeStr.includes(',') ||
+      safeStr.includes('"') ||
+      safeStr.includes('\n') ||
+      safeStr.includes('\r')
+    ) {
       return `"${safeStr.replace(/"/g, '""')}"`;
     }
     return safeStr;

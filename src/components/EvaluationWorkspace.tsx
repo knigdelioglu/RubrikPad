@@ -126,7 +126,9 @@ export const EvaluationWorkspace: React.FC<EvaluationWorkspaceProps> = ({
   // P0 #3: Use the session's frozen rubric snapshot so editing templates never alters past session grades
   const activeRubric = useMemo(
     () =>
-      getEffectiveSessionRubric(activeSession, rubricsById) || rubrics[0],
+      activeSession
+        ? getEffectiveSessionRubric(activeSession, rubricsById) || null
+        : rubrics[0] || null,
     [activeSession, rubricsById, rubrics]
   );
 
@@ -289,6 +291,7 @@ export const EvaluationWorkspace: React.FC<EvaluationWorkspaceProps> = ({
     'matrix'
   );
   const [statusAnnouncement, setStatusAnnouncement] = useState<string>('');
+  const [pdfExportError, setPdfExportError] = useState<string | null>(null);
   const [quickNoteModalStudentId, setQuickNoteModalStudentId] = useState<
     string | null
   >(null);
@@ -708,6 +711,9 @@ export const EvaluationWorkspace: React.FC<EvaluationWorkspaceProps> = ({
             ...existing,
             criterionScores: {},
             directCriterionScores: {},
+            groupCriterionScores: undefined,
+            groupDirectScores: undefined,
+            activeScoreSource: 'individual',
             bookPresentationScore: undefined,
             speakingExamScore: undefined,
             contentScoreOutOf70: undefined,
@@ -928,21 +934,24 @@ export const EvaluationWorkspace: React.FC<EvaluationWorkspaceProps> = ({
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
-    URL.revokeObjectURL(url);
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
 
   const handleExportPdf = async (dualMode: DualReportMode = 'both') => {
     if (!activeSession || !activeRubric || !activeClassroom) return;
+    setPdfExportError(null);
     try {
       await downloadSessionPdfFile(
-      activeSession,
-      activeRubric,
-      activeClassroom,
-      students,
-      { dualReportMode: dualMode }
+        activeSession,
+        activeRubric,
+        activeClassroom,
+        students,
+        { dualReportMode: dualMode }
       );
     } catch (error) {
-      window.alert(error instanceof Error ? error.message : 'PDF kaydedilemedi.');
+      setPdfExportError(
+        error instanceof Error ? error.message : 'PDF kaydedilemedi.'
+      );
     }
   };
 
@@ -1280,11 +1289,31 @@ export const EvaluationWorkspace: React.FC<EvaluationWorkspaceProps> = ({
     </div>
   ) : null;
 
+  const pdfErrorBannerElement = pdfExportError ? (
+    <div
+      role="alert"
+      className="fixed top-5 left-1/2 -translate-x-1/2 z-50 max-w-lg w-[calc(100%-2rem)] rounded-xl bg-rose-50 border border-rose-300 px-4 py-3 text-xs font-semibold text-rose-900 shadow-lg flex items-center justify-between gap-3"
+    >
+      <div className="flex items-center gap-2 min-w-0">
+        <AlertTriangle className="w-4 h-4 text-rose-700 shrink-0" />
+        <span className="break-words">{pdfExportError}</span>
+      </div>
+      <button
+        type="button"
+        onClick={() => setPdfExportError(null)}
+        className="text-rose-800 font-bold hover:underline shrink-0 cursor-pointer"
+      >
+        Kapat
+      </button>
+    </div>
+  ) : null;
+
   // Dedicated Single-Screen Views for Hızlı Değerlendirme (Serial Card & Matrix)
   if (activeSession.mode === 'grid') {
     if (fastFlowSubMode === 'matrix') {
       return (
         <>
+          {pdfErrorBannerElement}
           {completionNoticeElement}
           <MatrixEvaluationView
             activeSession={activeSession}
@@ -1372,6 +1401,7 @@ export const EvaluationWorkspace: React.FC<EvaluationWorkspaceProps> = ({
 
     return (
       <>
+        {pdfErrorBannerElement}
         {completionNoticeElement}
         <FastEvaluationView
           activeSession={activeSession}
@@ -1427,6 +1457,7 @@ export const EvaluationWorkspace: React.FC<EvaluationWorkspaceProps> = ({
 
   return (
     <div className="w-full px-4 sm:px-6 lg:px-8 py-4 space-y-4">
+      {pdfErrorBannerElement}
       {completionNoticeElement}
       <div className="sr-only" role="status" aria-live="polite">
         {statusAnnouncement}

@@ -619,7 +619,7 @@ export const FastEvaluationView: React.FC<FastEvaluationViewProps> = ({
 
                     <button
                       type="button"
-                      onClick={() => onResetStudentScores(selectedStudentId)}
+                      onClick={() => onResetStudentScores(selectedStudent.id)}
                       className="px-2.5 py-1 rounded-lg border border-slate-200 text-xs font-medium text-slate-600 hover:bg-slate-100 flex items-center gap-1 cursor-pointer"
                     >
                       <RotateCcw className="w-3 h-3" />

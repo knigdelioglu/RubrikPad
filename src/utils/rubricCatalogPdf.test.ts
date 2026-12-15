@@ -17,8 +17,8 @@ test('catalog PDF contains every rubric, criterion and untruncated level descrip
       }
     }
   }
-  assert.ok(text.includes('Kitap: 10 Puan Konuşma: 15 Puan'));
-  assert.ok(text.includes('Konuşma: 5 Puan'));
+  assert.ok(text.includes('Kitap: 10 Puan Konuşma: 20 Puan'));
+  assert.ok(text.includes('Konuşma: 10 Puan'));
   assert.ok(text.includes('Ölçüt | Puan & Ağırlık'));
   assert.ok(text.includes('1. Düzey - Destek Gerekli'));
   assert.match(new TextDecoder('latin1').decode(pdf), / re S Q/);

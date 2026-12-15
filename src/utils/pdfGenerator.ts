@@ -1,4 +1,5 @@
-import { Capacitor, registerPlugin } from '@capacitor/core';
+import { Capacitor } from '@capacitor/core';
+import { SafBackupBridge } from './backupFileService.ts';
 import type {
   Classroom,
   EvaluationSession,
@@ -208,15 +209,20 @@ function encodeUnicodeToCidHex(
  */
 function buildToUnicodeCMapStream(gidToUnicode: Map<number, number>): string {
   const entries = Array.from(gidToUnicode.entries()).sort((a, b) => a[0] - b[0]);
-  const bfLines = entries
-    .map(
-      ([gid, cp]) =>
-        `<${gid.toString(16).toUpperCase().padStart(4, '0')}> <${cp
-          .toString(16)
-          .toUpperCase()
-          .padStart(4, '0')}>`
-    )
-    .join('\n');
+  const bfBlocks: string[] = [];
+  for (let i = 0; i < entries.length; i += 100) {
+    const slice = entries.slice(i, i + 100);
+    const bfLines = slice
+      .map(
+        ([gid, cp]) =>
+          `<${gid.toString(16).toUpperCase().padStart(4, '0')}> <${cp
+            .toString(16)
+            .toUpperCase()
+            .padStart(4, '0')}>`
+      )
+      .join('\n');
+    bfBlocks.push(`${slice.length} beginbfchar\n${bfLines}\nendbfchar`);
+  }
 
   return [
     '/CIDInit /ProcSet findresource begin',
@@ -228,9 +234,7 @@ function buildToUnicodeCMapStream(gidToUnicode: Map<number, number>): string {
     '1 begincodespacerange',
     '<0000> <FFFF>',
     'endcodespacerange',
-    `${entries.length} beginbfchar`,
-    bfLines,
-    'endbfchar',
+    ...bfBlocks,
     'endcmap',
     'CMapName currentdict /CMap defineresource pop',
     'end',
@@ -330,15 +334,21 @@ export function resolvePdfColumnOptions(
 
 type PdfTextWriter = (ops: string[], font: '/F1' | '/F2', size: number, x: number, y: number, text: string) => void;
 
+function truncateWithEllipsis(text: string, maxLen: number): string {
+  if (text.length <= maxLen) return text;
+  return `${text.slice(0, Math.max(0, maxLen - 3)).trimEnd()}...`;
+}
+
 function writeOfficialSignatureBlock(
   ops: string[], write: PdfTextWriter, teacherName: string, principalName: string,
-  pageCounterText?: string
+  pageCounterText?: string, subject?: string
 ): void {
   // Keep names and their titles in separate, aligned lines, even when names are not set.
   const nameSize = (name: string) => Math.min(8, 260 / Math.max(name.length * 0.6, 1));
   if (teacherName) write(ops, '/F2', nameSize(teacherName), 36, 40, teacherName);
   if (principalName) write(ops, '/F2', nameSize(principalName), 340, 40, principalName);
-  write(ops, '/F1', 7.5, 36, 27, 'Türk Dili ve Edebiyatı Öğretmeni');
+  const teacherTitle = `${subject?.trim() || 'Türk Dili ve Edebiyatı'} Öğretmeni`;
+  write(ops, '/F1', 7.5, 36, 27, teacherTitle);
   write(ops, '/F1', 7.5, 340, 27, 'Okul Müdürü');
   if (pageCounterText) write(ops, '/F2', 7.5, 700, 40, pageCounterText);
 }
@@ -349,7 +359,9 @@ function formatReportClassName(classroom: Classroom | null | undefined): string 
   const grade = classroom.gradeLevel?.match(/^\s*(\d{1,2})(?:\D|$)/)?.[1];
   // Current records store a branch such as "A" separately; older records may
   // already contain a complete name such as "11-A Sınıfı".
-  if (grade && /^[A-ZÇĞİÖŞÜ]{1,10}$/.test(name)) return `${grade}/${name} Sınıfı`;
+  if (grade && /^[A-ZÇĞİÖŞÜa-zçğıöşü]{1,10}$/.test(name)) {
+    return `${grade}/${name.toLocaleUpperCase('tr-TR')} Sınıfı`;
+  }
   return name || classroom.gradeLevel || 'Belirtilmedi';
 }
 
@@ -422,9 +434,9 @@ export function generatePaginatedSessionPdfBytes(
 
   // Strictly isolate students to the requested `classroom.id` so multi-class sessions never leak another class's roster into this classroom's official PDF report
   const sessionStudents = students
-    .filter((s) => s.classId === classroom.id && !s.archived)
+    .filter((s) => s.classId === classroom.id && (!s.archived || Boolean(session.evaluations[s.id])))
     .sort((a, b) =>
-      a.studentNumber.localeCompare(b.studentNumber, undefined, {
+      a.studentNumber.localeCompare(b.studentNumber, 'tr', {
         numeric: true,
       })
     );
@@ -669,7 +681,7 @@ export function generatePaginatedSessionPdfBytes(
             6.6,
             48,
             y + 2,
-            `Not: ${combinedNote.slice(0, 110)}`
+            `Not: ${truncateWithEllipsis(combinedNote, 110)}`
           );
           y -= 10;
         }
@@ -681,7 +693,7 @@ export function generatePaginatedSessionPdfBytes(
     // 6. Footer & Official Signature Block on every page
     if (colOpts.showSignatures) {
       ops.push('0.5 w 36 54 m 806 54 l S');
-      writeOfficialSignatureBlock(ops, pushTextOp, colOpts.teacherName, colOpts.principalName, `Sayfa ${pageIdx + 1} / ${totalPages}`);
+      writeOfficialSignatureBlock(ops, pushTextOp, colOpts.teacherName, colOpts.principalName, `Sayfa ${pageIdx + 1} / ${totalPages}`, classroom.subject);
     }
 
     pageStreams.push(ops.join('\n'));
@@ -827,7 +839,7 @@ export function generatePaginatedSessionPdfBytes(
             6.6,
             48,
             y + 2,
-            `Not: ${combinedNote.slice(0, 110)}`
+            `Not: ${truncateWithEllipsis(combinedNote, 110)}`
           );
           y -= 10;
         }
@@ -838,7 +850,7 @@ export function generatePaginatedSessionPdfBytes(
 
     if (colOpts.showSignatures) {
       ops.push('0.5 w 36 54 m 806 54 l S');
-      writeOfficialSignatureBlock(ops, pushTextOp, colOpts.teacherName, colOpts.principalName, `Sayfa ${globalPageNum} / ${totalPages}`);
+      writeOfficialSignatureBlock(ops, pushTextOp, colOpts.teacherName, colOpts.principalName, `Sayfa ${globalPageNum} / ${totalPages}`, classroom.subject);
     }
 
     pageStreams.push(ops.join('\n'));
@@ -1208,7 +1220,7 @@ export function generateStudentPortfolioPdfBytes(
             7.2,
             46,
             y,
-            `Öğretmen Notu: ${noteLine.slice(0, 115)}`
+            `Öğretmen Notu: ${truncateWithEllipsis(noteLine, 115)}`
           );
           y -= 11;
         }
@@ -1221,7 +1233,7 @@ export function generateStudentPortfolioPdfBytes(
     // Official Teacher & Principal Signature Block
     if (colOpts.showSignatures) {
       ops.push('0.5 w 36 58 m 806 58 l S');
-      writeOfficialSignatureBlock(ops, pushTextOp, colOpts.teacherName, colOpts.principalName, `Sayfa ${pageIdx + 1} / ${totalPages}`);
+      writeOfficialSignatureBlock(ops, pushTextOp, colOpts.teacherName, colOpts.principalName, `Sayfa ${pageIdx + 1} / ${totalPages}`, classroom?.subject);
     }
 
     pageStreams.push(ops.join('\n'));
@@ -1401,7 +1413,7 @@ export function generateClassroomOverviewPdfBytes(
 
   if (colOpts.showSignatures) {
     ops.push('0.5 w 36 58 m 806 58 l S');
-    writeOfficialSignatureBlock(ops, pushTextOp, colOpts.teacherName, colOpts.principalName);
+    writeOfficialSignatureBlock(ops, pushTextOp, colOpts.teacherName, colOpts.principalName, undefined, subject);
   }
 
   return assemblePdfDocumentFromPageStreams(
@@ -1704,15 +1716,16 @@ export function decodePdfTextWithToUnicode(pdfBytes: Uint8Array): string {
   return decodedLines.join('\n');
 }
 
-const pdfBridge = registerPlugin<{ savePdfDocument(options: { fileName: string; content: string }): Promise<{ saved: boolean; cancelled: boolean; fileName?: string; error?: string }> }>('SafBackup');
-
 async function triggerPdfBlobDownload(bytes: Uint8Array, filename: string): Promise<string | null> {
   if (Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'android') {
     let binary = '';
     for (let offset = 0; offset < bytes.length; offset += 8192) {
       binary += String.fromCharCode(...bytes.subarray(offset, offset + 8192));
     }
-    const result = await pdfBridge.savePdfDocument({ fileName: filename, content: btoa(binary) });
+    if (!SafBackupBridge.savePdfDocument) {
+      throw new Error('Android PDF kaydetme köprüsü kullanılamıyor.');
+    }
+    const result = await SafBackupBridge.savePdfDocument({ fileName: filename, content: btoa(binary) });
     if (result.cancelled) return null;
     if (!result.saved) throw new Error(result.error || 'PDF kaydedilemedi.');
     return result.fileName || filename;
@@ -1757,7 +1770,7 @@ export async function downloadSessionPdfFile(
   );
   const safeTitle =
     session.title
-      .toLowerCase()
+      .toLocaleLowerCase('tr-TR')
       .replace(/[^a-z0-9ğüşıöç]+/gi, '_')
       .replace(/^_+|_+$/g, '')
       .slice(0, 64) || 'oturum';
@@ -1790,7 +1803,7 @@ export async function downloadStudentPortfolioPdfFile(
   );
   const safeStudent =
     student.fullName
-      .toLowerCase()
+      .toLocaleLowerCase('tr-TR')
       .replace(/[^a-z0-9ğüşıöç]+/gi, '_')
       .replace(/^_+|_+$/g, '')
       .slice(0, 48) || 'ogrenci';
@@ -1817,7 +1830,7 @@ export async function downloadClassroomOverviewPdfFile(
   );
   const safeClass =
     (classroom?.name || '11_sinif_tde')
-      .toLowerCase()
+      .toLocaleLowerCase('tr-TR')
       .replace(/[^a-z0-9ğüşıöç]+/gi, '_')
       .replace(/^_+|_+$/g, '')
       .slice(0, 48) || 'sinif';

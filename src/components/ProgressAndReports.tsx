@@ -46,8 +46,8 @@ export const ProgressAndReports: React.FC<ProgressAndReportsProps> = ({ classroo
   useEffect(() => { try { localStorage.setItem(MANAGED_ACADEMIC_TERMS_STORAGE_KEY, JSON.stringify(managedTerms)); } catch { /* existing terms remain usable for this session */ } }, [managedTerms]);
 
   const classroom = classrooms.find(c => c.id === activeClassId) || classrooms[0];
-  const classStudents = useMemo(() => students.filter(s => !s.archived && s.classId === classroom?.id).sort((a, b) => a.studentNumber.localeCompare(b.studentNumber, undefined, { numeric: true })), [students, classroom?.id]);
   const allClassSessions = useMemo(() => sessions.filter(s => !s.archived && classroom && (s.classIds?.length ? s.classIds : [s.classId]).includes(classroom.id)), [sessions, classroom]);
+  const classStudents = useMemo(() => students.filter(s => s.classId === classroom?.id && (!s.archived || allClassSessions.some(ses => Boolean(ses.evaluations[s.id])))).sort((a, b) => a.studentNumber.localeCompare(b.studentNumber, 'tr', { numeric: true })), [students, classroom?.id, allClassSessions]);
   const classSessions = useMemo(() => filterSessionsByAcademicTerm(allClassSessions, selectedTerm, classroom), [allClassSessions, selectedTerm, classroom]);
   const rubricMap = useMemo(() => Object.fromEntries(rubrics.map(r => [r.id, r])), [rubrics]);
   const terms = useMemo(() => getAcademicTermOptions(allClassSessions, classroom, ensureAutoAcademicTerms(managedTerms, allClassSessions, classroom)), [allClassSessions, classroom, managedTerms]);

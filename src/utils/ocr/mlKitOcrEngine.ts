@@ -729,7 +729,7 @@ export class CapacitorMlKitOcrEngine implements OcrEngineAdapter {
       autoOrient:
         options.preprocessing?.manualRotationDeg !== undefined
           ? false
-          : false,
+          : (options.preprocessing?.autoOrient ?? false),
       autoDeskew: options.preprocessing?.autoDeskew ?? false,
       targetMaxDimension:
         options.preprocessing?.targetMaxDimension ?? 2048,

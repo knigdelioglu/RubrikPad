@@ -3192,7 +3192,21 @@ export function purgeSyntheticSeedDataSync(seedRubrics: Rubric[] = []): void {
             gradeBackfilled = true;
             return r.criteria.length === 7 ? { ...seedMatch } : {
               ...r, version: seedMatch.version, scoringMode: seedMatch.scoringMode, description: seedMatch.description,
-              criteria: r.criteria.map((criterion, index) => index === 0 ? { ...criterion, title: seedMatch.criteria[0].title, levels: seedMatch.criteria[0].levels } : criterion),
+              criteria: r.criteria.map((criterion, index) => {
+                const seedCriterion = seedMatch.criteria[index];
+                if (index === 0 && seedCriterion) {
+                  return {
+                    ...criterion,
+                    title: seedCriterion.title,
+                    levels: seedCriterion.levels,
+                    weight: seedCriterion.weight,
+                    maxPoints: seedCriterion.maxPoints,
+                  };
+                }
+                return seedCriterion
+                  ? { ...criterion, weight: seedCriterion.weight, maxPoints: seedCriterion.maxPoints }
+                  : criterion;
+              }),
             };
           }
           const renamedRubric = updateBuiltInRubricTerminology(r);
@@ -3398,7 +3412,21 @@ export async function purgeSyntheticSeedDataAsync(
                     gradeBackfilled = true;
                     return r.criteria.length === 7 ? { ...seedMatch } : {
                       ...r, version: seedMatch.version, scoringMode: seedMatch.scoringMode, description: seedMatch.description,
-                      criteria: r.criteria.map((criterion, index) => index === 0 ? { ...criterion, title: seedMatch.criteria[0].title, levels: seedMatch.criteria[0].levels } : criterion),
+                      criteria: r.criteria.map((criterion, index) => {
+                        const seedCriterion = seedMatch.criteria[index];
+                        if (index === 0 && seedCriterion) {
+                          return {
+                            ...criterion,
+                            title: seedCriterion.title,
+                            levels: seedCriterion.levels,
+                            weight: seedCriterion.weight,
+                            maxPoints: seedCriterion.maxPoints,
+                          };
+                        }
+                        return seedCriterion
+                          ? { ...criterion, weight: seedCriterion.weight, maxPoints: seedCriterion.maxPoints }
+                          : criterion;
+                      }),
                     };
                   }
                   const renamedRubric = updateBuiltInRubricTerminology(r);

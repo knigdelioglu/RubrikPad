@@ -258,7 +258,7 @@ export const RubricBuilder: React.FC<RubricBuilderProps> = ({
       gradeLevel: getEffectiveRubricGradeLevel(rubric),
       subject: getEffectiveRubricSubject(rubric),
       createdAt: new Date().toISOString().slice(0, 10),
-      version: 1,
+      version: isDualBookSpeakingRubric(rubric) ? (rubric.version ?? 8) : 1,
     };
     onSaveRubric(cloned);
     setSelectedRubricId(cloned.id);
@@ -326,20 +326,30 @@ export const RubricBuilder: React.FC<RubricBuilderProps> = ({
       return;
     }
 
-    const nextVersion = (draftRubric.version || 1) + 1;
+    const existingList = allRubrics ?? rubrics;
+    const isExistingRubric = existingList.some((r) => r.id === draftRubric.id);
+    const nextVersion = isDualBookSpeakingRubric(draftRubric)
+      ? (draftRubric.version ?? 8)
+      : isExistingRubric
+      ? (draftRubric.version || 1) + 1
+      : (draftRubric.version || 1);
     const normalizedGrade =
       normalizeGradeLevel(draftRubric.gradeLevel) || '11. Sınıf';
     const normalizedSubj =
       normalizeSubjectName(draftRubric.subject) || 'Türk Dili ve Edebiyatı';
-    const saved: Rubric = {
-      ...draftRubric,
-      gradeLevel: normalizedGrade,
-      subject: normalizedSubj,
-      version: nextVersion,
-    };
+    const saved: Rubric = RubrikService.assignCourseToRubric(
+      {
+        ...draftRubric,
+        gradeLevel: normalizedGrade,
+        subject: normalizedSubj,
+        version: nextVersion,
+      },
+      normalizedGrade,
+      normalizedSubj
+    );
     onSaveRubric(saved);
-    handleSetGradeFilter(normalizedGrade);
-    handleSetSubjectFilter(normalizedSubj);
+    handleSetGradeFilter(saved.gradeLevel || normalizedGrade);
+    handleSetSubjectFilter(saved.subject || normalizedSubj);
     setSelectedRubricId(saved.id);
     setIsEditing(false);
     setDraftRubric(null);
@@ -641,53 +651,82 @@ export const RubricBuilder: React.FC<RubricBuilderProps> = ({
                   className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-900"
                 />
               </div>
-              <div>
-                <label
-                  htmlFor="rubric-grade-input"
-                  className="block text-xs font-semibold text-slate-700 mb-1"
-                >
-                  Sınıf Düzeyi (Kademe)
-                </label>
-                <select
-                  id="rubric-grade-input"
-                  value={draftRubric.gradeLevel || '11. Sınıf'}
-                  onChange={(e) =>
-                    setDraftRubric({
-                      ...draftRubric,
-                      gradeLevel: e.target.value,
-                    })
-                  }
-                  className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-900"
-                >
-                  {STANDARD_GRADE_LEVELS.map((grade) => (
-                    <option key={grade} value={grade}>
-                      {grade}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label
-                  htmlFor="rubric-subject-input"
-                  className="block text-xs font-semibold text-slate-700 mb-1"
-                >
-                  Ders / Alan
-                </label>
-                <select
-                  id="rubric-subject-input"
-                  value={draftRubric.subject}
-                  onChange={(e) =>
-                    setDraftRubric({ ...draftRubric, subject: e.target.value })
-                  }
-                  className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-900"
-                >
-                  {STANDARD_SUBJECTS.map((subj) => (
-                    <option key={subj} value={subj}>
-                      {subj}
-                    </option>
-                  ))}
-                </select>
-              </div>
+              {(() => {
+                const probeAssigned = RubrikService.assignCourseToRubric(
+                  { ...draftRubric, gradeLevel: '9. Sınıf', subject: 'Matematik' },
+                  '9. Sınıf',
+                  'Matematik'
+                );
+                const isCourseLocked =
+                  probeAssigned.gradeLevel !== '9. Sınıf' ||
+                  probeAssigned.subject !== 'Matematik';
+                return (
+                  <>
+                    <div>
+                      <label
+                        htmlFor="rubric-grade-input"
+                        className="block text-xs font-semibold text-slate-700 mb-1"
+                      >
+                        Sınıf Düzeyi (Kademe)
+                      </label>
+                      <select
+                        id="rubric-grade-input"
+                        disabled={isCourseLocked}
+                        value={draftRubric.gradeLevel || '11. Sınıf'}
+                        onChange={(e) =>
+                          setDraftRubric({
+                            ...draftRubric,
+                            gradeLevel: e.target.value,
+                          })
+                        }
+                        title={
+                          isCourseLocked
+                            ? 'Yerleşik ders rubriğinin kademesi sabitlenmiştir; farklı kademede kullanmak için kopyalayın.'
+                            : undefined
+                        }
+                        className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-900 disabled:bg-slate-100 disabled:text-slate-500 disabled:cursor-not-allowed"
+                      >
+                        {STANDARD_GRADE_LEVELS.map((grade) => (
+                          <option key={grade} value={grade}>
+                            {grade}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label
+                        htmlFor="rubric-subject-input"
+                        className="block text-xs font-semibold text-slate-700 mb-1"
+                      >
+                        Ders / Alan
+                      </label>
+                      <select
+                        id="rubric-subject-input"
+                        disabled={isCourseLocked}
+                        value={draftRubric.subject}
+                        onChange={(e) =>
+                          setDraftRubric({
+                            ...draftRubric,
+                            subject: e.target.value,
+                          })
+                        }
+                        title={
+                          isCourseLocked
+                            ? 'Yerleşik ders rubriğinin branşı sabitlenmiştir; farklı derste kullanmak için kopyalayın.'
+                            : undefined
+                        }
+                        className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-900 disabled:bg-slate-100 disabled:text-slate-500 disabled:cursor-not-allowed"
+                      >
+                        {STANDARD_SUBJECTS.map((subj) => (
+                          <option key={subj} value={subj}>
+                            {subj}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </>
+                );
+              })()}
             </div>
 
             <div>
@@ -788,7 +827,7 @@ export const RubricBuilder: React.FC<RubricBuilderProps> = ({
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100">
                   <div className="flex items-center gap-2 flex-1">
                     <span className="font-mono-num text-xs font-bold px-2.5 py-1 rounded bg-slate-100 text-slate-800 border border-slate-300">
-                      0{cIdx + 1}
+                      {String(cIdx + 1).padStart(2, '0')}
                     </span>
                     <input
                       type="text"

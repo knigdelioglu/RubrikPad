@@ -148,6 +148,7 @@ export const ReportPreviewModal: React.FC<ReportPreviewModalProps> = ({
     const resolved = resolvePdfColumnOptions({
       preset,
       showSignatures: colOpts.showSignatures,
+      dualReportMode: colOpts.dualReportMode,
     });
     setColumnOptions(resolved);
   };

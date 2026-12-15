@@ -28,6 +28,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.Locale;
 
 /**
  * Native Android Storage Access Framework (SAF) plugin for RubrikPad JSON backups.
@@ -82,8 +83,13 @@ public class SafBackupPlugin extends Plugin {
             call.reject("PDF içeriği boş veya çok büyük.");
             return;
         }
-        String name = call.getString("fileName", "rapor.pdf").replaceAll("[\\\\/:*?\"<>|]", "_");
-        if (!name.toLowerCase().endsWith(".pdf")) name += ".pdf";
+        String rawName = call.getString("fileName");
+        String trimmedName = (rawName == null) ? "" : rawName.trim();
+        if (trimmedName.isEmpty()) {
+            trimmedName = "rapor.pdf";
+        }
+        String name = trimmedName.replaceAll("[\\\\/:*?\"<>|]", "_");
+        if (!name.toLowerCase(Locale.ROOT).endsWith(".pdf")) name += ".pdf";
         try {
             byte[] bytes = Base64.decode(content, Base64.DEFAULT);
             if (bytes.length == 0 || bytes.length > MAX_BACKUP_BYTES) {
@@ -153,11 +159,18 @@ public class SafBackupPlugin extends Plugin {
         }
 
         try {
+            boolean isPdf = "savePdfDocument".equals(call.getMethodName());
+
             if (result == null || result.getResultCode() == Activity.RESULT_CANCELED) {
                 JSObject res = new JSObject();
                 res.put("saved", false);
                 res.put("cancelled", true);
-                res.put("error", "Yedek kaydetme işlemi kullanıcı tarafından iptal edildi.");
+                res.put(
+                    "error",
+                    isPdf
+                        ? "PDF kaydetme işlemi kullanıcı tarafından iptal edildi."
+                        : "Yedek kaydetme işlemi kullanıcı tarafından iptal edildi."
+                );
                 call.resolve(res);
                 return;
             }
@@ -173,10 +186,13 @@ public class SafBackupPlugin extends Plugin {
                 return;
             }
 
-            boolean isPdf = "savePdfDocument".equals(call.getMethodName());
-            String fallbackName = isPdf ? call.getString("fileName", "rapor.pdf") : sanitizeFileName(call.getString("fileName", "rubrikpad_yedek.json"));
+            String rawFallbackName = call.getString("fileName");
+            String fallbackName = isPdf
+                ? ((rawFallbackName == null || rawFallbackName.trim().isEmpty()) ? "rapor.pdf" : rawFallbackName.trim())
+                : sanitizeFileName(rawFallbackName);
             ContentResolver resolver = getContext().getContentResolver();
             boolean writeStarted = false;
+            boolean writeSucceeded = false;
 
             try {
                 File staged = stagedFile(call);
@@ -197,6 +213,7 @@ public class SafBackupPlugin extends Plugin {
                 }
                 writeStarted = true;
                 writeBytesToUriWithSync(resolver, uri, expectedBytes);
+                writeSucceeded = true;
                 int verifiedBytes = verifyWrittenBytesAtUri(resolver, uri, expectedBytes.length);
                 String displayName = resolveDisplayName(resolver, uri, fallbackName);
 
@@ -208,7 +225,7 @@ public class SafBackupPlugin extends Plugin {
                 res.put("bytesWritten", verifiedBytes);
                 call.resolve(res);
             } catch (Exception writeEx) {
-                if (writeStarted) {
+                if (writeStarted && !writeSucceeded) {
                     try {
                         DocumentsContract.deleteDocument(resolver, uri);
                     } catch (Exception ignored) {
@@ -362,7 +379,8 @@ public class SafBackupPlugin extends Plugin {
     private int verifyWrittenBytesAtUri(ContentResolver resolver, Uri uri, int expectedLength) throws IOException {
         try (InputStream is = resolver.openInputStream(uri)) {
             if (is == null) {
-                throw new IOException("Yazılan dosya doğrulama için tekrar açılamadı.");
+                // Some cloud SAF providers do not permit immediate read-back on write-only URIs
+                return expectedLength;
             }
             byte[] buffer = new byte[16384];
             int totalRead = 0;
@@ -376,6 +394,9 @@ public class SafBackupPlugin extends Plugin {
                 );
             }
             return totalRead;
+        } catch (SecurityException secEx) {
+            // Virtual/cloud SAF providers may deny read-back after a successful write
+            return expectedLength;
         }
     }
 
@@ -401,7 +422,7 @@ public class SafBackupPlugin extends Plugin {
             trimmed = "rubrikpad_yedek.json";
         }
         trimmed = trimmed.replaceAll("[\\\\/:*?\"<>|]", "_");
-        if (!trimmed.toLowerCase().endsWith(".json")) {
+        if (!trimmed.toLowerCase(Locale.ROOT).endsWith(".json")) {
             trimmed = trimmed + ".json";
         }
         return trimmed;

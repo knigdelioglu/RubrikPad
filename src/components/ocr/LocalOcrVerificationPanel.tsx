@@ -124,6 +124,7 @@ export const LocalOcrVerificationPanel: React.FC<
 
   const rowCropCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const fullPhotoCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const pipelineRunIdRef = useRef<number>(0);
 
   const inspectedRow =
     rows.find((r) => r.rowId === inspectedRowId) || rows[0] || null;
@@ -154,10 +155,12 @@ export const LocalOcrVerificationPanel: React.FC<
     if (!canvas || !ocrOutput || !inspectedRow) return;
 
     const procImg = ocrOutput.preprocessing.grayImage;
+    if (procImg.width <= 0 || procImg.height <= 0) return;
+
     const padX = 24;
     const padY = 14;
-    const rx0 = Math.max(0, Math.floor(inspectedRow.rowBbox.x0 - padX));
-    const ry0 = Math.max(0, Math.floor(inspectedRow.rowBbox.y0 - padY));
+    const rawRx0 = Math.max(0, Math.floor(inspectedRow.rowBbox.x0 - padX));
+    const rawRy0 = Math.max(0, Math.floor(inspectedRow.rowBbox.y0 - padY));
     const rx1 = Math.min(
       procImg.width - 1,
       Math.ceil(inspectedRow.rowBbox.x1 + padX)
@@ -167,8 +170,10 @@ export const LocalOcrVerificationPanel: React.FC<
       Math.ceil(inspectedRow.rowBbox.y1 + padY)
     );
 
-    const cropW = Math.max(40, rx1 - rx0 + 1);
-    const cropH = Math.max(24, ry1 - ry0 + 1);
+    const cropW = Math.min(procImg.width, Math.max(40, rx1 - rawRx0 + 1));
+    const cropH = Math.min(procImg.height, Math.max(24, ry1 - rawRy0 + 1));
+    const rx0 = Math.max(0, Math.min(rawRx0, procImg.width - cropW));
+    const ry0 = Math.max(0, Math.min(rawRy0, procImg.height - cropH));
 
     const displayW = Math.round(cropW * zoomScale);
     const displayH = Math.round(cropH * zoomScale);
@@ -186,8 +191,11 @@ export const LocalOcrVerificationPanel: React.FC<
     if (tempCtx) {
       const cropRgba = new Uint8ClampedArray(cropW * cropH * 4);
       for (let y = 0; y < cropH; y++) {
+        const sy = Math.min(procImg.height - 1, Math.max(0, ry0 + y));
+        const rowOffset = sy * procImg.width;
         for (let x = 0; x < cropW; x++) {
-          const val = procImg.data[(ry0 + y) * procImg.width + (rx0 + x)];
+          const sx = Math.min(procImg.width - 1, Math.max(0, rx0 + x));
+          const val = procImg.data[rowOffset + sx] ?? 255;
           const p = (y * cropW + x) * 4;
           cropRgba[p] = val;
           cropRgba[p + 1] = val;
@@ -277,6 +285,7 @@ export const LocalOcrVerificationPanel: React.FC<
     grayImg: RawGrayImage,
     rotationDeg: 0 | 90 | 180 | 270 = 0
   ) => {
+    const runId = ++pipelineRunIdRef.current;
     setOcrLoading(true);
     setOcrError(null);
     try {
@@ -290,6 +299,8 @@ export const LocalOcrVerificationPanel: React.FC<
               : { autoOrient: true },
         }
       );
+
+      if (runId !== pipelineRunIdRef.current) return;
 
       setSourceGrayImage(grayImg);
       setOcrOutput(res.ocrOutput);
@@ -312,13 +323,21 @@ export const LocalOcrVerificationPanel: React.FC<
         );
       }
     } catch (err) {
+      if (
+        runId !== pipelineRunIdRef.current ||
+        (err instanceof Error && err.message === 'OCR_WORKER_CANCELLED')
+      ) {
+        return;
+      }
       setOcrError(
         err instanceof Error
           ? err.message
           : 'Yerel OCR çözümlemesi sırasında bir hata oluştu.'
       );
     } finally {
-      setOcrLoading(false);
+      if (runId === pipelineRunIdRef.current) {
+        setOcrLoading(false);
+      }
     }
   };
 
@@ -327,7 +346,7 @@ export const LocalOcrVerificationPanel: React.FC<
     if (!file) return;
     setOcrError(null);
 
-    if (file.size > MAX_OCR_FILE_SIZE_BYTES * 2.5) {
+    if (file.size > MAX_OCR_FILE_SIZE_BYTES) {
       const preCheck = validateAndPlanOcrImageDimensions(100, 100, file.size);
       setOcrError(
         preCheck.error ||
@@ -405,7 +424,7 @@ export const LocalOcrVerificationPanel: React.FC<
       const dimensionPlan = validateAndPlanOcrImageDimensions(
         plannedInputWidth,
         plannedInputHeight,
-        Math.min(file.size, MAX_OCR_FILE_SIZE_BYTES),
+        file.size,
         MAX_OCR_IMAGE_DIMENSION_PX
       );
 

@@ -741,7 +741,7 @@ export const INITIAL_RUBRICS: Rubric[] = [
         maxPoints: 20,
         required: true,
         levels: createCriterionLevels(
-          'Ses sahneden duyulmamakta, jest ve mimikler роle eşlik etmemektedir.',
+          'Ses sahneden duyulmamakta, jest ve mimikler role eşlik etmemektedir.',
           'Ses tonu ve beden dili kullanılmış ancak karakterin değişen duygularına göre çeşitlenmemiştir.',
           'Sesin şiddeti, tonlaması ile jest, mimik ve sahne hareketleri rolün anlamını desteklemiştir.',
           'Söz ve beden dili tam bir senkronizasyonla kullanılarak dramatik etki en üst düzeye çıkarılmıştır.'

@@ -84,8 +84,11 @@ export const LiveCameraScanner: React.FC<LiveCameraScannerProps> = ({
     }
   }, [stopHardwareStream]);
 
+  const cameraSessionRef = useRef<number>(0);
+
   const startHardwareCamera = useCallback(
     async (targetFacing: 'environment' | 'user') => {
+      const sessionId = ++cameraSessionRef.current;
       stopHardwareStream();
       setCameraError(null);
       setCameraActive(false);
@@ -95,6 +98,7 @@ export const LiveCameraScanner: React.FC<LiveCameraScannerProps> = ({
         !navigator.mediaDevices ||
         typeof navigator.mediaDevices.getUserMedia !== 'function'
       ) {
+        if (sessionId !== cameraSessionRef.current) return;
         startSimulationCamera(
           'Tarayıcı doğrudan kamera erişimini desteklemiyor; Canlı Kamera Tarama Modu simülasyon akışıyla başlatıldı.'
         );
@@ -111,14 +115,24 @@ export const LiveCameraScanner: React.FC<LiveCameraScannerProps> = ({
           audio: false,
         });
 
+        if (sessionId !== cameraSessionRef.current) {
+          stream.getTracks().forEach((track) => track.stop());
+          return;
+        }
+
         streamRef.current = stream;
         if (videoRef.current) {
           videoRef.current.srcObject = stream;
           await videoRef.current.play().catch(() => {});
         }
+        if (sessionId !== cameraSessionRef.current) {
+          stopHardwareStream();
+          return;
+        }
         setCameraMode('hardware');
         setCameraActive(true);
       } catch {
+        if (sessionId !== cameraSessionRef.current) return;
         startSimulationCamera(
           'Cihaz kamerasına erişilemedi veya izin verilmedi. Kamerada tarama özelliğini hemen kullanabilmeniz için Canlı Kamera Tarayıcı Akışı aktif edildi.'
         );
@@ -128,8 +142,9 @@ export const LiveCameraScanner: React.FC<LiveCameraScannerProps> = ({
   );
 
   useEffect(() => {
-    startHardwareCamera(facingMode);
+    void startHardwareCamera(facingMode);
     return () => {
+      cameraSessionRef.current += 1;
       stopHardwareStream();
     };
   }, [facingMode, startHardwareCamera, stopHardwareStream]);
@@ -217,6 +232,9 @@ export const LiveCameraScanner: React.FC<LiveCameraScannerProps> = ({
   useEffect(() => {
     if (!cameraActive || disabled) return;
 
+    let ticks = 0;
+    let captureTimer: number | null = null;
+
     const timer = window.setInterval(() => {
       const frame = extractCurrentFrameGray();
       if (!frame) return;
@@ -225,19 +243,28 @@ export const LiveCameraScanner: React.FC<LiveCameraScannerProps> = ({
       setReadiness(report);
 
       if (autoScanEnabled && report.isReadyToScan) {
-        setSteadyReadyTicks((prev) => {
-          const next = prev + 1;
-          if (next >= 3) {
-            window.setTimeout(() => handleCaptureAndScan(), 60);
-          }
-          return next;
-        });
+        ticks += 1;
+        setSteadyReadyTicks(ticks);
+        if (ticks >= 3 && captureTimer === null) {
+          ticks = 0;
+          setSteadyReadyTicks(0);
+          captureTimer = window.setTimeout(() => {
+            captureTimer = null;
+            handleCaptureAndScan();
+          }, 60);
+        }
       } else {
+        ticks = 0;
         setSteadyReadyTicks(0);
       }
     }, 450);
 
-    return () => window.clearInterval(timer);
+    return () => {
+      window.clearInterval(timer);
+      if (captureTimer !== null) {
+        window.clearTimeout(captureTimer);
+      }
+    };
   }, [
     cameraActive,
     disabled,

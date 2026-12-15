@@ -590,7 +590,9 @@ export function computeTermComparisonAnalytics(
     studentId
   );
 
-  const compTerm = getComparisonAcademicTerm(selectedTerm);
+  const compTerm =
+    getPreviousAcademicTerm(selectedTerm) ||
+    getComparisonAcademicTerm(selectedTerm);
   const comparisonSnapshot = compTerm
     ? computeSnapshotForSessions(
         compTerm,

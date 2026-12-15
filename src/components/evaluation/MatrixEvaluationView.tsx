@@ -17,6 +17,7 @@ import {
   getStudentEvaluationBreakdown,
   hasStudentObservationData,
   isDualBookSpeakingRubric,
+  isScoreAssigned,
 } from '../../utils/rubricLogic.ts';
 import { getScoreLevelVisualTheme } from './RubricCriterionCard.tsx';
 
@@ -320,6 +321,13 @@ export const MatrixEvaluationView: React.FC<MatrixEvaluationViewProps> = ({
                         activeSource === 'group'
                           ? ev?.groupCriterionScores?.[c.id]
                           : ev?.criterionScores?.[c.id];
+                      const directPts =
+                        activeSource === 'group'
+                          ? ev?.groupDirectScores?.[c.id]
+                          : ev?.directCriterionScores?.[c.id];
+                      const hasDirect = isScoreAssigned(directPts);
+                      const hasAnyScore =
+                        hasDirect || isScoreAssigned(selectedPts);
                       const isTargetCell =
                         isActiveRow && colIdx === safeCriterionIdx;
                       const maxLvlPts = Math.max(
@@ -336,12 +344,21 @@ export const MatrixEvaluationView: React.FC<MatrixEvaluationViewProps> = ({
                           className={`py-1.5 px-2 border-r border-slate-100 ${
                             isTargetCell
                               ? 'ring-2 ring-inset ring-blue-900 bg-blue-50/40'
-                              : selectedPts != null ? 'bg-emerald-50' : ''
+                              : hasAnyScore ? 'bg-emerald-50' : ''
                           }`}
                         >
                           <div className="flex items-center gap-1">
+                            {hasDirect && (
+                              <span
+                                title={`Hassas doğrudan puan: ${directPts}/${c.maxPoints ?? c.weight}`}
+                                className="px-1.5 py-1 rounded bg-blue-900 text-white font-mono-num text-[11px] font-bold shrink-0"
+                              >
+                                {directPts}P
+                              </span>
+                            )}
                             {c.levels.map((lvl) => {
-                              const active = selectedPts === lvl.points;
+                              const active =
+                                !hasDirect && selectedPts === lvl.points;
                               const lvlTheme = getScoreLevelVisualTheme(
                                 lvl.points,
                                 maxLvlPts

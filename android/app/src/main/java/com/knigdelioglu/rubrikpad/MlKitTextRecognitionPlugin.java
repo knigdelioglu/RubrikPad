@@ -109,6 +109,8 @@ public class MlKitTextRecognitionPlugin extends Plugin {
             final Bitmap finalBitmap = bitmap;
             final int imageWidth = finalBitmap.getWidth();
             final int imageHeight = finalBitmap.getHeight();
+            final double scaleX = (imageWidth > 0) ? ((double) origWidth / (double) imageWidth) : 1.0;
+            final double scaleY = (imageHeight > 0) ? ((double) origHeight / (double) imageHeight) : 1.0;
             final int safeRotation = (rotationDegrees != null && (rotationDegrees == 90 || rotationDegrees == 180 || rotationDegrees == 270))
                     ? rotationDegrees
                     : 0;
@@ -124,7 +126,14 @@ public class MlKitTextRecognitionPlugin extends Plugin {
                     .addOnSuccessListener(visionText -> {
                         try {
                             double elapsedMs = (System.nanoTime() - startNs) / 1_000_000.0;
-                            JSObject response = serializeVisionText(visionText, imageWidth, imageHeight, elapsedMs);
+                            JSObject response = serializeVisionText(
+                                    visionText,
+                                    origWidth,
+                                    origHeight,
+                                    scaleX,
+                                    scaleY,
+                                    elapsedMs
+                            );
                             if (!finalBitmap.isRecycled()) {
                                 finalBitmap.recycle();
                             }
@@ -158,7 +167,14 @@ public class MlKitTextRecognitionPlugin extends Plugin {
         }
     }
 
-    private JSObject serializeVisionText(Text visionText, int imageWidth, int imageHeight, double elapsedMs) {
+    private JSObject serializeVisionText(
+            Text visionText,
+            int imageWidth,
+            int imageHeight,
+            double scaleX,
+            double scaleY,
+            double elapsedMs
+    ) {
         JSObject root = new JSObject();
         root.put("text", visionText.getText());
         root.put("imageWidth", imageWidth);
@@ -175,8 +191,8 @@ public class MlKitTextRecognitionPlugin extends Plugin {
             blockObj.put("blockIndex", bIdx);
             blockObj.put("text", block.getText());
             blockObj.put("recognizedLanguage", block.getRecognizedLanguage());
-            blockObj.put("bbox", serializeRect(block.getBoundingBox()));
-            blockObj.put("cornerPoints", serializePoints(block.getCornerPoints()));
+            blockObj.put("bbox", serializeRect(block.getBoundingBox(), scaleX, scaleY));
+            blockObj.put("cornerPoints", serializePoints(block.getCornerPoints(), scaleX, scaleY));
 
             JSArray linesArray = new JSArray();
             List<Text.Line> lines = block.getLines();
@@ -188,8 +204,8 @@ public class MlKitTextRecognitionPlugin extends Plugin {
                 lineObj.put("confidence", Math.round(line.getConfidence() * 1000.0) / 10.0);
                 lineObj.put("angle", Math.round(line.getAngle() * 100.0) / 100.0);
                 lineObj.put("recognizedLanguage", line.getRecognizedLanguage());
-                lineObj.put("bbox", serializeRect(line.getBoundingBox()));
-                lineObj.put("cornerPoints", serializePoints(line.getCornerPoints()));
+                lineObj.put("bbox", serializeRect(line.getBoundingBox(), scaleX, scaleY));
+                lineObj.put("cornerPoints", serializePoints(line.getCornerPoints(), scaleX, scaleY));
 
                 JSArray elementsArray = new JSArray();
                 List<Text.Element> elements = line.getElements();
@@ -201,8 +217,8 @@ public class MlKitTextRecognitionPlugin extends Plugin {
                     elemObj.put("confidence", Math.round(element.getConfidence() * 1000.0) / 10.0);
                     elemObj.put("angle", Math.round(element.getAngle() * 100.0) / 100.0);
                     elemObj.put("recognizedLanguage", element.getRecognizedLanguage());
-                    elemObj.put("bbox", serializeRect(element.getBoundingBox()));
-                    elemObj.put("cornerPoints", serializePoints(element.getCornerPoints()));
+                    elemObj.put("bbox", serializeRect(element.getBoundingBox(), scaleX, scaleY));
+                    elemObj.put("cornerPoints", serializePoints(element.getCornerPoints(), scaleX, scaleY));
 
                     JSArray symbolsArray = new JSArray();
                     List<Text.Symbol> symbols = element.getSymbols();
@@ -213,7 +229,7 @@ public class MlKitTextRecognitionPlugin extends Plugin {
                         symObj.put("text", symbol.getText());
                         symObj.put("confidence", Math.round(symbol.getConfidence() * 1000.0) / 10.0);
                         symObj.put("angle", Math.round(symbol.getAngle() * 100.0) / 100.0);
-                        symObj.put("bbox", serializeRect(symbol.getBoundingBox()));
+                        symObj.put("bbox", serializeRect(symbol.getBoundingBox(), scaleX, scaleY));
                         symbolsArray.put(symObj);
                     }
                     elemObj.put("symbols", symbolsArray);
@@ -230,7 +246,7 @@ public class MlKitTextRecognitionPlugin extends Plugin {
         return root;
     }
 
-    private JSObject serializeRect(Rect rect) {
+    private JSObject serializeRect(Rect rect, double scaleX, double scaleY) {
         JSObject obj = new JSObject();
         if (rect == null) {
             obj.put("x0", 0);
@@ -239,21 +255,21 @@ public class MlKitTextRecognitionPlugin extends Plugin {
             obj.put("y1", 0);
             return obj;
         }
-        obj.put("x0", rect.left);
-        obj.put("y0", rect.top);
-        obj.put("x1", rect.right);
-        obj.put("y1", rect.bottom);
+        obj.put("x0", (int) Math.round(rect.left * scaleX));
+        obj.put("y0", (int) Math.round(rect.top * scaleY));
+        obj.put("x1", (int) Math.round(rect.right * scaleX));
+        obj.put("y1", (int) Math.round(rect.bottom * scaleY));
         return obj;
     }
 
-    private JSArray serializePoints(Point[] points) {
+    private JSArray serializePoints(Point[] points, double scaleX, double scaleY) {
         JSArray arr = new JSArray();
         if (points == null) return arr;
         for (Point pt : points) {
             if (pt != null) {
                 JSObject pObj = new JSObject();
-                pObj.put("x", pt.x);
-                pObj.put("y", pt.y);
+                pObj.put("x", (int) Math.round(pt.x * scaleX));
+                pObj.put("y", (int) Math.round(pt.y * scaleY));
                 arr.put(pObj);
             }
         }

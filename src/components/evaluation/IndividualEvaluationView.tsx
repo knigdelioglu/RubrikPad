@@ -271,12 +271,12 @@ export const IndividualEvaluationView: React.FC<
   }, [activeRubric.criteria, activeScoresMap, activeDirectScoresMap]);
 
   const searchedStudents = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
+    const q = searchQuery.trim().toLocaleLowerCase('tr-TR');
     if (!q) return filteredStudents;
     return filteredStudents.filter(
       (stu) =>
-        stu.fullName.toLowerCase().includes(q) ||
-        stu.studentNumber.toLowerCase().includes(q)
+        stu.fullName.toLocaleLowerCase('tr-TR').includes(q) ||
+        stu.studentNumber.toLocaleLowerCase('tr-TR').includes(q)
     );
   }, [filteredStudents, searchQuery]);
 
@@ -783,20 +783,11 @@ export const IndividualEvaluationView: React.FC<
                         0,
                         Math.min(
                           100,
-                          (effectiveCalc.finalScoreOutOf100 ??
-                            effectiveCalc.provisionalScoreOutOf100 ??
-                            0) > 0
-                            ? effectiveCalc.finalScoreOutOf100 ??
+                          effectiveCalc.completedCriteriaCount === 0
+                            ? 0
+                            : effectiveCalc.finalScoreOutOf100 ??
                                 effectiveCalc.provisionalScoreOutOf100 ??
                                 0
-                            : Math.round(
-                                (effectiveCalc.completedCriteriaCount /
-                                  Math.max(
-                                    1,
-                                    effectiveCalc.totalCriteriaCount
-                                  )) *
-                                  100
-                              )
                         )
                       )}%`,
                     }}
@@ -1123,8 +1114,39 @@ export const IndividualEvaluationView: React.FC<
 
                     const selectedPts = activeScoresMap?.[criterion.id];
                     const directPts = activeDirectScoresMap?.[criterion.id];
-                    const groupPts =
+                    const groupDirectPts =
+                      currentStudentEval?.groupDirectScores?.[criterion.id];
+                    const groupLevelPts =
                       currentStudentEval?.groupCriterionScores?.[criterion.id];
+                    const groupPts = (() => {
+                      if (
+                        typeof groupDirectPts === 'number' &&
+                        Number.isFinite(groupDirectPts) &&
+                        groupDirectPts >= 0
+                      ) {
+                        return groupDirectPts;
+                      }
+                      if (
+                        typeof groupLevelPts === 'number' &&
+                        Number.isFinite(groupLevelPts) &&
+                        groupLevelPts >= 0
+                      ) {
+                        const critMax = criterion.maxPoints ?? criterion.weight;
+                        const maxLvl = Math.max(
+                          ...criterion.levels.map((l) => l.points),
+                          1
+                        );
+                        const isThreeLvl =
+                          criterion.levels.length === 3 && maxLvl === 2;
+                        if (groupLevelPts <= 0) return 0;
+                        return isThreeLvl
+                          ? Math.ceil((groupLevelPts / maxLvl) * critMax - 1e-10)
+                          : Math.round(
+                              ((groupLevelPts / maxLvl) * critMax) * 100
+                            ) / 100;
+                      }
+                      return undefined;
+                    })();
                     const isDual = Boolean(effectiveCalc.dualResult);
                     const currentSection = getCriterionSection(
                       criterion,

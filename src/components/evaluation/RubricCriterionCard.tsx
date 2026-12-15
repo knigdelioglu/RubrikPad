@@ -446,10 +446,17 @@ export const RubricCriterionCard: React.FC<RubricCriterionCardProps> = ({
   const maxLevelPoints = Math.max(...criterion.levels.map((l) => l.points), 1);
   const isThreeLevelScale =
     criterion.levels.length === 3 && maxLevelPoints === 2;
+  const isDualRubric =
+    rubric?.scoringMode === 'dual_weighted_book_and_speaking';
   const formatLevelPercentage = (pts: number) =>
     Math.round((pts / maxLevelPoints) * 100);
-  const formatLevelEarnedPts = (pts: number) =>
-    pts <= 0 ? 0 : Math.ceil((pts / maxLevelPoints) * critMaxPts - 1e-10);
+  const formatLevelEarnedPts = (pts: number) => {
+    if (pts <= 0) return 0;
+    const raw = (pts / maxLevelPoints) * critMaxPts;
+    return isThreeLevelScale
+      ? Math.ceil(raw - 1e-10)
+      : Math.round(raw * 100) / 100;
+  };
 
   const selectedLevelObj = !hasDirect
     ? criterion.levels.find((l) => l.points === selectedPoints)
@@ -495,7 +502,7 @@ export const RubricCriterionCard: React.FC<RubricCriterionCardProps> = ({
             {criterion.title}
           </span>
           <span className="font-mono-num text-xs font-semibold text-slate-400 shrink-0">
-            (%{critMaxPts})
+            {isDualRubric ? `(${critMaxPts}P)` : `(%${critMaxPts})`}
           </span>
         </div>
 
@@ -545,7 +552,7 @@ export const RubricCriterionCard: React.FC<RubricCriterionCardProps> = ({
               {criterion.title}
             </span>
             <span className="font-mono-num text-xs font-semibold text-slate-400 ml-2">
-              (%{critMaxPts})
+              {isDualRubric ? `(${critMaxPts}P)` : `(%${critMaxPts})`}
             </span>
             {isAnswered && (
               <span className="ml-2 inline-flex items-center gap-1 rounded-md bg-emerald-100 px-2 py-0.5 text-[11px] font-semibold text-emerald-800">
@@ -655,9 +662,11 @@ export const RubricCriterionCard: React.FC<RubricCriterionCardProps> = ({
                     onSetDirectScore(criterion.id, null);
                     return;
                   }
+                  const parsed = Number(raw);
+                  if (!Number.isFinite(parsed)) return;
                   const num = Math.max(
                     0,
-                    Math.min(critMaxPts, Math.round(Number(raw)))
+                    Math.min(critMaxPts, Math.round(parsed))
                   );
                   onSetDirectScore(criterion.id, num);
                 }}

@@ -33,6 +33,10 @@ export interface SafBackupPluginContract {
     fileName: string;
     content: string;
   }): Promise<SafSaveDocumentResponse>;
+  savePdfDocument?(options: {
+    fileName: string;
+    content: string;
+  }): Promise<SafSaveDocumentResponse>;
   openJsonDocument(): Promise<SafOpenDocumentResponse>;
 }
 
@@ -249,10 +253,9 @@ export async function saveVerifiedBackupFile(
 
   const { bundle, jsonContent, utf8ByteLength } = prepared;
   const isNativeAndroid = detectNativeAndroidEnvironment(options);
-  const isAndroidWv = detectAndroidWebViewEnvironment(options);
 
   // 1. Android Native Storage Access Framework (ACTION_CREATE_DOCUMENT)
-  if (isNativeAndroid || isAndroidWv) {
+  if (isNativeAndroid) {
     const bridge = options.safBridge ?? SafBackupBridge;
     try {
       const response = await bridge.saveJsonDocument({
@@ -429,7 +432,7 @@ export async function saveVerifiedBackupFile(
             document.body.appendChild(link);
             link.click();
             document.body.removeChild(link);
-            URL.revokeObjectURL(url);
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
           }
         : null;
 

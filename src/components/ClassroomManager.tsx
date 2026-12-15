@@ -124,6 +124,7 @@ export const ClassroomManager: React.FC<ClassroomManagerProps> = ({
   const [editFirst, setEditFirst] = useState('');
   const [editLast, setEditLast] = useState('');
   const [editError, setEditError] = useState<string | null>(null);
+  const [restoreError, setRestoreError] = useState<string | null>(null);
 
   // Audit history modal state (P1 #4)
   const [historyStudent, setHistoryStudent] = useState<Student | null>(null);
@@ -713,6 +714,25 @@ export const ClassroomManager: React.FC<ClassroomManagerProps> = ({
             )}
           </form>
 
+          {restoreError && (
+            <div
+              role="alert"
+              className="mb-3 p-3 rounded-lg bg-red-50 border border-red-200 text-xs text-red-800 font-semibold flex items-center justify-between gap-2"
+            >
+              <div className="flex items-center gap-1.5">
+                <AlertCircle className="w-4 h-4 shrink-0 text-red-700" />
+                <span>{restoreError}</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setRestoreError(null)}
+                className="text-red-700 hover:underline font-bold cursor-pointer shrink-0"
+              >
+                Kapat
+              </button>
+            </div>
+          )}
+
           {/* Student Table */}
           <div className="border border-slate-200 rounded-lg overflow-hidden max-h-[520px] overflow-y-auto">
             <table className="w-full text-left border-collapse">
@@ -835,6 +855,26 @@ export const ClassroomManager: React.FC<ClassroomManagerProps> = ({
                                 <button
                                   type="button"
                                   onClick={() => {
+                                    const normalizedStuNum = stu.studentNumber
+                                      .trim()
+                                      .toLocaleLowerCase('tr-TR');
+                                    const conflictingActive = students.find(
+                                      (other) =>
+                                        other.id !== stu.id &&
+                                        other.classId === stu.classId &&
+                                        !other.archived &&
+                                        other.studentNumber
+                                          .trim()
+                                          .toLocaleLowerCase('tr-TR') ===
+                                          normalizedStuNum
+                                    );
+                                    if (conflictingActive) {
+                                      setRestoreError(
+                                        `#${stu.studentNumber} numaralı aktif bir öğrenci (${conflictingActive.fullName}) bu sınıfta zaten kayıtlı. Geri yüklemeden önce okul numarasını güncelleyin.`
+                                      );
+                                      return;
+                                    }
+                                    setRestoreError(null);
                                     const nowIso = new Date().toISOString();
                                     onUpdateStudent({
                                       ...stu,

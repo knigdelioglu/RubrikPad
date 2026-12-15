@@ -72,17 +72,21 @@ export async function runLocalRosterOcrPipeline(
   }
 
   const t0 = nowMs();
+  let ocrStart = nowMs();
   let ocrOutput = await engine.recognizeImage(image, {
     language: 'tur',
     preprocessing: options.preprocessing,
   });
+  let ocrDurationMs = nowMs() - ocrStart;
 
+  let geomStart = nowMs();
   let tableAnalysis = analyzeRosterTableGeometry(ocrOutput.words, {
     horizontalGridLinesY: ocrOutput.preprocessing.diagnostics.horizontalGridLinesY,
     verticalGridLinesX: ocrOutput.preprocessing.diagnostics.verticalGridLinesX,
     manualColumnRoles: options.manualColumnRoles,
     forceHeaderlessMode: options.forceHeaderlessMode,
   });
+  let geomDurationMs = nowMs() - geomStart;
 
   // Automatic Orientation Recovery:
   // If an uploaded photo yielded 0 extracted student rows on the initial pass and no manual rotation was locked,
@@ -98,10 +102,12 @@ export async function runLocalRosterOcrPipeline(
     image.height >= 60
   ) {
     const initialRot = ocrOutput.preprocessing.diagnostics.appliedRotationDeg;
-    const candidateRotations: Array<0 | 90 | 270> =
-      initialRot === 0 ? [90, 270] : [0, 270];
+    const candidateRotations = (
+      [0, 90, 270] as Array<0 | 90 | 270>
+    ).filter((r) => r !== initialRot);
 
     for (const candidateRot of candidateRotations) {
+      ocrStart = nowMs();
       const altOutput = await engine.recognizeImage(image, {
         language: 'tur',
         preprocessing: {
@@ -110,6 +116,9 @@ export async function runLocalRosterOcrPipeline(
           manualRotationDeg: candidateRot,
         },
       });
+      ocrDurationMs += nowMs() - ocrStart;
+
+      geomStart = nowMs();
       const altAnalysis = analyzeRosterTableGeometry(altOutput.words, {
         horizontalGridLinesY:
           altOutput.preprocessing.diagnostics.horizontalGridLinesY,
@@ -118,6 +127,8 @@ export async function runLocalRosterOcrPipeline(
         manualColumnRoles: options.manualColumnRoles,
         forceHeaderlessMode: options.forceHeaderlessMode,
       });
+      geomDurationMs += nowMs() - geomStart;
+
       const altExtractedCount = altAnalysis.rows.filter(
         (r) =>
           r.rowKind === 'extracted' &&
@@ -131,7 +142,6 @@ export async function runLocalRosterOcrPipeline(
     }
   }
 
-  const t1 = nowMs();
   const t2 = nowMs();
 
   let verifiedRows = evaluateRosterReliability(
@@ -147,8 +157,8 @@ export async function runLocalRosterOcrPipeline(
   );
   const t3 = nowMs();
 
-  const preprocessingAndOcrMs = Number(Math.max(0.1, t1 - t0).toFixed(2));
-  const geometricParsingMs = Number(Math.max(0.05, t2 - t1).toFixed(2));
+  const preprocessingAndOcrMs = Number(Math.max(0.1, ocrDurationMs).toFixed(2));
+  const geometricParsingMs = Number(Math.max(0.05, geomDurationMs).toFixed(2));
   const reliabilityAndReReadMs = Number(Math.max(0.05, t3 - t2).toFixed(2));
   const totalDurationMs = Number(Math.max(0.2, t3 - t0).toFixed(2));
   const rowCount = Math.max(1, verifiedRows.length);
@@ -249,20 +259,31 @@ export async function runLocalRosterOcrPipelineAsync(
             .toString(36)
             .slice(2, 7)}`;
 
+          let settled = false;
+
           const cleanup = () => {
             worker.onmessage = null;
             worker.onerror = null;
             worker.terminate();
-            if (activeOcrWorkerCleanup === cleanup) {
+            if (activeOcrWorkerCleanup === cancelWorker) {
               activeOcrWorkerCleanup = null;
             }
           };
 
-          activeOcrWorkerCleanup = cleanup;
+          const cancelWorker = () => {
+            cleanup();
+            if (!settled) {
+              settled = true;
+              reject(new Error('OCR_WORKER_CANCELLED'));
+            }
+          };
+
+          activeOcrWorkerCleanup = cancelWorker;
 
           worker.onmessage = (event) => {
             const msg = event.data;
-            if (!msg || msg.requestId !== requestId) return;
+            if (!msg || msg.requestId !== requestId || settled) return;
+            settled = true;
             cleanup();
             if (msg.ok && msg.result) {
               // Ensure typed arrays are restored as Uint8Array instances after structured clone
@@ -304,6 +325,8 @@ export async function runLocalRosterOcrPipelineAsync(
           };
 
           worker.onerror = (err) => {
+            if (settled) return;
+            settled = true;
             cleanup();
             reject(err);
           };
@@ -330,7 +353,10 @@ export async function runLocalRosterOcrPipelineAsync(
         }
       );
       return workerResult;
-    } catch {
+    } catch (err) {
+      if (err instanceof Error && err.message === 'OCR_WORKER_CANCELLED') {
+        throw err;
+      }
       // Fallback to local thread if module worker instantiation is blocked
     }
   }

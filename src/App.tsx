@@ -42,6 +42,7 @@ import {
   purgeSyntheticSeedDataAsync,
   loadInstitutionSettings,
   saveInstitutionSettings,
+  INSTITUTION_SETTINGS_STORAGE_KEY,
   THEME_MODE_STORAGE_KEY,
   loadThemeMode,
   saveThemeMode,
@@ -184,9 +185,10 @@ export function App() {
   const [selectedSubject, setSelectedSubject] = useState<string>(
     () => classrooms[0]?.subject || RubrikService.DEFAULT_SUBJECT
   );
-  const [activeSessionId, setActiveSessionId] = useState<string>(
-    () => sessions[sessions.length - 1]?.id || ''
-  );
+  const [activeSessionId, setActiveSessionId] = useState<string>(() => {
+    const active = sessions.filter((s) => !s.archived);
+    return active[active.length - 1]?.id || '';
+  });
 
   // Sınıf ve ders bazlı rubrik filtreleme (Seçili sınıf/ders dışında kalan rubrikleri gizler)
   const filteredRubricsForBuilder = useMemo(
@@ -213,6 +215,7 @@ export function App() {
   } | null>(null);
 
   const lastSyncedChecksumRef = useRef<string>('');
+  const skipNextAutoSaveRef = useRef<boolean>(false);
 
   // Cross-layer verification, conflict resolution, and IndexedDB recovery on startup
   useEffect(() => {
@@ -245,11 +248,12 @@ export function App() {
             setSelectedGradeLevel(result.state.classrooms[0].gradeLevel);
             setSelectedSubject(result.state.classrooms[0].subject);
           }
-          if (result.state.sessions.length > 0) {
-            setActiveSessionId(
-              result.state.sessions[result.state.sessions.length - 1].id
-            );
-          }
+          const hydratedActiveSessions = result.state.sessions.filter(
+            (s) => !s.archived
+          );
+          setActiveSessionId(
+            hydratedActiveSessions[hydratedActiveSessions.length - 1]?.id || ''
+          );
           if (result.recoveryNotice) {
             setRecoveryBanner(result.recoveryNotice);
           }
@@ -297,6 +301,10 @@ export function App() {
         setThemeMode(sanitizeThemeMode(e.newValue));
         return;
       }
+      if (e.key === INSTITUTION_SETTINGS_STORAGE_KEY) {
+        setInstitutionSettings(loadInstitutionSettings());
+        return;
+      }
       if (e.key !== STORAGE_KEY || !e.newValue) return;
       const verified = verifyAndParseBackupBundle(e.newValue);
       if (!verified.isValid || !verified.state) return;
@@ -304,10 +312,22 @@ export function App() {
       if (incomingChecksum === lastSyncedChecksumRef.current) return;
 
       lastSyncedChecksumRef.current = incomingChecksum;
+      skipNextAutoSaveRef.current = true;
       setClassrooms(verified.state.classrooms);
       setStudents(verified.state.students);
       setRubrics(verified.state.rubrics);
       setSessions(verified.state.sessions);
+      setActiveClassId((prev) =>
+        verified.state!.classrooms.some((c) => c.id === prev)
+          ? prev
+          : verified.state!.classrooms[0]?.id || ''
+      );
+      setActiveSessionId((prev) => {
+        const incomingActive = verified.state!.sessions.filter((s) => !s.archived);
+        return incomingActive.some((s) => s.id === prev)
+          ? prev
+          : incomingActive[incomingActive.length - 1]?.id || '';
+      });
       setRecoveryBanner(
         'Başka bir sekmede yapılan değişiklikler doğrulandı ve bu sekmeye senkronize edildi.'
       );
@@ -350,8 +370,23 @@ export function App() {
 
   useEffect(() => {
     if (!isStorageHydrated) return;
+    if (skipNextAutoSaveRef.current) {
+      skipNextAutoSaveRef.current = false;
+      return;
+    }
     void performTransactionalSave();
   }, [isStorageHydrated, performTransactionalSave]);
+
+  useEffect(() => {
+    if (!showDataModal) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setShowDataModal(false);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [showDataModal]);
 
   const handleUpdateSession = (updated: EvaluationSession) => {
     setSessions((prev) =>
@@ -373,6 +408,7 @@ export function App() {
       return `Geçiş kaydedilemedi: ${result.errorMessage || result.errors.join(' ')}`;
     }
     lastSyncedChecksumRef.current = result.checksum;
+    skipNextAutoSaveRef.current = true;
     setSessions(nextSessions);
     return `${count} değerlendirme yeni konuşma puanlamasına geçirildi. Her oturumda geri alınabilir.`;
   };
@@ -383,28 +419,33 @@ export function App() {
   };
 
   const handleDeleteSession = (sessionId: string) => {
-    setSessions((prev) => {
-      const remaining = prev.filter((s) => s.id !== sessionId);
-      if (activeSessionId === sessionId) {
-        const nextActive = remaining.find((s) => !s.archived);
-        setActiveSessionId(nextActive ? nextActive.id : '');
-      }
-      return remaining;
-    });
+    const remaining = sessions.filter((s) => s.id !== sessionId);
+    setSessions(remaining);
+    if (activeSessionId === sessionId) {
+      const nextActive = remaining.find((s) => !s.archived);
+      setActiveSessionId(nextActive ? nextActive.id : '');
+    }
   };
 
   const handleArchiveSession = (sessionId: string, archived: boolean) => {
-    setSessions((prev) =>
-      prev.map((s) =>
-        s.id === sessionId
-          ? {
-              ...s,
-              archived,
-              archivedAt: archived ? new Date().toISOString() : undefined,
-            }
-          : s
-      )
+    const updatedSessions = sessions.map((s) =>
+      s.id === sessionId
+        ? {
+            ...s,
+            archived,
+            archivedAt: archived ? new Date().toISOString() : undefined,
+          }
+        : s
     );
+    setSessions(updatedSessions);
+    if (archived && activeSessionId === sessionId) {
+      const nextActive = updatedSessions.find(
+        (s) => !s.archived && s.id !== sessionId
+      );
+      setActiveSessionId(nextActive ? nextActive.id : '');
+    } else if (!archived && !activeSessionId) {
+      setActiveSessionId(sessionId);
+    }
   };
 
   const activeSessions = useMemo(() => partitionSessionsByArchiveStatus(sessions).activeSessions, [sessions]);
@@ -543,6 +584,7 @@ export function App() {
     (restoredState: AppDataState, successMessage: string) => {
       unlockStorageWriteLock();
       lastSyncedChecksumRef.current = computePayloadChecksum(restoredState);
+      skipNextAutoSaveRef.current = true;
       setClassrooms(restoredState.classrooms);
       setStudents(restoredState.students);
       setRubrics(restoredState.rubrics);
@@ -555,13 +597,22 @@ export function App() {
       if (firstClassroom?.subject) {
         setSelectedSubject(firstClassroom.subject);
       }
+      const restoredActiveSessions = restoredState.sessions.filter(
+        (s) => !s.archived
+      );
       setActiveSessionId(
-        restoredState.sessions[restoredState.sessions.length - 1]?.id || ''
+        restoredActiveSessions[restoredActiveSessions.length - 1]?.id || ''
       );
       setStorageSaveError(null);
       setIsStorageHydrated(true);
       void saveTransactionalState(restoredState, {
         forceUnlockCorruptionLock: true,
+      }).then((res) => {
+        if (res.ok) {
+          lastSyncedChecksumRef.current = res.checksum;
+        } else if (res.errorMessage || res.errors.length > 0) {
+          setStorageSaveError(res.errorMessage || res.errors.join(' '));
+        }
       });
       setBackupBanner({
         type: 'success',
@@ -711,12 +762,15 @@ export function App() {
     }
   };
 
-  const currentChecksum = createVerifiedBackupBundle({
-    classrooms,
-    students,
-    rubrics,
-    sessions,
-  }).checksum;
+  const currentChecksum = useMemo(() => {
+    if (!showDataModal) return '';
+    return createVerifiedBackupBundle({
+      classrooms,
+      students,
+      rubrics,
+      sessions,
+    }).checksum;
+  }, [showDataModal, classrooms, students, rubrics, sessions]);
 
   return (
     <div className="min-h-screen flex flex-col bg-slate-100 text-slate-900">
@@ -877,13 +931,26 @@ export function App() {
               >
                 {isSavingBackup ? 'Kaydediliyor...' : 'Acil Yedek İndir (.json)'}
               </button>
-              <button
-                type="button"
-                onClick={() => void performTransactionalSave()}
-                className="px-2.5 py-1 rounded bg-white border border-red-300 text-red-900 font-semibold hover:bg-red-100 cursor-pointer"
-              >
-                Tekrar Kaydet
-              </button>
+              {isStorageHydrated ? (
+                <button
+                  type="button"
+                  onClick={() => void performTransactionalSave()}
+                  className="px-2.5 py-1 rounded bg-white border border-red-300 text-red-900 font-semibold hover:bg-red-100 cursor-pointer"
+                >
+                  Tekrar Kaydet
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setBackupBanner(null);
+                    setShowDataModal(true);
+                  }}
+                  className="px-2.5 py-1 rounded bg-white border border-red-300 text-red-900 font-semibold hover:bg-red-100 cursor-pointer"
+                >
+                  Yedekten Geri Yükle
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => setStorageSaveError(null)}
@@ -1012,9 +1079,13 @@ export function App() {
           role="dialog"
           aria-modal="true"
           aria-label="Veri Güvenliği, Doğrulanabilir Yedekleme ve Geri Yükleme"
+          onClick={() => setShowDataModal(false)}
           className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4"
         >
-          <div className="bg-white border border-slate-200 rounded-2xl max-w-lg w-full p-6 space-y-4 shadow-xl">
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-white border border-slate-200 rounded-2xl max-w-lg w-full p-6 space-y-4 shadow-xl"
+          >
             <div className="flex items-center justify-between border-b border-slate-200 pb-3">
               <div className="flex items-center gap-2">
                 <ShieldCheck className="w-5 h-5 text-blue-900" />

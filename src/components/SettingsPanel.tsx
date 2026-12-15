@@ -61,9 +61,33 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
   const isSystemMode = activeThemeMode === 'system';
 
   useEffect(() => {
-    setSchoolName(institutionSettings.schoolName);
-    setTeacherName(institutionSettings.teacherName);
-    setPrincipalName(institutionSettings.principalName);
+    setSchoolName((prev) =>
+      sanitizeInstitutionSettings({
+        schoolName: prev,
+        teacherName: '',
+        principalName: '',
+      }).schoolName === institutionSettings.schoolName
+        ? prev
+        : institutionSettings.schoolName
+    );
+    setTeacherName((prev) =>
+      sanitizeInstitutionSettings({
+        schoolName: '',
+        teacherName: prev,
+        principalName: '',
+      }).teacherName === institutionSettings.teacherName
+        ? prev
+        : institutionSettings.teacherName
+    );
+    setPrincipalName((prev) =>
+      sanitizeInstitutionSettings({
+        schoolName: '',
+        teacherName: '',
+        principalName: prev,
+      }).principalName === institutionSettings.principalName
+        ? prev
+        : institutionSettings.principalName
+    );
   }, [
     institutionSettings.schoolName,
     institutionSettings.teacherName,
@@ -90,6 +114,10 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
   }, []);
 
   const handleSetThemeMode = (nextMode: ThemeMode) => {
+    if (onUpdateThemeMode) {
+      onUpdateThemeMode(nextMode);
+      return;
+    }
     const saved = saveThemeMode(nextMode);
     setLocalThemeMode(saved);
     if (typeof document !== 'undefined') {
@@ -100,9 +128,6 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
       );
       document.documentElement.dataset.theme = nextEffective;
       document.documentElement.dataset.themeMode = saved;
-    }
-    if (onUpdateThemeMode) {
-      onUpdateThemeMode(saved);
     }
   };
 
@@ -132,6 +157,17 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
       principalName: field === 'principalName' ? rawValue : principalName,
     });
     onUpdateSettings(next);
+  };
+
+  const handleFieldBlur = (field: keyof InstitutionSettings) => {
+    const cleaned = sanitizeInstitutionSettings({
+      schoolName,
+      teacherName,
+      principalName,
+    });
+    if (field === 'schoolName') setSchoolName(cleaned.schoolName);
+    if (field === 'teacherName') setTeacherName(cleaned.teacherName);
+    if (field === 'principalName') setPrincipalName(cleaned.principalName);
   };
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -364,6 +400,7 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
                 onChange={(e) =>
                   handleFieldChange('schoolName', e.target.value)
                 }
+                onBlur={() => handleFieldBlur('schoolName')}
                 placeholder="Örn: Atatürk Anadolu Lisesi"
                 className="w-full px-3.5 py-2.5 text-sm font-medium bg-slate-50 border border-slate-300 rounded-xl text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-900"
               />
@@ -393,6 +430,7 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
                   onChange={(e) =>
                     handleFieldChange('teacherName', e.target.value)
                   }
+                  onBlur={() => handleFieldBlur('teacherName')}
                   placeholder="Örn: Ayşe Yılmaz"
                   className="w-full pl-10 pr-3.5 py-2.5 text-sm font-medium bg-slate-50 border border-slate-300 rounded-xl text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-900"
                 />
@@ -421,6 +459,7 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
                   onChange={(e) =>
                     handleFieldChange('principalName', e.target.value)
                   }
+                  onBlur={() => handleFieldBlur('principalName')}
                   placeholder="Örn: Mehmet Demir"
                   className="w-full pl-10 pr-3.5 py-2.5 text-sm font-medium bg-slate-50 border border-slate-300 rounded-xl text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-900"
                 />

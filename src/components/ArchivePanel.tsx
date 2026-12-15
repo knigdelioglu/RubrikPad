@@ -1,6 +1,6 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import type { Classroom, Student, Rubric, EvaluationSession } from '../types.ts';
-import { resolveSessionAcademicTerm } from '../utils/academicTermLogic.ts';
+import { compareAcademicTerms, resolveSessionAcademicTerm } from '../utils/academicTermLogic.ts';
 import { generateSessionCsv, getCriterionEarnedPoints, getEffectiveSessionRubric, getStudentEvaluationBreakdown, isDualBookSpeakingRubric, sanitizeExportFilename } from '../utils/rubricLogic.ts';
 import { downloadSessionPdfFile } from '../utils/pdfGenerator.ts';
 import { formatClassroomLabel } from '../utils/classroomLabel.ts';
@@ -27,8 +27,16 @@ export function ArchivePanel({ classrooms, students, rubrics, sessions, onRestor
   const rubricsById = useMemo(() => Object.fromEntries(rubrics.map(r => [r.id, r])), [rubrics]);
   const classIds = (s: EvaluationSession) => s.classIds?.length ? s.classIds : [s.classId];
   const sessionClasses = (s: EvaluationSession) => classrooms.filter(c => classIds(s).includes(c.id));
-  const subjects = Array.from(new Set(archived.flatMap(s => sessionClasses(s).map(c => c.subject)))).sort();
-  const terms = Array.from(new Set(archived.flatMap(s => sessionClasses(s).map(c => resolveSessionAcademicTerm(s, c))))).sort().reverse();
+  useEffect(() => {
+    if (!deleteId) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setDeleteId('');
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [deleteId]);
+  const subjects = Array.from(new Set(archived.flatMap(s => sessionClasses(s).map(c => c.subject)))).sort((a, b) => a.localeCompare(b, 'tr'));
+  const terms = Array.from(new Set(archived.flatMap(s => sessionClasses(s).map(c => resolveSessionAcademicTerm(s, c))))).sort((a, b) => compareAcademicTerms(b, a));
   const filtered = archived.filter(s => {
     const classes = sessionClasses(s);
     const matchesClass = classes.some(c => (!classFilter || c.id === classFilter) && (!subjectFilter || c.subject === subjectFilter) && (!termFilter || resolveSessionAcademicTerm(s, c) === termFilter));
@@ -39,7 +47,7 @@ export function ArchivePanel({ classrooms, students, rubrics, sessions, onRestor
   const classes = selected ? sessionClasses(selected) : [];
   const classroom = classes.find(c => c.id === tableClassId) || classes.find(c => c.id === classFilter) || classes[0];
   const rubric = selected ? getEffectiveSessionRubric(selected, rubricsById) : null;
-  const classStudents = students.filter(s => !s.archived && s.classId === classroom?.id).sort((a, b) => a.studentNumber.localeCompare(b.studentNumber, 'tr', { numeric: true }));
+  const classStudents = students.filter(s => s.classId === classroom?.id && (!s.archived || Boolean(selected?.evaluations[s.id]))).sort((a, b) => a.studentNumber.localeCompare(b.studentNumber, 'tr', { numeric: true }));
   const exportCsv = () => {
     if (!selected || !rubric || !classroom) return;
     try {
@@ -87,9 +95,10 @@ export function ArchivePanel({ classrooms, students, rubrics, sessions, onRestor
         const ev = selected.evaluations[student.id]; const { effectiveCalc, activeSource } = getStudentEvaluationBreakdown(rubric, ev);
         const scores = activeSource === 'group' ? ev?.groupCriterionScores : ev?.criterionScores;
         const direct = activeSource === 'group' ? ev?.groupDirectScores : ev?.directCriterionScores;
-        return <tr key={student.id} className="border-b border-slate-100"><td className="p-2">{student.studentNumber}</td><td className="p-2">{student.fullName}</td>{rubric.criteria.map(c => <td key={c.id} className="p-2">{getCriterionEarnedPoints(c, scores?.[c.id], direct?.[c.id]) ?? '—'}</td>)}<td className="p-2">{effectiveCalc.finalScoreOutOf100 ?? '—'}</td>{isDualBookSpeakingRubric(rubric) && <td className="p-2">{effectiveCalc.dualResult?.finalSpeakingScoreOutOf100 ?? '—'}</td>}<td className="p-2">{ev?.note || '—'}</td></tr>;
-      })}</tbody></table>{!classStudents.length && <p className="p-3 text-sm text-slate-600">Bu sınıfta gösterilecek aktif öğrenci yok.</p>}</div>}
+        const combinedNote = [ev?.note?.trim(), ev?.groupNote?.trim()].filter(Boolean).join(' | ');
+        return <tr key={student.id} className="border-b border-slate-100"><td className="p-2">{student.studentNumber}</td><td className="p-2">{student.fullName}{student.archived ? ' (Arşiv)' : ''}</td>{rubric.criteria.map(c => <td key={c.id} className="p-2">{getCriterionEarnedPoints(c, scores?.[c.id], direct?.[c.id]) ?? '—'}</td>)}<td className="p-2">{effectiveCalc.finalScoreOutOf100 ?? '—'}</td>{isDualBookSpeakingRubric(rubric) && <td className="p-2">{effectiveCalc.dualResult?.finalSpeakingScoreOutOf100 ?? '—'}</td>}<td className="p-2">{combinedNote || '—'}</td></tr>;
+      })}</tbody></table>{!classStudents.length && <p className="p-3 text-sm text-slate-600">Bu sınıfta gösterilecek öğrenci yok.</p>}</div>}
     </section>}
-    {deleteId && <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" role="dialog" aria-modal="true" aria-labelledby="archive-delete-title"><div className="w-full max-w-md rounded-xl bg-white p-5 space-y-4"><h2 id="archive-delete-title" className="font-bold text-slate-900">Değerlendirmeyi kalıcı sil</h2><p className="text-sm text-slate-700">“{archived.find(s => s.id === deleteId)?.title}” değerlendirmesi ve tüm puanları, grup kayıtları ve notları kalıcı olarak silinecek.</p><div className="flex justify-end gap-2"><button className={button} onClick={() => setDeleteId('')}>Vazgeç</button><button className="rounded-lg bg-rose-700 px-3 py-2 text-sm font-bold text-white hover:bg-rose-800" onClick={() => { onDelete(deleteId); setDeleteId(''); if (selectedId === deleteId) setSelectedId(''); }}>Kalıcı sil</button></div></div></div>}
+    {deleteId && <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" role="dialog" aria-modal="true" aria-labelledby="archive-delete-title" onClick={() => setDeleteId('')}><div className="w-full max-w-md rounded-xl bg-white p-5 space-y-4" onClick={e => e.stopPropagation()}><h2 id="archive-delete-title" className="font-bold text-slate-900">Değerlendirmeyi kalıcı sil</h2><p className="text-sm text-slate-700">“{archived.find(s => s.id === deleteId)?.title}” değerlendirmesi ve tüm puanları, grup kayıtları ve notları kalıcı olarak silinecek.</p><div className="flex justify-end gap-2"><button className={button} onClick={() => setDeleteId('')}>Vazgeç</button><button className="rounded-lg bg-rose-700 px-3 py-2 text-sm font-bold text-white hover:bg-rose-800" onClick={() => { onDelete(deleteId); setDeleteId(''); if (selectedId === deleteId) setSelectedId(''); }}>Kalıcı sil</button></div></div></div>}
   </div>;
 }

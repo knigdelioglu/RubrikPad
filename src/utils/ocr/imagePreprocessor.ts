@@ -115,14 +115,34 @@ export function validateUploadedImageMagicBytes(
   }
 
   // ISO Base Media File Format (HEIC / HEIF / AVIF from smartphone camera galleries): bytes 4..7 === "ftyp" (66 74 79 70)
-  const isHeicOrAvif =
+  const isFtypBox =
     headerBytes.byteLength >= 12 &&
     headerBytes[4] === 0x66 &&
     headerBytes[5] === 0x74 &&
     headerBytes[6] === 0x79 &&
     headerBytes[7] === 0x70;
-  if (isHeicOrAvif) {
-    return { valid: true, detectedFormat: 'jpeg' };
+  if (isFtypBox) {
+    const majorBrand = String.fromCharCode(
+      headerBytes[8],
+      headerBytes[9],
+      headerBytes[10],
+      headerBytes[11]
+    ).toLowerCase();
+    const allowedImageBrands = new Set([
+      'heic',
+      'heix',
+      'hevc',
+      'hevx',
+      'heim',
+      'heis',
+      'mif1',
+      'msf1',
+      'avif',
+      'avis',
+    ]);
+    if (allowedImageBrands.has(majorBrand)) {
+      return { valid: true, detectedFormat: 'jpeg' };
+    }
   }
 
   return {
