@@ -29,17 +29,8 @@ import {
   INITIAL_SESSIONS,
 } from './data/seedData.ts';
 import {
-  STORAGE_KEY,
   MAX_BACKUP_JSON_BYTES,
-  loadVerifiedInitialStateWithMeta,
-  loadInitialStateWithRecovery,
-  saveTransactionalState,
   createVerifiedBackupBundle,
-  verifyAndParseBackupBundle,
-  unlockStorageWriteLock,
-  computePayloadChecksum,
-  purgeSyntheticSeedDataSync,
-  purgeSyntheticSeedDataAsync,
   loadInstitutionSettings,
   saveInstitutionSettings,
   INSTITUTION_SETTINGS_STORAGE_KEY,
@@ -51,6 +42,7 @@ import {
   resolveEffectiveTheme,
   type AppDataState,
 } from './utils/storageLayer.ts';
+import { appStorageEngine } from './storage/index.ts';
 import {
   detectNativeAndroidEnvironment,
   parseAndVerifyRestoredBackupText,
@@ -80,40 +72,16 @@ const systemBarsTheme = registerPlugin<{ setDark(options: { dark: boolean }): Pr
 );
 
 export function App() {
-  const [initialMeta] = useState(() => {
-    purgeSyntheticSeedDataSync(INITIAL_RUBRICS);
-    return loadVerifiedInitialStateWithMeta({
-      classrooms: INITIAL_CLASSROOMS,
-      students: INITIAL_STUDENTS,
-      rubrics: INITIAL_RUBRICS,
-      sessions: INITIAL_SESSIONS,
-    });
-  });
+  const [classrooms, setClassrooms] = useState<Classroom[]>(INITIAL_CLASSROOMS);
+  const [students, setStudents] = useState<Student[]>(INITIAL_STUDENTS);
+  const [rubrics, setRubrics] = useState<Rubric[]>(INITIAL_RUBRICS);
+  const [sessions, setSessions] = useState<EvaluationSession[]>(INITIAL_SESSIONS);
 
-  const [classrooms, setClassrooms] = useState<Classroom[]>(
-    initialMeta.state.classrooms
-  );
-  const [students, setStudents] = useState<Student[]>(
-    initialMeta.state.students
-  );
-  const [rubrics, setRubrics] = useState<Rubric[]>(initialMeta.state.rubrics);
-  const [sessions, setSessions] = useState<EvaluationSession[]>(
-    initialMeta.state.sessions
-  );
-
-  // Wait for loadInitialStateWithRecovery to verify both localStorage and IndexedDB
-  // (and resolve any conflicts or corruption locks) before enabling automatic saves!
+  // Wait for normalized IndexedDB (v4) initialization (or one-time legacy migration)
+  // before enabling automatic delta commits so seed data can never overwrite locked legacy data.
   const [isStorageHydrated, setIsStorageHydrated] = useState<boolean>(false);
 
-  const [recoveryBanner, setRecoveryBanner] = useState<string | null>(() => {
-    if (initialMeta.source === 'migrated_v2') {
-      return 'Önceki sürüm (v2) verileriniz otomatik olarak v3 veri yapısına yükseltildi ve korundu.';
-    }
-    if (initialMeta.upgradedFromRpkChecksum) {
-      return 'Mevcut v3 verileriniz (rpk- imzalı) doğrulandı, orijinal geri dönüş kopyası oluşturuldu ve yeni SHA-256 bütünlük imzasına yükseltildi.';
-    }
-    return null;
-  });
+  const [recoveryBanner, setRecoveryBanner] = useState<string | null>(null);
   const [storageSaveError, setStorageSaveError] = useState<string | null>(null);
 
   const [activeTab, setActiveTab] = useState<ActiveTab>('evaluate');
@@ -214,137 +182,112 @@ export function App() {
     message: string;
   } | null>(null);
 
-  const lastSyncedChecksumRef = useRef<string>('');
   const skipNextAutoSaveRef = useRef<boolean>(false);
 
-  // Cross-layer verification, conflict resolution, and IndexedDB recovery on startup
+  // Single-source-of-truth IndexedDB (v4) startup hydration & one-time lossless legacy migration
   useEffect(() => {
     let cancelled = false;
-    purgeSyntheticSeedDataAsync(INITIAL_RUBRICS)
-      .then(() =>
-        loadInitialStateWithRecovery({
-          classrooms: INITIAL_CLASSROOMS,
-          students: INITIAL_STUDENTS,
-          rubrics: INITIAL_RUBRICS,
-          sessions: INITIAL_SESSIONS,
-        })
-      )
+    appStorageEngine
+      .initialize({
+        classrooms: INITIAL_CLASSROOMS,
+        students: INITIAL_STUDENTS,
+        rubrics: INITIAL_RUBRICS,
+        sessions: INITIAL_SESSIONS,
+      })
       .then((result) => {
         if (cancelled) return;
-        if (
-          result.source === 'indexeddb_recovered' ||
-          result.source === 'conflict_resolved_indexeddb' ||
-          result.source === 'conflict_resolved_localstorage' ||
-          result.source === 'migrated_v2' ||
-          result.source === 'localStorage_v3'
-        ) {
-          lastSyncedChecksumRef.current = computePayloadChecksum(result.state);
-          setClassrooms(result.state.classrooms);
-          setStudents(result.state.students);
-          setRubrics(result.state.rubrics);
-          setSessions(result.state.sessions);
-          if (result.state.classrooms[0]?.id) {
-            setActiveClassId(result.state.classrooms[0].id);
-            setSelectedGradeLevel(result.state.classrooms[0].gradeLevel);
-            setSelectedSubject(result.state.classrooms[0].subject);
-          }
-          const hydratedActiveSessions = result.state.sessions.filter(
-            (s) => !s.archived
-          );
-          setActiveSessionId(
-            hydratedActiveSessions[hydratedActiveSessions.length - 1]?.id || ''
-          );
-          if (result.recoveryNotice) {
-            setRecoveryBanner(result.recoveryNotice);
-          }
-          setIsStorageHydrated(true);
-        } else if (
-          result.writeLocked ||
-          result.localStorageCorrupted ||
-          result.indexedDbCorrupted ||
-          initialMeta.localStorageCorrupted
-        ) {
-          // Do NOT set isStorageHydrated(true) when localStorage or IndexedDB had corrupted data and no valid backup existed,
-          // so seed data NEVER overwrites rubrikpad_state_v3 or IndexedDB without explicit user action!
+        if (result.writeLocked) {
           setStorageSaveError(
-            result.indexedDbCorrupted && !result.localStorageCorrupted
-              ? 'IndexedDB deposundaki kayıtlar bozulmuş ve doğrulanamadı. Bozuk IndexedDB verisinin üzerine örnek verilerin yazılmaması için otomatik kayıt duraklatıldı (ham veri rubrikpad_quarantine_idb_backup anahtarına karantinaya alındı).'
-              : 'Yerel depolamadaki (localStorage / IndexedDB) kayıtlar doğrulanamadı ve geçerli yedek bulunamadı. Mevcut verilerinizin üzerine örnek verilerin yazılmaması için otomatik kayıt duraklatıldı.'
+            result.error ||
+              'Önceki depolama sürümündeki kayıtlar doğrulanamadı. Veri kaybını önlemek için otomatik kayıt duraklatıldı; yedeğinizden geri yükleyebilirsiniz.'
           );
+          return;
+        }
+
+        skipNextAutoSaveRef.current = true;
+        setClassrooms(result.state.classrooms);
+        setStudents(result.state.students);
+        setRubrics(result.state.rubrics);
+        setSessions(result.state.sessions);
+        if (result.state.classrooms[0]?.id) {
+          setActiveClassId(result.state.classrooms[0].id);
+          setSelectedGradeLevel(result.state.classrooms[0].gradeLevel);
+          setSelectedSubject(result.state.classrooms[0].subject);
         } else {
-          lastSyncedChecksumRef.current = computePayloadChecksum(result.state);
-          setIsStorageHydrated(true);
+          setActiveClassId('');
         }
+        const hydratedActiveSessions = result.state.sessions.filter(
+          (s) => !s.archived
+        );
+        setActiveSessionId(
+          hydratedActiveSessions[hydratedActiveSessions.length - 1]?.id || ''
+        );
+        if (result.recoveryNotice) {
+          setRecoveryBanner(result.recoveryNotice);
+        }
+        setStorageSaveError(null);
+        setIsStorageHydrated(true);
       })
-      .catch(() => {
-        if (!cancelled && !initialMeta.localStorageCorrupted) {
-          setIsStorageHydrated(true);
-        }
+      .catch((err) => {
+        if (cancelled) return;
+        const detail =
+          err instanceof Error ? err.message : 'Veritabanı başlatılamadı';
+        setStorageSaveError(
+          `Yerel veritabanı başlatılırken bir hata oluştu (${detail}).`
+        );
       });
 
     return () => {
       cancelled = true;
     };
-  }, [initialMeta.localStorageCorrupted]);
+  }, []);
 
-  // Listen for any global save-error events and cross-tab storage synchronization events
+  // Cross-tab BroadcastChannel sync for normalized IndexedDB + tiny UI preference listeners
   useEffect(() => {
-    const handleSaveErrorEvent = (e: Event) => {
-      const custom = e as CustomEvent<{ errorMessage?: string }>;
-      if (custom.detail?.errorMessage) {
-        setStorageSaveError(custom.detail.errorMessage);
+    const unsubscribeDbSync = appStorageEngine.subscribeToExternalCommits(
+      ({ state }) => {
+        skipNextAutoSaveRef.current = true;
+        setClassrooms(state.classrooms);
+        setStudents(state.students);
+        setRubrics(state.rubrics);
+        setSessions(state.sessions);
+        setActiveClassId((prev) =>
+          state.classrooms.some((c) => c.id === prev)
+            ? prev
+            : state.classrooms[0]?.id || ''
+        );
+        setActiveSessionId((prev) => {
+          const incomingActive = state.sessions.filter((s) => !s.archived);
+          return incomingActive.some((s) => s.id === prev)
+            ? prev
+            : incomingActive[incomingActive.length - 1]?.id || '';
+        });
+        setRecoveryBanner(
+          'Başka bir sekmede yapılan değişiklikler yerel veritabanından otomatik olarak senkronize edildi.'
+        );
       }
-    };
+    );
 
-    const handleCrossTabStorageEvent = (e: StorageEvent) => {
+    const handlePreferenceStorageEvent = (e: StorageEvent) => {
       if (e.key === THEME_MODE_STORAGE_KEY && e.newValue !== null) {
         setThemeMode(sanitizeThemeMode(e.newValue));
         return;
       }
       if (e.key === INSTITUTION_SETTINGS_STORAGE_KEY) {
         setInstitutionSettings(loadInstitutionSettings());
-        return;
       }
-      if (e.key !== STORAGE_KEY || !e.newValue) return;
-      const verified = verifyAndParseBackupBundle(e.newValue);
-      if (!verified.isValid || !verified.state) return;
-      const incomingChecksum = computePayloadChecksum(verified.state);
-      if (incomingChecksum === lastSyncedChecksumRef.current) return;
-
-      lastSyncedChecksumRef.current = incomingChecksum;
-      skipNextAutoSaveRef.current = true;
-      setClassrooms(verified.state.classrooms);
-      setStudents(verified.state.students);
-      setRubrics(verified.state.rubrics);
-      setSessions(verified.state.sessions);
-      setActiveClassId((prev) =>
-        verified.state!.classrooms.some((c) => c.id === prev)
-          ? prev
-          : verified.state!.classrooms[0]?.id || ''
-      );
-      setActiveSessionId((prev) => {
-        const incomingActive = verified.state!.sessions.filter((s) => !s.archived);
-        return incomingActive.some((s) => s.id === prev)
-          ? prev
-          : incomingActive[incomingActive.length - 1]?.id || '';
-      });
-      setRecoveryBanner(
-        'Başka bir sekmede yapılan değişiklikler doğrulandı ve bu sekmeye senkronize edildi.'
-      );
     };
 
-    window.addEventListener('rubrikpad:save-error', handleSaveErrorEvent);
-    window.addEventListener('storage', handleCrossTabStorageEvent);
+    window.addEventListener('storage', handlePreferenceStorageEvent);
     return () => {
-      window.removeEventListener('rubrikpad:save-error', handleSaveErrorEvent);
-      window.removeEventListener('storage', handleCrossTabStorageEvent);
+      unsubscribeDbSync();
+      window.removeEventListener('storage', handlePreferenceStorageEvent);
     };
   }, []);
 
-  // Persist state transactionally to IndexedDB + verified localStorage snapshot (P0 #6)
-  // Reports any save errors directly to the user instead of failing silently!
-  const performTransactionalSave = useCallback(async () => {
-    const res = await saveTransactionalState(
+  // Entity-level atomic delta commit to normalized IndexedDB (v4) — zero localStorage app-data writes
+  const performAtomicCommit = useCallback(async () => {
+    const res = await appStorageEngine.commitState(
       {
         classrooms,
         students,
@@ -352,17 +295,13 @@ export function App() {
         sessions,
       },
       {
-        expectedPreviousChecksum: lastSyncedChecksumRef.current || undefined,
         onSaveError: (errMsg) => {
           setStorageSaveError(errMsg);
         },
       }
     );
-    if (res.ok) {
-      lastSyncedChecksumRef.current = res.checksum;
-    }
-    if (!res.ok || res.errors.length > 0) {
-      setStorageSaveError(res.errorMessage || res.errors.join(' '));
+    if (!res.ok) {
+      setStorageSaveError(res.errorMessage || 'Yerel veritabanına kayıt başarısız oldu.');
     } else {
       setStorageSaveError(null);
     }
@@ -374,8 +313,8 @@ export function App() {
       skipNextAutoSaveRef.current = false;
       return;
     }
-    void performTransactionalSave();
-  }, [isStorageHydrated, performTransactionalSave]);
+    void performAtomicCommit();
+  }, [isStorageHydrated, performAtomicCommit]);
 
   useEffect(() => {
     if (!showDataModal) return;
@@ -396,18 +335,23 @@ export function App() {
 
   const migrateExistingSpeakingScores = async (): Promise<string> => {
     if (!isStorageHydrated) return 'Veriler henüz hazır değil; işlem uygulanmadı.';
-    const byId = Object.fromEntries(rubrics.map(rubric => [rubric.id, rubric]));
-    const nextSessions = sessions.map(session => migrateSpeakingScoringSession(session, byId));
-    const count = nextSessions.filter((session, index) => session !== sessions[index]).length;
-    if (!count) return 'Geçişe uygun değerlendirme bulunamadı.';
-    const result = await saveTransactionalState(
-      { classrooms, students, rubrics, sessions: nextSessions },
-      { expectedPreviousChecksum: lastSyncedChecksumRef.current || undefined }
+    const byId = Object.fromEntries(rubrics.map((rubric) => [rubric.id, rubric]));
+    const nextSessions = sessions.map((session) =>
+      migrateSpeakingScoringSession(session, byId)
     );
-    if (!result.ok || result.errors.length > 0) {
-      return `Geçiş kaydedilemedi: ${result.errorMessage || result.errors.join(' ')}`;
+    const count = nextSessions.filter(
+      (session, index) => session !== sessions[index]
+    ).length;
+    if (!count) return 'Geçişe uygun değerlendirme bulunamadı.';
+    const result = await appStorageEngine.commitState({
+      classrooms,
+      students,
+      rubrics,
+      sessions: nextSessions,
+    });
+    if (!result.ok) {
+      return `Geçiş kaydedilemedi: ${result.errorMessage || 'Veritabanı hatası'}`;
     }
-    lastSyncedChecksumRef.current = result.checksum;
     skipNextAutoSaveRef.current = true;
     setSessions(nextSessions);
     return `${count} değerlendirme yeni konuşma puanlamasına geçirildi. Her oturumda geri alınabilir.`;
@@ -582,42 +526,45 @@ export function App() {
 
   const applyRestoredBackupState = useCallback(
     (restoredState: AppDataState, successMessage: string) => {
-      unlockStorageWriteLock();
-      lastSyncedChecksumRef.current = computePayloadChecksum(restoredState);
-      skipNextAutoSaveRef.current = true;
-      setClassrooms(restoredState.classrooms);
-      setStudents(restoredState.students);
-      setRubrics(restoredState.rubrics);
-      setSessions(restoredState.sessions);
-      const firstClassroom = restoredState.classrooms[0];
-      setActiveClassId(firstClassroom?.id || '');
-      if (firstClassroom?.gradeLevel) {
-        setSelectedGradeLevel(firstClassroom.gradeLevel);
-      }
-      if (firstClassroom?.subject) {
-        setSelectedSubject(firstClassroom.subject);
-      }
-      const restoredActiveSessions = restoredState.sessions.filter(
-        (s) => !s.archived
-      );
-      setActiveSessionId(
-        restoredActiveSessions[restoredActiveSessions.length - 1]?.id || ''
-      );
-      setStorageSaveError(null);
-      setIsStorageHydrated(true);
-      void saveTransactionalState(restoredState, {
-        forceUnlockCorruptionLock: true,
-      }).then((res) => {
-        if (res.ok) {
-          lastSyncedChecksumRef.current = res.checksum;
-        } else if (res.errorMessage || res.errors.length > 0) {
-          setStorageSaveError(res.errorMessage || res.errors.join(' '));
-        }
-      });
-      setBackupBanner({
-        type: 'success',
-        message: successMessage,
-      });
+      void appStorageEngine
+        .replaceAllState(restoredState, {
+          onSaveError: (errMsg) => setStorageSaveError(errMsg),
+        })
+        .then((res) => {
+          if (!res.ok) {
+            setBackupBanner({
+              type: 'error',
+              message:
+                res.errorMessage || 'Yedek yerel veritabanına kaydedilemedi.',
+            });
+            return;
+          }
+          skipNextAutoSaveRef.current = true;
+          setClassrooms(restoredState.classrooms);
+          setStudents(restoredState.students);
+          setRubrics(restoredState.rubrics);
+          setSessions(restoredState.sessions);
+          const firstClassroom = restoredState.classrooms[0];
+          setActiveClassId(firstClassroom?.id || '');
+          if (firstClassroom?.gradeLevel) {
+            setSelectedGradeLevel(firstClassroom.gradeLevel);
+          }
+          if (firstClassroom?.subject) {
+            setSelectedSubject(firstClassroom.subject);
+          }
+          const restoredActiveSessions = restoredState.sessions.filter(
+            (s) => !s.archived
+          );
+          setActiveSessionId(
+            restoredActiveSessions[restoredActiveSessions.length - 1]?.id || ''
+          );
+          setStorageSaveError(null);
+          setIsStorageHydrated(true);
+          setBackupBanner({
+            type: 'success',
+            message: successMessage,
+          });
+        });
     },
     []
   );
@@ -934,7 +881,7 @@ export function App() {
               {isStorageHydrated ? (
                 <button
                   type="button"
-                  onClick={() => void performTransactionalSave()}
+                  onClick={() => void performAtomicCommit()}
                   className="px-2.5 py-1 rounded bg-white border border-red-300 text-red-900 font-semibold hover:bg-red-100 cursor-pointer"
                 >
                   Tekrar Kaydet
