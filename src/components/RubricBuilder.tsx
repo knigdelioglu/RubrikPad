@@ -891,6 +891,8 @@ export const RubricBuilder: React.FC<RubricBuilderProps> = ({
                   className={`grid grid-cols-1 sm:grid-cols-2 ${
                     crit.levels.length === 3
                       ? 'lg:grid-cols-3'
+                      : crit.levels.length === 4
+                      ? 'lg:grid-cols-4'
                       : 'lg:grid-cols-5'
                   } gap-3`}
                 >

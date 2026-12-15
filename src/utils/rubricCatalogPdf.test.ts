@@ -27,7 +27,7 @@ test('catalog PDF contains every rubric, criterion and untruncated level descrip
 test('selected rubric PDF keeps its own content and rejects an empty list', () => {
   const text = decodePdfTextWithToUnicode(generateRubricCatalogPdfBytes([INFORMATIVE_BOOK_PRESENTATION_RUBRIC]));
   assert.ok(text.includes(INFORMATIVE_BOOK_PRESENTATION_RUBRIC.title));
-  assert.ok(!text.includes('Dinleme/İzleme Sınavı'));
+  assert.ok(!text.includes('Dinleme / İzleme Rubriği'));
   assert.throws(() => generateRubricCatalogPdfBytes([]), /rubrik bulunamadı/);
 });
 

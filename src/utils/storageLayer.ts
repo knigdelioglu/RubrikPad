@@ -26,6 +26,7 @@ import {
   BOOK_PRESENTATION_RUBRIC_IDS,
 } from '../data/bookPresentationRubric.ts';
 import { SPEAKING_EXAM_RUBRIC_ID } from '../data/speakingExamRubric.ts';
+import { LISTENING_EXAM_RUBRIC_ID } from '../data/listeningExamRubric.ts';
 import { updateBuiltInRubricTerminology } from '../data/rubricTerminology.ts';
 
 export const CURRENT_SCHEMA_VERSION = 3;
@@ -3107,12 +3108,19 @@ export function purgeSyntheticSeedDataSync(seedRubrics: Rubric[] = []): void {
 
         const oldSpeakingRubric = cleaned.rubrics.find(r => r.id === SPEAKING_EXAM_RUBRIC_ID && (r.version ?? 1) <= 3 && r.criteria.length === 7);
         const speakingSeed = seedById.get(SPEAKING_EXAM_RUBRIC_ID);
+        const oldListeningRubric = cleaned.rubrics.find(r => r.id === LISTENING_EXAM_RUBRIC_ID && (r.version ?? 1) <= 4 && r.criteria.length === 5);
+        const listeningSeed = seedById.get(LISTENING_EXAM_RUBRIC_ID);
         let sessionsUpdated = false;
         const syncedSessions = cleaned.sessions.map((ses) => {
           if (oldSpeakingRubric && speakingSeed && ses.rubricId === SPEAKING_EXAM_RUBRIC_ID &&
               (!ses.rubricSnapshot || ses.rubricSnapshot.id !== ses.rubricId)) {
             sessionsUpdated = true;
             return { ...ses, rubricSnapshot: freezeRubricSnapshot(oldSpeakingRubric) };
+          }
+          if (oldListeningRubric && listeningSeed && ses.rubricId === LISTENING_EXAM_RUBRIC_ID &&
+              (!ses.rubricSnapshot || ses.rubricSnapshot.id !== ses.rubricId)) {
+            sessionsUpdated = true;
+            return { ...ses, rubricSnapshot: freezeRubricSnapshot(oldListeningRubric) };
           }
           if (
             ses.rubricId === LEGACY_BOOK_PRESENTATION_RUBRIC_ID &&
@@ -3168,6 +3176,10 @@ export function purgeSyntheticSeedDataSync(seedRubrics: Rubric[] = []): void {
         const syncedRubrics = filteredRubrics.map((r) => {
           const seedMatch = seedById.get(r.id);
           if (seedMatch && r.id === SPEAKING_EXAM_RUBRIC_ID && (r.version ?? 1) <= 3 && r.criteria.length === 7) {
+            gradeBackfilled = true;
+            return { ...seedMatch };
+          }
+          if (seedMatch && r.id === LISTENING_EXAM_RUBRIC_ID && (r.version ?? 1) <= 4 && r.criteria.length === 5) {
             gradeBackfilled = true;
             return { ...seedMatch };
           }
@@ -3293,12 +3305,19 @@ export async function purgeSyntheticSeedDataAsync(
 
                 const oldSpeakingRubric = cleaned.rubrics.find(r => r.id === SPEAKING_EXAM_RUBRIC_ID && (r.version ?? 1) <= 3 && r.criteria.length === 7);
                 const speakingSeed = seedById.get(SPEAKING_EXAM_RUBRIC_ID);
+                const oldListeningRubric = cleaned.rubrics.find(r => r.id === LISTENING_EXAM_RUBRIC_ID && (r.version ?? 1) <= 4 && r.criteria.length === 5);
+                const listeningSeed = seedById.get(LISTENING_EXAM_RUBRIC_ID);
                 let sessionsUpdated = false;
                 const syncedSessions = cleaned.sessions.map((ses) => {
                   if (oldSpeakingRubric && speakingSeed && ses.rubricId === SPEAKING_EXAM_RUBRIC_ID &&
                       (!ses.rubricSnapshot || ses.rubricSnapshot.id !== ses.rubricId)) {
                     sessionsUpdated = true;
                     return { ...ses, rubricSnapshot: freezeRubricSnapshot(oldSpeakingRubric) };
+                  }
+                  if (oldListeningRubric && listeningSeed && ses.rubricId === LISTENING_EXAM_RUBRIC_ID &&
+                      (!ses.rubricSnapshot || ses.rubricSnapshot.id !== ses.rubricId)) {
+                    sessionsUpdated = true;
+                    return { ...ses, rubricSnapshot: freezeRubricSnapshot(oldListeningRubric) };
                   }
                   if (
                     ses.rubricId === LEGACY_BOOK_PRESENTATION_RUBRIC_ID &&
@@ -3361,6 +3380,10 @@ export async function purgeSyntheticSeedDataAsync(
                 const syncedRubrics = filteredRubrics.map((r) => {
                   const seedMatch = seedById.get(r.id);
                   if (seedMatch && r.id === SPEAKING_EXAM_RUBRIC_ID && (r.version ?? 1) <= 3 && r.criteria.length === 7) {
+                    gradeBackfilled = true;
+                    return { ...seedMatch };
+                  }
+                  if (seedMatch && r.id === LISTENING_EXAM_RUBRIC_ID && (r.version ?? 1) <= 4 && r.criteria.length === 5) {
                     gradeBackfilled = true;
                     return { ...seedMatch };
                   }

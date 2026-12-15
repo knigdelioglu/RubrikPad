@@ -449,7 +449,7 @@ export const RubricCriterionCard: React.FC<RubricCriterionCardProps> = ({
   const formatLevelPercentage = (pts: number) =>
     Math.round((pts / maxLevelPoints) * 100);
   const formatLevelEarnedPts = (pts: number) =>
-    Math.ceil((pts / maxLevelPoints) * critMaxPts);
+    pts <= 0 ? 0 : Math.ceil((pts / maxLevelPoints) * critMaxPts - 1e-10);
 
   const selectedLevelObj = !hasDirect
     ? criterion.levels.find((l) => l.points === selectedPoints)

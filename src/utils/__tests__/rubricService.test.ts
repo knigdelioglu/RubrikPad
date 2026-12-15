@@ -1417,26 +1417,36 @@ test('independent exam uses exactly the six common speaking criteria and their o
   assert.equal(partial.dualResult, undefined);
 });
 
-test('listening exam rubric has five 20-point criteria and is available across 9-12 TDE grades as a general rubric', () => {
+test('listening exam rubric has four 25-point TYMM TDE1.1-TDE1.4 criteria with 0/10/18/25 levels and is available across 9-12 TDE grades', () => {
   const rubric = LISTENING_EXAM_RUBRIC;
   assert.equal(rubric.scoringMode, 'standard_100');
   assert.equal(rubric.gradeLevel, 'Genel');
+  assert.equal(rubric.maxLevelPoints, 25);
+  assert.equal(rubric.version, 5);
   assert.equal(validateRubric(rubric).isValid, true);
   assert.deepEqual(rubric.criteria.map(c => c.title), [
-    'Metnin konusunu ve ana iletisini belirleme',
-    'Önemli bilgileri ve ayrıntıları anlama',
-    'Bağlamdan anlam çıkarma ve çıkarım yapma',
-    'Metnin yapı, dil ve anlatım özelliklerini çözümleme',
-    'Metni değerlendirme ve gerekçeli yorumlama',
+    'Etkin Dinleme ve Süreci Yönetme (TDE1.1)',
+    'Metin İçi Bilgiyi Yakalama ve Kanıtlama (TDE1.2)',
+    'Anlam Oluşturma, Çıkarım ve Çözümleme (TDE1.2–TDE1.3)',
+    'Gerekçeli Değerlendirme ve Akran Katkısı (TDE1.4)',
   ]);
-  assert.deepEqual(rubric.criteria.map(c => c.maxPoints), [20, 20, 20, 20, 20]);
-  for (const [level, expected] of [[0, 0], [1, 50], [2, 100]] as const) {
-    const result = calculateWeightedScore(rubric, Object.fromEntries(rubric.criteria.map(c => [c.id, level])));
+  assert.deepEqual(rubric.criteria.map(c => c.maxPoints), [25, 25, 25, 25]);
+  for (const criterion of rubric.criteria) {
+    assert.deepEqual(criterion.levels.map(l => l.points), [0, 10, 18, 25]);
+    assert.deepEqual(criterion.levels.map(l => l.label), [
+      'Yetersiz',
+      'Geliştirilmeli / Kısmi',
+      'İyi / Yeterli',
+      'Çok İyi / Tam Başarı',
+    ]);
+  }
+  for (const [levelPts, expected] of [[0, 0], [10, 40], [18, 72], [25, 100]] as const) {
+    const result = calculateWeightedScore(rubric, Object.fromEntries(rubric.criteria.map(c => [c.id, levelPts])));
     assert.equal(result.finalScoreOutOf100, expected);
   }
-  const mixed = [2, 1, 0, 2, 1];
+  const mixed = [25, 18, 10, 0];
   const result = calculateWeightedScore(rubric, Object.fromEntries(rubric.criteria.map((c, i) => [c.id, mixed[i]])));
-  assert.equal(result.finalScoreOutOf100, 60);
+  assert.equal(result.finalScoreOutOf100, 53);
   assert.equal(calculateWeightedScore(rubric, { [rubric.criteria[0].id]: 0 }).finalScoreOutOf100, null);
   for (const grade of ['9. Sınıf', '10. Sınıf', '11. Sınıf', '12. Sınıf']) {
     assert.ok(getRubricsByGradeAndSubject(INITIAL_RUBRICS, grade, 'Türk Dili ve Edebiyatı').some(r => r.id === rubric.id));
@@ -1449,10 +1459,10 @@ test('listening exam scores appear correctly in CSV and PDF reports', async () =
   const rubric = LISTENING_EXAM_RUBRIC;
   const classroom: Classroom = { id: 'class', name: 'A', gradeLevel: '11. Sınıf', subject: 'Türk Dili ve Edebiyatı', academicYear: '2026-2027' };
   const student = { id: 'student', classId: 'class', studentNumber: '123', fullName: 'Örnek Öğrenci' };
-  const levels = [2, 1, 0, 2, 1];
-  const session: EvaluationSession = { id: 'session', title: 'Dinleme Sınavı', classId: 'class', rubricId: rubric.id, rubricSnapshot: rubric, date: '2026-10-29', status: 'completed', mode: 'individual', groups: [], generalSessionNote: '', evaluations: { student: { studentId: 'student', criterionScores: Object.fromEntries(rubric.criteria.map((c, i) => [c.id, levels[i]])), note: '', tags: [], updatedAt: '2026-10-29' } } };
+  const levels = [25, 18, 10, 0];
+  const session: EvaluationSession = { id: 'session', title: 'Dinleme Sınavı', classId: 'class', rubricId: rubric.id, rubricSnapshot: rubric, date: '2026-12-15', status: 'completed', mode: 'individual', groups: [], generalSessionNote: '', evaluations: { student: { studentId: 'student', criterionScores: Object.fromEntries(rubric.criteria.map((c, i) => [c.id, levels[i]])), note: '', tags: [], updatedAt: '2026-12-15' } } };
   const csv = generateSessionCsv(session, rubric, [student], classroom.id);
-  assert.ok(csv.includes('20,10,0,20,10'));
+  assert.ok(csv.includes('25,18,10,0'));
   const pdf = decodePdfTextWithToUnicode(generatePaginatedSessionPdfBytes(session, rubric, classroom, [student]));
-  assert.match(pdf, /123\s+Örnek Öğrenci[^\n]*K1:20[^\n]*K2:10[^\n]*K3:0[^\n]*K4:20[^\n]*K5:10[^\n]*60/);
+  assert.match(pdf, /123\s+Örnek Öğrenci[^\n]*K1:25[^\n]*K2:18[^\n]*K3:10[^\n]*K4:0[^\n]*53/);
 });

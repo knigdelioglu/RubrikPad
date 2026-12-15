@@ -4455,6 +4455,62 @@ test('independent speaking rubric v1 upgrades its catalog without changing exist
   } finally { (globalThis as unknown as { window?: unknown }).window = previous; }
 });
 
+test('listening exam rubric v4 upgrades to v5 TYMM rubric without changing existing sessions', () => {
+  const store = new Map<string, string>();
+  const previous = (globalThis as unknown as { window?: unknown }).window;
+  (globalThis as unknown as { window: unknown }).window = { localStorage: {
+    getItem: (key: string) => store.get(key) ?? null,
+    setItem: (key: string, value: string) => store.set(key, value),
+    removeItem: (key: string) => store.delete(key),
+  } };
+  try {
+    const oldRubric: Rubric = {
+      id: LISTENING_EXAM_RUBRIC_ID,
+      title: 'Dinleme/İzleme Sınavı',
+      subject: 'Türk Dili ve Edebiyatı',
+      gradeLevel: 'Genel',
+      description: 'Eski 5 ölçütlü dinleme rubriği',
+      maxLevelPoints: 2,
+      createdAt: '2026-10-29',
+      version: 4,
+      scoringMode: 'standard_100',
+      criteria: [1, 2, 3, 4, 5].map((num) => ({
+        id: `crit-dinleme-izleme-${num}`,
+        title: `Eski Ölçüt ${num}`,
+        category: 'Dinleme/İzleme Sınavı',
+        weight: 20,
+        maxPoints: 20,
+        required: true,
+        levels: [
+          { level: 0, label: 'Hayır', points: 0, description: 'Yetersiz' },
+          { level: 1, label: 'Kısmen', points: 1, description: 'Kısmi' },
+          { level: 2, label: 'Evet', points: 2, description: 'Tam' },
+        ],
+      })),
+    };
+    const classroom: Classroom = { id: 'class', name: 'A', gradeLevel: '11. Sınıf', subject: 'Türk Dili ve Edebiyatı', academicYear: '2026-2027' };
+    const student: Student = { id: 'student', classId: 'class', studentNumber: '1', fullName: 'Örnek Öğrenci' };
+    const evaluation = { studentId: 'student', criterionScores: { 'crit-dinleme-izleme-1': 2, 'crit-dinleme-izleme-2': 1, 'crit-dinleme-izleme-3': 0, 'crit-dinleme-izleme-4': 2, 'crit-dinleme-izleme-5': 1 }, note: 'Korunacak dinleme notu', tags: [], updatedAt: '2026-10-29' };
+    const session: EvaluationSession = { id: 'old-listening', title: 'Önceki dinleme', classId: 'class', rubricId: oldRubric.id, date: '2026-10-29', status: 'completed', mode: 'individual', groups: [], generalSessionNote: '', evaluations: { student: evaluation } };
+    const previousScore = calculateWeightedScore(oldRubric, evaluation.criterionScores).finalScoreOutOf100;
+    assert.equal(previousScore, 60);
+    store.set(STORAGE_KEY, JSON.stringify(createVerifiedBackupBundle({ classrooms: [classroom], students: [student], rubrics: [oldRubric], sessions: [session] })));
+    purgeSyntheticSeedDataSync(INITIAL_RUBRICS);
+    const restored = verifyAndParseBackupBundle(store.get(STORAGE_KEY)!);
+    assert.ok(restored.isValid && restored.state);
+    const updated = restored.state.rubrics.find(r => r.id === LISTENING_EXAM_RUBRIC_ID)!;
+    assert.equal(updated.version, 5);
+    assert.equal(updated.maxLevelPoints, 25);
+    assert.deepEqual(updated.criteria.map(c => c.maxPoints), [25, 25, 25, 25]);
+    assert.deepEqual(updated.criteria[0].levels.map(l => l.points), [0, 10, 18, 25]);
+    const saved = restored.state.sessions[0];
+    assert.equal(saved.rubricSnapshot?.version, 4);
+    assert.equal(saved.rubricSnapshot?.criteria.length, 5);
+    assert.equal(calculateWeightedScore(saved.rubricSnapshot!, saved.evaluations.student.criterionScores).finalScoreOutOf100, 60);
+    assert.equal(saved.evaluations.student.note, 'Korunacak dinleme notu');
+  } finally { (globalThis as unknown as { window?: unknown }).window = previous; }
+});
+
 test('built-in terminology updates existing rubric snapshots without changing scores or teacher text', () => {
   assert.doesNotMatch(JSON.stringify(INITIAL_RUBRICS), /yaratıc/iu);
   const store = new Map<string, string>();
