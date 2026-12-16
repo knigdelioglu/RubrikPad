@@ -1,5 +1,6 @@
 package com.knigdelioglu.rubrikpad;
 
+import android.content.res.Configuration;
 import android.graphics.Color;
 import android.os.Bundle;
 import android.view.View;
@@ -62,7 +63,8 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(SystemBarsPlugin.class);
         super.onCreate(savedInstanceState);
 
-        applySystemBarsTheme(false);
+        int nightModeFlags = getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK;
+        applySystemBarsTheme(nightModeFlags == Configuration.UI_MODE_NIGHT_YES);
 
         View contentView = findViewById(android.R.id.content);
         if (contentView != null) {
@@ -75,8 +77,8 @@ public class MainActivity extends BridgeActivity {
     }
 
     public void applySystemBarsTheme(boolean dark) {
-        int canvasColor = Color.parseColor(dark ? "#0B1120" : "#F1F5F9");
-        getWindow().setStatusBarColor(Color.parseColor(dark ? "#0B1120" : "#FFFFFF"));
+        int canvasColor = Color.parseColor(dark ? "#151310" : "#F3EDE2");
+        getWindow().setStatusBarColor(canvasColor);
         getWindow().setNavigationBarColor(canvasColor);
         getWindow().setNavigationBarContrastEnforced(false);
 
