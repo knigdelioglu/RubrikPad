@@ -2,9 +2,11 @@ import React, { useState, useMemo, useEffect, useRef } from 'react';
 import {
   AlertTriangle,
   ArrowLeft,
+  Check,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
+  FastForward,
   MessageSquare,
   RotateCcw,
   Search,
@@ -124,7 +126,6 @@ export const IndividualEvaluationView: React.FC<
     [selectedStudent, getStudentEffectiveSheet]
   );
 
-  // Sync focus mode step to the first unscored criterion whenever active student or rubric changes
   useEffect(() => {
     syncFocusToFirstUnscored(activeSheet);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -189,10 +190,19 @@ export const IndividualEvaluationView: React.FC<
     }
   };
 
+  const isScoreFinal = deductSummary
+    ? !deductSummary.isDraft
+    : Boolean(effectiveCalc?.isComplete);
+  const displayScore = deductSummary
+    ? deductSummary.displayScoreOutOf100
+    : effectiveCalc?.finalScoreOutOf100 ??
+      effectiveCalc?.provisionalScoreOutOf100 ??
+      0;
+
   return (
     <div className="space-y-3">
       {/* Portrait Tablet / Mobile Quick Student Switcher Bar (< 1024px) */}
-      <div className="lg:hidden bg-white border border-slate-200 rounded-xl p-2.5 shadow-xs flex items-center justify-between gap-2">
+      <div className="lg:hidden bg-white border border-slate-200 rounded-xl p-2 shadow-xs flex items-center justify-between gap-2">
         <button
           type="button"
           disabled={!prevStudent}
@@ -202,29 +212,24 @@ export const IndividualEvaluationView: React.FC<
               dismissJustCompletedBanner();
             }
           }}
-          className="min-h-[42px] px-3 rounded-lg border border-slate-200 bg-slate-50 text-xs font-bold text-slate-700 disabled:opacity-40 flex items-center gap-1 cursor-pointer shrink-0"
+          aria-label="Önceki"
+          className="w-10 h-10 rounded-lg border border-slate-200 bg-slate-50 text-slate-700 disabled:opacity-40 flex items-center justify-center cursor-pointer shrink-0"
         >
           <ChevronLeft className="w-4 h-4" />
-          Önceki
         </button>
 
         <button
           type="button"
           onClick={() => setShowPortraitRosterDrawer(!showPortraitRosterDrawer)}
-          className="flex-1 min-h-[42px] px-3 py-1.5 rounded-lg bg-slate-100 border border-slate-300 text-left flex items-center justify-between gap-2 cursor-pointer"
+          className="flex-1 min-h-[40px] px-3 py-1.5 rounded-lg bg-slate-100 border border-slate-300 text-left flex items-center justify-between gap-2 cursor-pointer"
         >
-          <div className="min-w-0">
-            <div className="text-[11px] font-bold text-blue-900">
-              Öğrenci Seçici ({currentStudentIndex + 1}/{classStudents.length})
-            </div>
-            <div className="text-xs font-bold text-slate-900 truncate">
-              {selectedStudent
-                ? `#${selectedStudent.studentNumber} ${selectedStudent.fullName}`
-                : 'Öğrenci Seçin'}
-            </div>
-          </div>
-          <span className="text-xs font-bold text-blue-900 bg-white px-2.5 py-1 rounded-md border border-slate-300 shrink-0">
-            {showPortraitRosterDrawer ? 'Listeyi Kapat' : 'Listeyi Aç'}
+          <span className="text-xs font-bold text-slate-900 truncate">
+            {selectedStudent
+              ? `#${selectedStudent.studentNumber} ${selectedStudent.fullName}`
+              : '—'}
+          </span>
+          <span className="font-mono-num text-[11px] font-bold text-blue-900 bg-white px-2 py-0.5 rounded-md border border-slate-300 shrink-0">
+            {currentStudentIndex + 1}/{classStudents.length}
           </span>
         </button>
 
@@ -237,9 +242,9 @@ export const IndividualEvaluationView: React.FC<
               dismissJustCompletedBanner();
             }
           }}
-          className="min-h-[42px] px-3 rounded-lg border border-slate-200 bg-slate-50 text-xs font-bold text-slate-700 disabled:opacity-40 flex items-center gap-1 cursor-pointer shrink-0"
+          aria-label="Sonraki"
+          className="w-10 h-10 rounded-lg border border-slate-200 bg-slate-50 text-slate-700 disabled:opacity-40 flex items-center justify-center cursor-pointer shrink-0"
         >
-          Sıradaki
           <ChevronRight className="w-4 h-4" />
         </button>
       </div>
@@ -253,60 +258,49 @@ export const IndividualEvaluationView: React.FC<
             showPortraitRosterDrawer ? 'block' : 'hidden'
           } lg:flex lg:col-span-4 xl:col-span-3 min-w-0 flex-col bg-white border border-slate-300 rounded-2xl overflow-hidden shadow-xs lg:sticky lg:top-[76px] lg:max-h-[calc(100dvh-92px)]`}
         >
-          <div className="p-3.5 border-b border-slate-200 bg-slate-50 space-y-2.5 shrink-0">
+          <div className="p-3 border-b border-slate-200 bg-slate-50 space-y-2 shrink-0">
             {sessionClassrooms.length > 1 && (
               <div
                 data-testid="individual-view-class-switcher"
-                className="p-1.5 bg-white border border-slate-300 rounded-xl space-y-1.5"
+                className="flex min-w-0 gap-1 overflow-x-auto overscroll-x-contain pb-0.5"
               >
-                <div className="text-[11px] font-bold text-slate-600 px-1 flex items-center justify-between">
-                  <span>Sınıf Bazlı Değerlendirme (Şube Seçin)</span>
-                  <span className="text-blue-900">
-                    {sessionClassrooms.length} Şube
-                  </span>
-                </div>
-                <div className="flex min-w-0 gap-1 overflow-x-auto overscroll-x-contain pb-1">
-                  {sessionClassrooms.map((cls) => {
-                    const isSelectedCls = activeClassroom?.id === cls.id;
-                    return (
-                      <button
-                        key={cls.id}
-                        type="button"
-                        data-testid={`individual-class-tab-${cls.id}`}
-                        onClick={() => {
-                          selectSessionClassroom(cls.id);
-                          dismissJustCompletedBanner();
-                        }}
-                        className={`shrink-0 whitespace-nowrap px-2.5 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
-                          isSelectedCls
-                            ? 'bg-blue-900 text-white shadow-xs'
-                            : 'bg-slate-100 text-slate-700 hover:bg-slate-200/80 border border-slate-200'
-                        }`}
-                      >
-                        {cls.name}
-                      </button>
-                    );
-                  })}
-                </div>
+                {sessionClassrooms.map((cls) => {
+                  const isSelectedCls = activeClassroom?.id === cls.id;
+                  return (
+                    <button
+                      key={cls.id}
+                      type="button"
+                      data-testid={`individual-class-tab-${cls.id}`}
+                      onClick={() => {
+                        selectSessionClassroom(cls.id);
+                        dismissJustCompletedBanner();
+                      }}
+                      className={`shrink-0 whitespace-nowrap px-2.5 py-1 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+                        isSelectedCls
+                          ? 'bg-blue-900 text-white shadow-xs'
+                          : 'bg-white text-slate-700 hover:bg-slate-100 border border-slate-200'
+                      }`}
+                    >
+                      {cls.name}
+                    </button>
+                  );
+                })}
               </div>
             )}
 
             <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-1.5 min-w-0">
-                <h2 className="text-sm font-bold text-slate-900 truncate">
-                  Öğrenci Listesi
-                </h2>
-                {activeClassroom && (
-                  <span
-                    data-testid="individual-active-classroom-badge"
-                    className="px-2 py-0.5 rounded-md bg-blue-50 border border-blue-200 text-[11px] font-bold text-blue-900 shrink-0"
-                  >
-                    {activeClassroom.name}
-                  </span>
-                )}
-              </div>
-              <span className="text-xs font-mono-num font-bold text-slate-800 bg-white px-2.5 py-0.5 rounded-md border border-slate-300 shrink-0">
-                {completedStudentsCount}/{classStudents.length} Tamam
+              {activeClassroom ? (
+                <span
+                  data-testid="individual-active-classroom-badge"
+                  className="px-2 py-0.5 rounded-md bg-blue-50 border border-blue-200 text-xs font-bold text-blue-900"
+                >
+                  {activeClassroom.name}
+                </span>
+              ) : (
+                <Users className="w-4 h-4 text-slate-500" />
+              )}
+              <span className="text-xs font-mono-num font-bold text-slate-700">
+                {completedStudentsCount}/{classStudents.length}
               </span>
             </div>
 
@@ -314,17 +308,17 @@ export const IndividualEvaluationView: React.FC<
               <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="search"
-                aria-label="Öğrenci ara (isim veya okul numarası)"
-                placeholder="İsim veya okul no ara..."
+                aria-label="Ara"
+                placeholder="Ara"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-8 pr-7 py-2 text-xs bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-900"
+                className="w-full pl-8 pr-7 py-1.5 text-xs bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-900"
               />
               {searchQuery && (
                 <button
                   type="button"
                   onClick={() => setSearchQuery('')}
-                  aria-label="Aramayı temizle"
+                  aria-label="Temizle"
                   className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-700 cursor-pointer"
                 >
                   <X className="w-3.5 h-3.5" />
@@ -332,7 +326,7 @@ export const IndividualEvaluationView: React.FC<
               )}
             </div>
 
-            <div className="grid grid-cols-3 gap-1 p-1 bg-slate-200/80 rounded-xl text-xs font-medium">
+            <div className="grid grid-cols-3 gap-1 p-0.5 bg-slate-200/80 rounded-xl text-[11px] font-semibold">
               <button
                 type="button"
                 onClick={() => setStudentFilter('all')}
@@ -342,7 +336,7 @@ export const IndividualEvaluationView: React.FC<
                     : 'text-slate-700 hover:text-slate-900'
                 }`}
               >
-                Tümü ({classStudents.length})
+                Tümü {classStudents.length}
               </button>
               <button
                 type="button"
@@ -353,7 +347,7 @@ export const IndividualEvaluationView: React.FC<
                     : 'text-slate-700 hover:text-slate-900'
                 }`}
               >
-                Bekleyen ({pendingStudentsCount})
+                Bekleyen {pendingStudentsCount}
               </button>
               <button
                 type="button"
@@ -364,16 +358,14 @@ export const IndividualEvaluationView: React.FC<
                     : 'text-slate-700 hover:text-slate-900'
                 }`}
               >
-                Tamam ({completedStudentsCount})
+                Bitti {completedStudentsCount}
               </button>
             </div>
           </div>
 
           <div className="divide-y divide-slate-200/80 max-h-[60dvh] lg:max-h-none lg:flex-1 min-h-0 overflow-y-auto overscroll-contain pb-4">
             {searchedStudents.length === 0 ? (
-              <div className="p-6 text-center text-xs text-slate-500">
-                Arama veya filtre ölçütüne uygun öğrenci bulunamadı.
-              </div>
+              <div className="p-6 text-center text-xs text-slate-400">—</div>
             ) : (
               searchedStudents.map((stu) => {
                 const ev = activeSession.evaluations[stu.id];
@@ -387,7 +379,7 @@ export const IndividualEvaluationView: React.FC<
                   <div
                     key={stu.id}
                     data-testid={`student-card-${stu.id}`}
-                    className={`w-full h-[68px] flex items-center gap-1.5 pr-2.5 transition-colors ${
+                    className={`w-full h-[64px] flex items-center gap-1.5 pr-2.5 transition-colors ${
                       isSelected
                         ? 'bg-blue-50/90 ring-2 ring-inset ring-blue-900'
                         : calc.isComplete
@@ -402,73 +394,58 @@ export const IndividualEvaluationView: React.FC<
                         dismissJustCompletedBanner();
                         setShowPortraitRosterDrawer(false);
                       }}
-                      className="flex-1 min-w-0 h-full text-left pl-3.5 pr-1.5 flex items-center gap-2 cursor-pointer"
+                      className="flex-1 min-w-0 h-full text-left pl-3 pr-1 flex items-center gap-2.5 cursor-pointer"
                     >
-                      <div className="flex flex-1 items-center gap-2.5 min-w-0">
-                        <div
-                          className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold shrink-0 ${
-                            isSelected
-                              ? 'bg-blue-900 text-white shadow-2xs'
-                              : calc.isComplete
-                              ? 'bg-slate-700 text-white'
-                              : calc.completedCriteriaCount > 0
-                              ? 'bg-slate-200 text-slate-800 border border-slate-300'
-                              : 'bg-slate-100 text-slate-700 border border-slate-200'
-                          }`}
-                        >
-                          {getPersonInitials(stu.fullName)}
+                      <div
+                        className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold shrink-0 ${
+                          isSelected
+                            ? 'bg-blue-900 text-white shadow-2xs'
+                            : calc.isComplete
+                            ? 'bg-slate-700 text-white'
+                            : calc.completedCriteriaCount > 0
+                            ? 'bg-slate-200 text-slate-800 border border-slate-300'
+                            : 'bg-slate-100 text-slate-700 border border-slate-200'
+                        }`}
+                      >
+                        {getPersonInitials(stu.fullName)}
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center min-w-0 gap-1.5">
+                          <span
+                            className={`font-mono-num text-xs font-bold shrink-0 ${
+                              isSelected ? 'text-blue-900' : 'text-slate-400'
+                            }`}
+                          >
+                            #{stu.studentNumber}
+                          </span>
+                          <span
+                            className={`min-w-0 text-sm font-bold truncate ${
+                              isSelected ? 'text-slate-950' : 'text-slate-800'
+                            }`}
+                          >
+                            {stu.fullName}
+                          </span>
                         </div>
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-center min-w-0 gap-1.5">
-                            <span
-                              className={`font-mono-num text-xs font-bold shrink-0 ${
-                                isSelected ? 'text-blue-900' : 'text-slate-500'
-                              }`}
-                            >
-                              #{stu.studentNumber}
+                        <div className="flex items-center gap-1.5 mt-0.5 text-[11px] font-mono-num text-slate-500 whitespace-nowrap overflow-hidden">
+                          <span>
+                            {calc.completedCriteriaCount}/{calc.totalCriteriaCount}
+                          </span>
+                          {stuBreakdown.individualCalc.completedCriteriaCount >
+                            0 &&
+                            stuBreakdown.groupCalc.completedCriteriaCount > 0 && (
+                              <Users className="w-3 h-3 shrink-0" />
+                            )}
+                          {calc.dualResult ? (
+                            <span className="font-semibold text-slate-700">
+                              · {calc.dualResult.finalBookPresentationScoreOutOf100 ?? '—'}/
+                              {calc.dualResult.finalSpeakingScoreOutOf100 ?? '—'}
                             </span>
-                            <span
-                              title={stu.fullName}
-                              className={`min-w-0 text-sm font-bold truncate ${
-                                isSelected ? 'text-slate-950' : 'text-slate-800'
-                              }`}
-                            >
-                              {stu.fullName}
+                          ) : calc.isComplete &&
+                            calc.finalScoreOutOf100 !== null ? (
+                            <span className="font-bold text-slate-800">
+                              · {calc.finalScoreOutOf100}
                             </span>
-                          </div>
-                          <div className="flex items-center gap-1.5 mt-0.5 text-[11px] text-slate-500 whitespace-nowrap overflow-hidden">
-                            <span>
-                              {calc.completedCriteriaCount}/
-                              {calc.totalCriteriaCount} ölçüt
-                            </span>
-                            {stuBreakdown.individualCalc
-                              .completedCriteriaCount > 0 &&
-                              stuBreakdown.groupCalc.completedCriteriaCount >
-                                0 && (
-                                <Users
-                                  className="w-3 h-3 shrink-0"
-                                  aria-label="Bireysel ve grup değerlendirmesi"
-                                />
-                              )}
-                            {calc.dualResult ? (
-                              <span
-                                className="font-mono-num font-semibold"
-                                title={`Kitap: ${calc.dualResult.finalBookPresentationScoreOutOf100 ?? 'Taslak'}; Konuşma: ${calc.dualResult.finalSpeakingScoreOutOf100 ?? 'Taslak'}`}
-                              >
-                                · K:{' '}
-                                {calc.dualResult
-                                  .finalBookPresentationScoreOutOf100 ?? '—'}{' '}
-                                · Kn:{' '}
-                                {calc.dualResult.finalSpeakingScoreOutOf100 ??
-                                  '—'}
-                              </span>
-                            ) : calc.isComplete &&
-                              calc.finalScoreOutOf100 !== null ? (
-                              <span className="font-mono-num font-semibold">
-                                · {calc.finalScoreOutOf100} puan
-                              </span>
-                            ) : null}
-                          </div>
+                          ) : null}
                         </div>
                       </div>
                     </button>
@@ -480,28 +457,13 @@ export const IndividualEvaluationView: React.FC<
                         openQuickNoteModal(stu.id);
                       }}
                       data-testid={`quick-note-icon-${stu.id}`}
-                      aria-label={
+                      aria-label={`${stu.fullName} not`}
+                      className={`shrink-0 w-8 h-8 rounded-xl border transition-colors cursor-pointer flex items-center justify-center relative ${
                         hasObsData
-                          ? `${stu.fullName}: gözlem notunu düzenle`
-                          : lowScoreRem.shouldRemind
-                          ? `${stu.fullName}: gözlem notu ekle hatırlatması`
-                          : `${stu.fullName}: gözlem notu ekle`
-                      }
-                      title={
-                        hasObsData
-                          ? `Hızlı Gözlem Notunu Düzenle (${stu.fullName})${
-                              ev?.note ? `: "${ev.note}"` : ''
-                            }`
-                          : lowScoreRem.shouldRemind
-                          ? `${stu.fullName}: Üst üste 3 düşük puan — gözlem notu ekle`
-                          : `${stu.fullName} için Hızlı Gözlem Notu Ekle`
-                      }
-                      className={`shrink-0 p-2 rounded-xl border transition-colors cursor-pointer flex items-center justify-center relative min-w-[34px] min-h-[34px] ${
-                        hasObsData
-                          ? 'bg-slate-800 text-white border-slate-900 hover:bg-slate-900 shadow-2xs'
+                          ? 'bg-slate-800 text-white border-slate-900 hover:bg-slate-900'
                           : lowScoreRem.shouldRemind
                           ? 'bg-amber-100 text-amber-950 border-amber-300 hover:bg-amber-200'
-                          : 'bg-white text-slate-600 border-slate-200 hover:border-blue-900 hover:text-blue-900 hover:bg-slate-50'
+                          : 'bg-white text-slate-500 border-slate-200 hover:border-blue-900 hover:text-blue-900 hover:bg-slate-50'
                       }`}
                     >
                       <MessageSquare className="w-3.5 h-3.5" />
@@ -517,30 +479,24 @@ export const IndividualEvaluationView: React.FC<
         </aside>
 
         {/* Right Active Student Rubric Deck */}
-        <div className="lg:col-span-8 xl:col-span-9 space-y-4">
+        <div className="lg:col-span-8 xl:col-span-9 space-y-3.5">
           {justCompletedBanner && (
             <div
               role="status"
               aria-live="polite"
-              className="bg-slate-900 text-white rounded-2xl p-3.5 shadow-sm border border-slate-800 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3"
+              className="bg-slate-900 text-white rounded-2xl px-4 py-2.5 shadow-sm border border-slate-800 flex items-center justify-between gap-2"
             >
-              <div className="flex items-center gap-2.5">
-                <CheckCircle2 className="w-5 h-5 text-blue-300 shrink-0" />
-                <div>
-                  <div className="text-xs sm:text-sm font-bold">
-                    {justCompletedBanner.completedStudentName} tamamlandı ·
-                    Kesin Not: {justCompletedBanner.scoreOutOf100} / 100 (
-                    {justCompletedBanner.performanceLabel})
-                  </div>
-                  <div className="text-[11px] text-slate-300">
-                    {justCompletedBanner.autoAdvanced && selectedStudent
-                      ? `Otomatik olarak sıradaki öğrenciye geçildi: ${selectedStudent.fullName}`
-                      : 'Tüm zorunlu ölçütler tamamlandı.'}
-                  </div>
-                </div>
+              <div className="flex items-center gap-2 min-w-0 text-xs sm:text-sm font-bold">
+                <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+                <span className="truncate">
+                  {justCompletedBanner.completedStudentName}
+                </span>
+                <span className="font-mono-num text-blue-300 shrink-0">
+                  {justCompletedBanner.scoreOutOf100}
+                </span>
               </div>
 
-              <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <div className="flex items-center gap-1.5 shrink-0">
                 {justCompletedBanner.completedStudentId !==
                   selectedStudent?.id && (
                   <button
@@ -549,10 +505,11 @@ export const IndividualEvaluationView: React.FC<
                       selectStudent(justCompletedBanner.completedStudentId);
                       dismissJustCompletedBanner();
                     }}
-                    className="px-3.5 py-2 rounded-xl bg-white text-slate-900 text-xs font-bold hover:bg-slate-100 flex items-center gap-1.5 cursor-pointer shadow-xs"
+                    aria-label="Geri"
+                    className="px-2.5 py-1.5 rounded-xl bg-white text-slate-900 text-xs font-bold hover:bg-slate-100 flex items-center gap-1 cursor-pointer"
                   >
                     <ArrowLeft className="w-3.5 h-3.5" />
-                    {justCompletedBanner.completedStudentName} Kaydına Dön
+                    <span>Geri</span>
                   </button>
                 )}
 
@@ -567,9 +524,11 @@ export const IndividualEvaluationView: React.FC<
                           dismissJustCompletedBanner();
                         }
                       }}
-                      className="px-3.5 py-2 rounded-xl bg-white text-slate-900 text-xs font-bold hover:bg-slate-100 flex items-center gap-1.5 cursor-pointer shadow-xs"
+                      className="px-3 py-1.5 rounded-xl bg-white text-slate-900 text-xs font-bold hover:bg-slate-100 flex items-center gap-1 cursor-pointer"
                     >
-                      Sıradaki: {justCompletedBanner.nextStudentName}
+                      <span className="truncate max-w-[140px]">
+                        {justCompletedBanner.nextStudentName}
+                      </span>
                       <ChevronRight className="w-3.5 h-3.5" />
                     </button>
                   )}
@@ -577,8 +536,8 @@ export const IndividualEvaluationView: React.FC<
                 <button
                   type="button"
                   onClick={dismissJustCompletedBanner}
-                  aria-label="Bildirimi kapat"
-                  className="p-1.5 text-slate-400 hover:text-white cursor-pointer"
+                  aria-label="Kapat"
+                  className="p-1 text-slate-400 hover:text-white cursor-pointer"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -586,86 +545,16 @@ export const IndividualEvaluationView: React.FC<
             </div>
           )}
 
-          {selectedStudent && effectiveCalc && (
-            <div className="sticky top-[60px] z-20 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2 shadow-sm">
-              <span className="min-w-0 truncate text-sm font-bold text-slate-900">
-                {selectedStudent.fullName}
-              </span>
-              <div className="flex flex-wrap items-center gap-3">
-                <ScoringEntryModeSwitch
-                  mode={scoringEntryMode}
-                  onChange={setScoringEntryMode}
-                />
-                <div
-                  className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm font-bold font-mono-num text-slate-900"
-                  aria-live="polite"
-                >
-                  {deductSummary ? (
-                    <>
-                      <span data-testid="sticky-total-score">
-                        {deductSummary.isDraft ? 'Toplam (Taslak)' : 'Toplam'}:{' '}
-                        {deductSummary.displayScoreOutOf100} / 100
-                      </span>
-                      {deductSummary.displayDualResult && (
-                        <span>
-                          {deductSummary.displayDualResult.isSpeakingComplete
-                            ? 'Konuşma'
-                            : 'Konuşma (Taslak)'}
-                          :{' '}
-                          {deductSummary.displayDualResult
-                            .finalSpeakingScoreOutOf100 ??
-                            deductSummary.displayDualResult
-                              .provisionalSpeakingScoreOutOf100}{' '}
-                          / 100
-                        </span>
-                      )}
-                    </>
-                  ) : (
-                    <>
-                      <span data-testid="sticky-total-score">
-                        {effectiveCalc.finalScoreOutOf100 !== null
-                          ? 'Toplam'
-                          : 'Toplam (Taslak)'}
-                        :{' '}
-                        {effectiveCalc.finalScoreOutOf100 ??
-                          effectiveCalc.provisionalScoreOutOf100}{' '}
-                        / 100
-                      </span>
-                      {effectiveCalc.dualResult && (
-                        <span>
-                          {effectiveCalc.dualResult.isSpeakingComplete
-                            ? 'Konuşma'
-                            : 'Konuşma (Taslak)'}
-                          :{' '}
-                          {effectiveCalc.dualResult.finalSpeakingScoreOutOf100 ??
-                            effectiveCalc.dualResult
-                              .provisionalSpeakingScoreOutOf100}{' '}
-                          / 100
-                        </span>
-                      )}
-                    </>
-                  )}
-                </div>
-              </div>
-            </div>
-          )}
-
           {selectedStudent && effectiveCalc ? (
-            <div className="bg-white border border-slate-200/90 rounded-2xl p-5 sm:p-7 space-y-6 shadow-xs">
-              <div className="space-y-3.5">
-                <div className="flex flex-wrap items-center justify-between gap-4">
-                  <div className="flex flex-wrap items-center gap-3 min-w-0">
-                    <h2
-                      className="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight truncate max-w-[260px] sm:max-w-[380px] md:max-w-[480px]"
-                      title={selectedStudent.fullName}
-                    >
+            <div className="bg-white border border-slate-200/90 rounded-2xl p-4 sm:p-6 space-y-5 shadow-xs">
+              <div className="space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex flex-wrap items-center gap-2.5 min-w-0">
+                    <h2 className="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight truncate max-w-[260px] sm:max-w-[400px]">
                       {selectedStudent.fullName}
                     </h2>
-                    <span className="font-mono-num text-sm font-medium text-slate-500 shrink-0">
-                      • No: {selectedStudent.studentNumber}
-                    </span>
-                    <span className="px-3 py-1 rounded-lg bg-slate-100 text-slate-700 text-xs font-semibold border border-slate-200/80 truncate max-w-[260px]">
-                      {activeSession.title || activeRubric.title}
+                    <span className="font-mono-num text-sm font-semibold text-slate-400 shrink-0">
+                      #{selectedStudent.studentNumber}
                     </span>
 
                     {activeLowScoreReminder?.shouldRemind && (
@@ -673,44 +562,35 @@ export const IndividualEvaluationView: React.FC<
                         type="button"
                         onClick={focusObservationNoteInput}
                         data-testid="low-score-observation-reminder"
-                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 transition-colors cursor-pointer shrink-0"
-                        title={`${activeLowScoreReminder.message}. Gözlem notu alanına gitmek için tıklayın.`}
+                        aria-label="Düşük puan uyarısı"
+                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-xs font-mono-num font-bold bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 transition-colors cursor-pointer shrink-0"
                       >
                         <AlertTriangle className="w-3.5 h-3.5 text-amber-800 shrink-0" />
-                        <span>
-                          Üst üste {activeLowScoreReminder.consecutiveCount}{' '}
-                          düşük puan ·{' '}
-                          <span className="underline">Gözlem notu ekle</span>
-                        </span>
+                        <span>{activeLowScoreReminder.consecutiveCount}×</span>
                       </button>
                     )}
                   </div>
 
-                  <div className="flex items-baseline gap-2 shrink-0 ml-auto">
-                    <span className="text-xs sm:text-sm font-medium text-slate-500">
-                      {(deductSummary ? !deductSummary.isDraft : effectiveCalc.isComplete)
-                        ? 'Toplam Puan:'
-                        : 'Toplam Puan (Taslak):'}
-                    </span>
+                  <div className="flex items-baseline gap-1 shrink-0 ml-auto" aria-live="polite">
                     <span
                       data-testid="student-header-total-score"
-                      className="font-mono-num text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight"
+                      className={`font-mono-num text-2xl sm:text-3xl font-extrabold tracking-tight ${
+                        isScoreFinal ? 'text-slate-900' : 'text-slate-400'
+                      }`}
                     >
-                      {deductSummary
-                        ? deductSummary.displayScoreOutOf100
-                        : effectiveCalc.finalScoreOutOf100 ??
-                          effectiveCalc.provisionalScoreOutOf100 ??
-                          0}
+                      {displayScore}
                     </span>
                     <span className="font-mono-num text-sm font-medium text-slate-400">
-                      / 100
+                      /100
                     </span>
                   </div>
                 </div>
 
                 <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
                   <div
-                    className="h-full bg-slate-900 rounded-full transition-all duration-300"
+                    className={`h-full rounded-full transition-all duration-300 ${
+                      isScoreFinal ? 'bg-slate-900' : 'bg-blue-900/60'
+                    }`}
                     style={{
                       width: `${Math.max(
                         0,
@@ -720,9 +600,7 @@ export const IndividualEvaluationView: React.FC<
                             ? deductSummary.displayScoreOutOf100
                             : effectiveCalc.completedCriteriaCount === 0
                             ? 0
-                            : effectiveCalc.finalScoreOutOf100 ??
-                                effectiveCalc.provisionalScoreOutOf100 ??
-                                0
+                            : displayScore
                         )
                       )}%`,
                     }}
@@ -734,6 +612,10 @@ export const IndividualEvaluationView: React.FC<
                   className="flex flex-wrap items-center justify-between gap-2 pt-0.5"
                 >
                   <div className="flex flex-wrap items-center gap-2">
+                    <ScoringEntryModeSwitch
+                      mode={scoringEntryMode}
+                      onChange={setScoringEntryMode}
+                    />
                     <CriterionFocusToolbar
                       focusModeEnabled={focusModeEnabled}
                       onToggleFocusMode={() =>
@@ -744,8 +626,7 @@ export const IndividualEvaluationView: React.FC<
                     />
 
                     {hasGroupData && (
-                      <div className="inline-flex items-center gap-1.5 bg-slate-100 border border-slate-200 rounded-xl px-2.5 py-1 text-xs">
-                        <Users className="w-3.5 h-3.5 text-slate-700" />
+                      <div className="inline-flex items-center gap-0.5 bg-slate-100 border border-slate-200 rounded-xl p-0.5 text-xs">
                         <button
                           type="button"
                           onClick={() =>
@@ -754,26 +635,26 @@ export const IndividualEvaluationView: React.FC<
                               'individual'
                             )
                           }
-                          className={`px-2 py-0.5 rounded-md text-[11px] font-bold cursor-pointer ${
+                          className={`px-2.5 py-1 rounded-lg text-[11px] font-bold cursor-pointer ${
                             activeSource === 'individual'
                               ? 'bg-slate-900 text-white'
                               : 'text-slate-600 hover:text-slate-900'
                           }`}
                         >
-                          Bireysel Puanı Yansıt
+                          Bireysel
                         </button>
                         <button
                           type="button"
                           onClick={() =>
                             switchActiveScoreSource(selectedStudent.id, 'group')
                           }
-                          className={`px-2 py-0.5 rounded-md text-[11px] font-bold cursor-pointer ${
+                          className={`px-2.5 py-1 rounded-lg text-[11px] font-bold cursor-pointer ${
                             activeSource === 'group'
                               ? 'bg-slate-900 text-white'
                               : 'text-slate-600 hover:text-slate-900'
                           }`}
                         >
-                          Grup Puanını Yansıt
+                          Grup
                         </button>
                       </div>
                     )}
@@ -784,7 +665,7 @@ export const IndividualEvaluationView: React.FC<
                       type="button"
                       onClick={() => openQuickNoteModal(selectedStudent.id)}
                       data-testid="active-student-quick-note-btn"
-                      aria-label={`${selectedStudent.fullName} için Hızlı Gözlem Notu`}
+                      aria-label="Not"
                       className={`px-2.5 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 border cursor-pointer min-h-[34px] ${
                         hasStudentObservationData(currentStudentEval)
                           ? 'bg-slate-900 text-white border-slate-950 hover:bg-slate-950'
@@ -792,11 +673,7 @@ export const IndividualEvaluationView: React.FC<
                       }`}
                     >
                       <MessageSquare className="w-3.5 h-3.5" />
-                      <span>
-                        {hasStudentObservationData(currentStudentEval)
-                          ? 'Hızlı Gözlem Notu (Düzenle)'
-                          : 'Hızlı Gözlem Notu'}
-                      </span>
+                      <span>Not</span>
                     </button>
 
                     <button
@@ -809,7 +686,8 @@ export const IndividualEvaluationView: React.FC<
                           : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
                       }`}
                     >
-                      Otomatik Geçiş: {autoAdvanceStudent ? 'Açık' : 'Kapalı'}
+                      <FastForward className="w-3.5 h-3.5" />
+                      <span>Oto</span>
                     </button>
 
                     <button
@@ -823,17 +701,16 @@ export const IndividualEvaluationView: React.FC<
                       }`}
                     >
                       <Sliders className="w-3.5 h-3.5" />
-                      Hassas Puan
+                      <span>Hassas</span>
                     </button>
 
                     <button
                       type="button"
                       onClick={() => resetStudentScores(selectedStudent.id)}
-                      title="Bireysel Puanları Sıfırla"
-                      className="px-2.5 py-1.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 hover:text-rose-700 hover:bg-rose-50 flex items-center gap-1 cursor-pointer min-h-[34px]"
+                      aria-label="Sıfırla"
+                      className="w-9 h-[34px] rounded-xl border border-slate-200 text-slate-500 hover:text-rose-700 hover:bg-rose-50 flex items-center justify-center cursor-pointer"
                     >
                       <RotateCcw className="w-3.5 h-3.5" />
-                      Sıfırla
                     </button>
                   </div>
                 </div>
@@ -898,10 +775,10 @@ export const IndividualEvaluationView: React.FC<
               />
 
               {/* Inline Observation Note Input Bar */}
-              <div className="space-y-2.5">
-                <div className="bg-white border border-slate-200/90 rounded-2xl px-4 py-3 flex items-center gap-3 shadow-2xs">
+              <div className="space-y-2">
+                <div className="bg-white border border-slate-200/90 rounded-2xl px-3.5 py-2.5 flex items-center gap-2.5 shadow-2xs">
                   <label htmlFor="student-obs-note" className="sr-only">
-                    Gözlem Notu
+                    Not
                   </label>
                   <MessageSquare className="w-4 h-4 text-slate-400 shrink-0" />
                   <input
@@ -909,28 +786,18 @@ export const IndividualEvaluationView: React.FC<
                     type="text"
                     value={currentStudentEval?.note || ''}
                     onChange={(e) => updateSelectedStudentNote(e.target.value)}
-                    placeholder={
-                      activeLowScoreReminder?.shouldRemind
-                        ? 'Öğrenci üst üste düşük puan aldı. Destekleyici gözlem notu ekleyin...'
-                        : 'Gözlem notu ekleyin...'
-                    }
-                    className={`flex-1 px-3.5 py-2 text-xs sm:text-sm text-slate-800 bg-white rounded-lg focus:outline-none focus:ring-2 ${
+                    placeholder="Not"
+                    className={`flex-1 px-3 py-1.5 text-xs sm:text-sm text-slate-800 bg-white rounded-lg focus:outline-none focus:ring-2 ${
                       activeLowScoreReminder?.shouldRemind &&
                       !activeLowScoreReminder.hasObservationNote
                         ? 'border-2 border-amber-400 focus:ring-amber-600'
                         : 'border border-slate-300 focus:ring-slate-900'
                     }`}
                   />
-                  <span className="text-xs font-medium text-slate-400 shrink-0">
-                    Kaydedildi
-                  </span>
                 </div>
 
                 <div className="flex flex-wrap items-center gap-1.5 px-1">
-                  <span className="text-[11px] font-semibold text-slate-400 flex items-center gap-1 mr-1">
-                    <Tag className="w-3 h-3" />
-                    Etiketler:
-                  </span>
+                  <Tag className="w-3.5 h-3.5 text-slate-400 shrink-0 mr-0.5" />
                   {QUICK_OBSERVATION_TAGS.map((tag) => {
                     const active = (currentStudentEval?.tags || []).some(
                       (savedTag) =>
@@ -949,7 +816,6 @@ export const IndividualEvaluationView: React.FC<
                             : 'bg-slate-50 text-slate-600 border-slate-200 hover:border-slate-400 hover:bg-white'
                         }`}
                       >
-                        {active ? '✓ ' : '+ '}
                         {tag}
                       </button>
                     );
@@ -958,7 +824,7 @@ export const IndividualEvaluationView: React.FC<
               </div>
 
               {/* Bottom Navigation Footer Bar */}
-              <div className="pt-4 border-t border-slate-200/80 flex flex-wrap items-center justify-between gap-4">
+              <div className="pt-3 border-t border-slate-200/80 flex items-center justify-between gap-4">
                 <button
                   type="button"
                   disabled={!prevStudent}
@@ -968,66 +834,50 @@ export const IndividualEvaluationView: React.FC<
                       dismissJustCompletedBanner();
                     }
                   }}
-                  className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-slate-600 hover:text-slate-900 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer py-2 px-1 transition-colors"
+                  aria-label="Önceki"
+                  className="h-10 px-3 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-1 text-xs font-bold cursor-pointer transition-colors"
                 >
                   <ChevronLeft className="w-4 h-4" />
-                  <span>Önceki Öğrenci</span>
+                  <span>Önceki</span>
                 </button>
 
                 {deductSummary ? (
-                  <>
-                    <div className="text-xs font-medium text-slate-500">
-                      {deductSummary.isDraft ? (
-                        deductSummary.deductedCriteriaCount > 0 ? (
-                          <span>
-                            Taslak · {deductSummary.deductedCriteriaCount} ölçütte{' '}
-                            <span className="font-mono-num font-bold text-rose-700">
-                              -{deductSummary.totalDeductionOutOf100}
-                            </span>{' '}
-                            puan
-                          </span>
-                        ) : (
-                          <span>Taslak · Eksik yok (100 puan)</span>
-                        )
-                      ) : (
-                        <span>Onaylandı · Kaydedildi</span>
+                  <div className="flex items-center gap-3">
+                    {deductSummary.isDraft &&
+                      deductSummary.deductedCriteriaCount > 0 && (
+                        <span className="font-mono-num text-xs font-bold text-rose-700">
+                          -{deductSummary.totalDeductionOutOf100}
+                        </span>
                       )}
-                    </div>
-
                     <button
                       type="button"
                       onClick={confirmDeductStudentAndAdvance}
                       data-testid="deduct-confirm-next-btn"
-                      className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-blue-900 hover:bg-blue-950 text-white text-xs sm:text-sm font-bold shadow-xs cursor-pointer transition-colors whitespace-nowrap shrink-0"
+                      className="inline-flex items-center gap-2 px-4 h-10 rounded-xl bg-blue-900 hover:bg-blue-950 text-white text-xs sm:text-sm font-bold shadow-xs cursor-pointer transition-colors whitespace-nowrap shrink-0"
                     >
                       <span className="font-mono-num">
                         {deductSummary.displayScoreOutOf100}
                       </span>
-                      <span>Onayla &amp; Sonraki →</span>
-                    </button>
-                  </>
-                ) : (
-                  <>
-                    <div className="inline-flex items-center gap-2 text-xs font-medium text-slate-500">
-                      <span className="w-2 h-2 rounded-full bg-emerald-500" />
-                      <span>Otomatik Kaydedildi</span>
-                    </div>
-
-                    <button
-                      type="button"
-                      disabled={!nextStudent}
-                      onClick={() => {
-                        if (nextStudent) {
-                          selectStudent(nextStudent.id);
-                          dismissJustCompletedBanner();
-                        }
-                      }}
-                      className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-950 text-white text-xs sm:text-sm font-bold shadow-xs disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors"
-                    >
-                      <span>Sonraki Öğrenci</span>
+                      <Check className="w-4 h-4 stroke-[2.5]" />
                       <ChevronRight className="w-4 h-4" />
                     </button>
-                  </>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    disabled={!nextStudent}
+                    onClick={() => {
+                      if (nextStudent) {
+                        selectStudent(nextStudent.id);
+                        dismissJustCompletedBanner();
+                      }
+                    }}
+                    aria-label="Sonraki"
+                    className="inline-flex items-center gap-1.5 px-4 h-10 rounded-xl bg-slate-900 hover:bg-slate-950 text-white text-xs sm:text-sm font-bold shadow-xs disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors"
+                  >
+                    <span>Sonraki</span>
+                    <ChevronRight className="w-4 h-4" />
+                  </button>
                 )}
               </div>
             </div>

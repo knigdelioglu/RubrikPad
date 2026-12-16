@@ -11,9 +11,9 @@ import {
   RefreshCw,
   RotateCw,
   ScanLine,
-  ShieldCheck,
   Sparkles,
   Trash2,
+  X,
   ZoomIn,
 } from 'lucide-react';
 import type { Student } from '../../types.ts';
@@ -46,7 +46,6 @@ import {
   terminateActiveOcrWorker,
   type RealisticCameraBenchmarkSuiteSummary,
   type RosterOcrAccuracyMetrics,
-  type RosterOcrPerformanceMetrics,
 } from '../../utils/ocr/rosterOcrPipeline.ts';
 import {
   applyOcrFieldSuggestion,
@@ -66,12 +65,12 @@ interface LocalOcrVerificationPanelProps {
 }
 
 const COLUMN_ROLE_LABELS: Record<Exclude<ColumnRole, 'gender'>, string> = {
-  sequence: 'Sıra No',
-  studentNumber: 'Okul Numarası',
-  firstName: 'Öğrenci Adı',
-  lastName: 'Öğrenci Soyadı',
-  fullName: 'Adı Soyadı (Birleşik)',
-  auxiliary: 'Yardımcı / Ek Sütun',
+  sequence: 'Sıra',
+  studentNumber: 'No',
+  firstName: 'Ad',
+  lastName: 'Soyad',
+  fullName: 'Ad Soyad',
+  auxiliary: 'Ek',
   ignore: 'Yoksay',
 };
 
@@ -79,7 +78,6 @@ export const LocalOcrVerificationPanel: React.FC<
   LocalOcrVerificationPanelProps
 > = ({
   activeClassId,
-  activeClassName,
   existingClassroomStudents,
   onCommitStudents,
 }) => {
@@ -94,8 +92,6 @@ export const LocalOcrVerificationPanel: React.FC<
   const [tableAnalysis, setTableAnalysis] =
     useState<GeometricTableAnalysisResult | null>(null);
   const [rows, setRows] = useState<VerifiedOcrRosterRow[]>([]);
-  const [performanceMetrics, setPerformanceMetrics] =
-    useState<RosterOcrPerformanceMetrics | null>(null);
   const [benchmarkSummary, setBenchmarkSummary] =
     useState<RealisticCameraBenchmarkSuiteSummary | null>(null);
   const [benchmarkRunning, setBenchmarkRunning] = useState(false);
@@ -105,13 +101,11 @@ export const LocalOcrVerificationPanel: React.FC<
     Record<number, ColumnRole>
   >({});
 
-  // Selected row for physical photo zoom comparison
   const [inspectedRowId, setInspectedRowId] = useState<string | null>(null);
   const [zoomScale, setZoomScale] = useState<number>(1.35);
   const [showFullPhotoOverlay, setShowFullPhotoOverlay] = useState(false);
   const [showLiveCameraScanner, setShowLiveCameraScanner] = useState(false);
 
-  // Active OCR engine selector & Real Photo Ground-Truth Verification Harness
   const [activeEngineId, setActiveEngineId] = useState<string>(
     () => defaultLocalOcrRegistry.getActiveEngine().engineId
   );
@@ -129,14 +123,12 @@ export const LocalOcrVerificationPanel: React.FC<
   const inspectedRow =
     rows.find((r) => r.rowId === inspectedRowId) || rows[0] || null;
 
-  // Terminate any active background OCR Web Worker on component unmount
   useEffect(() => {
     return () => {
       terminateActiveOcrWorker();
     };
   }, []);
 
-  // Re-evaluate rows if classroom's existing students change
   useEffect(() => {
     if (rows.length > 0 && ocrOutput) {
       setRows((prev) =>
@@ -149,7 +141,6 @@ export const LocalOcrVerificationPanel: React.FC<
     }
   }, [existingClassroomStudents]);
 
-  // Render zoomed physical row crop on canvas whenever inspectedRow or zoomScale changes
   useEffect(() => {
     const canvas = rowCropCanvasRef.current;
     if (!canvas || !ocrOutput || !inspectedRow) return;
@@ -183,7 +174,6 @@ export const LocalOcrVerificationPanel: React.FC<
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    // Create temporary ImageData for the cropped region
     const tempCanvas = document.createElement('canvas');
     tempCanvas.width = cropW;
     tempCanvas.height = cropH;
@@ -207,7 +197,6 @@ export const LocalOcrVerificationPanel: React.FC<
       ctx.imageSmoothingEnabled = true;
       ctx.drawImage(tempCanvas, 0, 0, displayW, displayH);
 
-      // Draw color-coded cell bounding boxes on the zoomed row crop
       const drawCellBox = (
         box: { x0: number; y0: number; x1: number; y1: number } | undefined,
         strokeColor: string,
@@ -228,13 +217,12 @@ export const LocalOcrVerificationPanel: React.FC<
         ctx.fillText(label, Math.max(2, bx), Math.max(10, by - 3));
       };
 
-      drawCellBox(inspectedRow.cellBboxes.studentNumber, '#1e3a8a', 'Okul No');
-      drawCellBox(inspectedRow.cellBboxes.firstName, '#0369a1', 'Adı');
-      drawCellBox(inspectedRow.cellBboxes.lastName, '#334155', 'Soyadı');
+      drawCellBox(inspectedRow.cellBboxes.studentNumber, '#1e3a8a', 'No');
+      drawCellBox(inspectedRow.cellBboxes.firstName, '#0369a1', 'Ad');
+      drawCellBox(inspectedRow.cellBboxes.lastName, '#334155', 'Soyad');
     }
   }, [ocrOutput, inspectedRow, zoomScale]);
 
-  // Render full preprocessed table image with column & row overlays when toggled
   useEffect(() => {
     const canvas = fullPhotoCanvasRef.current;
     if (!canvas || !ocrOutput || !tableAnalysis || !showFullPhotoOverlay)
@@ -253,7 +241,6 @@ export const LocalOcrVerificationPanel: React.FC<
       0
     );
 
-    // Draw detected column bands
     for (const col of tableAnalysis.columns) {
       ctx.strokeStyle = 'rgba(30, 58, 138, 0.45)';
       ctx.lineWidth = 1.5;
@@ -262,7 +249,6 @@ export const LocalOcrVerificationPanel: React.FC<
       ctx.setLineDash([]);
     }
 
-    // Highlight rows
     for (const r of rows) {
       const isSelected = r.rowId === inspectedRow?.rowId;
       ctx.strokeStyle =
@@ -307,7 +293,6 @@ export const LocalOcrVerificationPanel: React.FC<
       setActiveEngineId(res.ocrOutput.engineId);
       setTableAnalysis(res.tableAnalysis);
       setRows(res.verifiedRows);
-      setPerformanceMetrics(res.performanceMetrics);
       setInspectedRowId(res.verifiedRows[0]?.rowId ?? null);
 
       const initialRoleMap: Record<number, ColumnRole> = {};
@@ -318,9 +303,7 @@ export const LocalOcrVerificationPanel: React.FC<
       setShowColumnMapper(res.tableAnalysis.headerlessRecoveryRequired);
 
       if (res.verifiedRows.length === 0) {
-        setOcrError(
-          'Görselde anlamlı tablo satırı tespit edilemedi. Fotoğraf yönünü değiştirmeyi veya Sütun Eşleştirme aracını açmayı deneyin.'
-        );
+        setOcrError('Satır yok');
       }
     } catch (err) {
       if (
@@ -329,11 +312,7 @@ export const LocalOcrVerificationPanel: React.FC<
       ) {
         return;
       }
-      setOcrError(
-        err instanceof Error
-          ? err.message
-          : 'Yerel OCR çözümlemesi sırasında bir hata oluştu.'
-      );
+      setOcrError(err instanceof Error ? err.message : 'Hata');
     } finally {
       if (runId === pipelineRunIdRef.current) {
         setOcrLoading(false);
@@ -347,11 +326,7 @@ export const LocalOcrVerificationPanel: React.FC<
     setOcrError(null);
 
     if (file.size > MAX_OCR_FILE_SIZE_BYTES) {
-      const preCheck = validateAndPlanOcrImageDimensions(100, 100, file.size);
-      setOcrError(
-        preCheck.error ||
-          'Fotoğraf dosya boyutu çok büyük. Lütfen daha küçük bir görsel seçin.'
-      );
+      setOcrError('Boyut');
       e.target.value = '';
       return;
     }
@@ -367,10 +342,7 @@ export const LocalOcrVerificationPanel: React.FC<
         file.type
       );
       if (!magicCheck.valid) {
-        setOcrError(
-          magicCheck.error ||
-            'Geçersiz görsel dosyası. Lütfen PNG, JPEG veya WEBP fotoğraf seçin.'
-        );
+        setOcrError('Format');
         setOcrLoading(false);
         return;
       }
@@ -405,8 +377,6 @@ export const LocalOcrVerificationPanel: React.FC<
         rawHeight = img.naturalHeight || img.height;
       }
 
-      // Pre-scale high-megapixel phone camera photos (e.g. 48MP / 64MP / 108MP) to MAX_OCR_IMAGE_DIMENSION_PX
-      // before running validateAndPlanOcrImageDimensions so gallery photos never fail the 25MP memory guard.
       const maxRawSide = Math.max(rawWidth, rawHeight);
       const preScaleRatio =
         maxRawSide > MAX_OCR_IMAGE_DIMENSION_PX
@@ -429,10 +399,7 @@ export const LocalOcrVerificationPanel: React.FC<
       );
 
       if (!dimensionPlan.valid) {
-        setOcrError(
-          dimensionPlan.error ||
-            'Görsel boyutları tablet güvenlik sınırlarını aşıyor.'
-        );
+        setOcrError('Boyut');
         setOcrLoading(false);
         return;
       }
@@ -441,9 +408,7 @@ export const LocalOcrVerificationPanel: React.FC<
       canvas.width = dimensionPlan.targetWidth;
       canvas.height = dimensionPlan.targetHeight;
       const ctx = canvas.getContext('2d', { willReadFrequently: true });
-      if (!ctx) {
-        throw new Error('Tarayıcı Canvas görüntü bağlamı oluşturulamadı.');
-      }
+      if (!ctx) throw new Error('Hata');
       ctx.imageSmoothingEnabled = true;
       ctx.drawImage(
         drawSource!,
@@ -462,9 +427,7 @@ export const LocalOcrVerificationPanel: React.FC<
       setManualRotation(0);
       await executePipelineOnGrayImage(gray, 0);
     } catch {
-      setOcrError(
-        'Görsel dosyası yerel olarak okunamadı. Lütfen geçerli bir PNG, JPEG veya WEBP dosyası seçin.'
-      );
+      setOcrError('Hata');
       setOcrLoading(false);
     } finally {
       if (bitmap && typeof bitmap.close === 'function') {
@@ -505,16 +468,11 @@ export const LocalOcrVerificationPanel: React.FC<
     try {
       const summary = await runRealisticCameraOcrBenchmarkSuite();
       setBenchmarkSummary(summary);
-      // Also load the realistic camera sample into the workspace so the user can inspect its rows
       const sample = createRealisticCameraSampleGrayImage();
       setManualRotation(0);
       await executePipelineOnGrayImage(sample, 0);
-    } catch (err) {
-      setOcrError(
-        err instanceof Error
-          ? err.message
-          : 'Gerçek fotoğraf doğruluk ve performans testi sırasında hata oluştu.'
-      );
+    } catch {
+      setOcrError('Hata');
     } finally {
       setBenchmarkRunning(false);
     }
@@ -587,7 +545,7 @@ export const LocalOcrVerificationPanel: React.FC<
       existingClassroomStudents
     );
     if (!result.ok) {
-      setOcrError(result.error || 'Atomik kayıt doğrulaması başarısız oldu.');
+      setOcrError(result.error || 'Hata');
       return;
     }
     onCommitStudents(result.createdStudents);
@@ -597,19 +555,8 @@ export const LocalOcrVerificationPanel: React.FC<
     setSourceGrayImage(null);
   };
 
-  const emptyGapCount = rows.filter(
-    (r) => r.rowKind === 'missing_gap_candidate' &&
-      !r.studentNumber.trim() && !r.firstName.trim() && !r.lastName.trim()
-  ).length;
-  const studentCandidateCount = rows.length - emptyGapCount;
   const highReliabilityCount = rows.filter(
     (r) => r.reliabilityLevel === 'high'
-  ).length;
-  const reviewRequiredCount = rows.filter(
-    (r) => r.reliabilityLevel === 'review_required'
-  ).length;
-  const invalidRowCount = rows.filter(
-    (r) => r.reliabilityLevel === 'invalid'
   ).length;
   const approvedCount = rows.filter((r) => r.approvedByTeacher).length;
   const approvedRows = rows.filter((r) => r.approvedByTeacher);
@@ -628,9 +575,7 @@ export const LocalOcrVerificationPanel: React.FC<
   const handleEvaluateUploadedPhotoGroundTruth = () => {
     const parsedGt = parseGroundTruthRosterText(groundTruthInput);
     if (parsedGt.length === 0) {
-      setOcrError(
-        'Doğrulama için en az 1 beklenen öğrenci satırı girin (Örn: 245 | AYŞE NUR | ÇELİK).'
-      );
+      setOcrError('Satır yok');
       return;
     }
     setOcrError(null);
@@ -639,133 +584,93 @@ export const LocalOcrVerificationPanel: React.FC<
   };
 
   return (
-    <div className="space-y-4">
-      {/* 100% Local & Offline Privacy Guarantee + Engine Selector (Android ML Kit v2 / Browser Local) */}
-      <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs text-slate-800">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="font-bold flex items-center gap-1.5 text-slate-900">
-            <ShieldCheck className="w-4 h-4 text-blue-900 shrink-0" />
-            Yerel OCR
-          </span>
-          <div className="flex flex-wrap items-center gap-2">
-            <label
-              htmlFor="ocr-engine-selector"
-              className="text-[11px] font-bold text-slate-800"
-            >
-              Motor:
-            </label>
-            <select
-              id="ocr-engine-selector"
-              aria-label="Aktif Yerel OCR Motoru"
-              value={activeEngineId}
-              onChange={(e) => handleEngineChange(e.target.value)}
-              disabled={ocrLoading}
-              className="px-2 py-1 rounded-lg border border-slate-300 bg-white text-[11px] font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-900"
-            >
-              {defaultLocalOcrRegistry.listAdapters().map((adapter) => (
-                <option key={adapter.engineId} value={adapter.engineId}>
-                  {adapter.engineName}
-                </option>
-              ))}
-            </select>
-            <button
-              type="button"
-              onClick={() => setShowGroundTruthHarness((prev) => !prev)}
-              data-testid="toggle-ground-truth-harness-btn"
-              className={`px-2.5 py-1 rounded-lg border text-[11px] font-bold cursor-pointer transition-colors ${
-                showGroundTruthHarness
-                  ? 'bg-blue-900 text-white border-blue-900'
-                  : 'bg-white text-slate-800 border-slate-300 hover:bg-slate-100'
-              }`}
-            >
-              Doğrulama Testi
-            </button>
-          </div>
-        </div>
+    <div className="space-y-3">
+      {/* Engine Selector */}
+      <div className="flex items-center justify-between gap-2">
+        <select
+          id="ocr-engine-selector"
+          aria-label="OCR Motoru"
+          value={activeEngineId}
+          onChange={(e) => handleEngineChange(e.target.value)}
+          disabled={ocrLoading}
+          className="flex-1 px-2.5 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-900"
+        >
+          {defaultLocalOcrRegistry.listAdapters().map((adapter) => (
+            <option key={adapter.engineId} value={adapter.engineId}>
+              {adapter.engineName}
+            </option>
+          ))}
+        </select>
+
+        <button
+          type="button"
+          onClick={() => setShowGroundTruthHarness((prev) => !prev)}
+          data-testid="toggle-ground-truth-harness-btn"
+          className={`px-2.5 py-1.5 rounded-xl border text-xs font-bold cursor-pointer transition-colors ${
+            showGroundTruthHarness
+              ? 'bg-blue-900 text-white border-blue-900'
+              : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+          }`}
+        >
+          Test
+        </button>
       </div>
 
-      {/* Real Photo Ground-Truth Verification Harness (Gerçek Fotoğraf Doğrulama Altyapısı) */}
+      {/* Ground-Truth Harness */}
       {showGroundTruthHarness && (
         <div
           data-testid="ground-truth-harness-panel"
-          className="border border-slate-300 bg-white rounded-xl p-3.5 space-y-2.5 shadow-2xs"
+          className="border border-slate-200 bg-slate-50 rounded-xl p-3 space-y-2"
         >
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h4 className="text-xs font-bold text-slate-900">
-                Beklenen Liste (Ground-Truth) Doğrulaması
-              </h4>
-            </div>
+          <div className="flex items-center justify-end">
             <button
               type="button"
               onClick={handleEvaluateUploadedPhotoGroundTruth}
               disabled={rows.length === 0}
               data-testid="run-ground-truth-eval-btn"
-              className="px-3 py-1.5 rounded-lg bg-blue-900 hover:bg-blue-950 disabled:opacity-40 text-white text-xs font-bold cursor-pointer shrink-0"
+              className="px-3 py-1.5 rounded-lg bg-blue-900 hover:bg-blue-950 disabled:opacity-40 text-white text-xs font-bold cursor-pointer font-mono-num"
             >
-              Mevcut OCR Sonucunu Doğrula ({rows.length} Satır)
+              Doğrula ({rows.length})
             </button>
           </div>
 
           <textarea
-            aria-label="Beklenen Gerçek Sınıf Listesi Satırları"
-            rows={4}
+            aria-label="Referans"
+            rows={3}
             value={groundTruthInput}
             onChange={(e) => setGroundTruthInput(e.target.value)}
-            placeholder="Her satıra: OkulNo | Adı | Soyadı (Örn: 245 | AYŞE NUR | ÇELİK)"
-            className="w-full p-2.5 text-xs font-mono-num border border-slate-300 rounded-lg bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-900"
+            placeholder="No | Ad | Soyad"
+            className="w-full p-2 text-xs font-mono-num border border-slate-300 rounded-lg bg-white"
           />
 
           {customPhotoAccuracy && (
-            <div className="bg-slate-50 border border-slate-200 rounded-lg p-2.5 flex flex-wrap items-center justify-between gap-2 text-xs font-mono-num">
-              <span className="font-bold text-slate-900">
-                Karakter Doğruluğu: %{customPhotoAccuracy.characterAccuracyPercent} (CER: {customPhotoAccuracy.characterErrorRate})
-              </span>
-              <span className="font-semibold text-slate-800">
-                Okul No Eşleşmesi: %{customPhotoAccuracy.studentNumberExactMatchRate}
-              </span>
-              <span className="font-semibold text-slate-800">
-                Ad/Soyad Tam Eşleşme: %{customPhotoAccuracy.rowIdentityMatchRate}
-              </span>
-              <span
-                className={`font-bold ${
-                  customPhotoAccuracy.zeroCrossRowContamination
-                    ? 'text-blue-900'
-                    : 'text-red-700'
-                }`}
-              >
-                Komşu Öğrenci Karışması:{' '}
-                {customPhotoAccuracy.zeroCrossRowContamination
-                  ? '0 (Karışma Yok)'
-                  : 'Tespit Edildi!'}
-              </span>
+            <div className="flex flex-wrap items-center gap-2 text-xs font-mono-num font-bold text-slate-800">
+              <span>%{customPhotoAccuracy.characterAccuracyPercent}</span>
+              <span>·</span>
+              <span>No %{customPhotoAccuracy.studentNumberExactMatchRate}</span>
+              <span>·</span>
+              <span>Ad %{customPhotoAccuracy.rowIdentityMatchRate}</span>
             </div>
           )}
         </div>
       )}
 
-      {/* Camera Scanner, Photo Upload & Built-in Verification Sample Buttons */}
-      <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+      {/* Primary Camera + Upload + Compact Samples */}
+      <div className="grid grid-cols-2 gap-2.5">
         <button
           type="button"
           onClick={() => setShowLiveCameraScanner((prev) => !prev)}
           disabled={ocrLoading}
           data-testid="open-live-camera-scanner-btn"
-          className={`sm:col-span-4 rounded-xl p-3.5 text-center transition-colors cursor-pointer flex flex-col items-center justify-center gap-1 border-2 ${
-            showLiveCameraScanner
-              ? 'bg-blue-950 text-white border-blue-900 shadow-xs'
-              : 'bg-blue-900 hover:bg-blue-950 text-white border-blue-900 shadow-xs'
-          }`}
+          className="rounded-xl py-3.5 px-3 bg-blue-900 hover:bg-blue-950 text-white flex flex-col items-center justify-center gap-1 cursor-pointer shadow-xs"
         >
           <ScanLine className="w-5 h-5 text-blue-200" />
           <span className="text-xs font-bold">
-            {showLiveCameraScanner
-              ? 'Canlı Kamera Tarayıcıyı Kapat'
-              : 'Kamerayı Aç ve Listeyi Tara'}
+            {showLiveCameraScanner ? 'Kapat' : 'Kamera'}
           </span>
         </button>
 
-        <label className="sm:col-span-4 border-2 border-dashed border-slate-300 hover:border-blue-900 rounded-xl p-3.5 text-center transition-colors cursor-pointer bg-slate-50/70 flex flex-col items-center justify-center gap-1">
+        <label className="border-2 border-dashed border-slate-300 hover:border-blue-900 rounded-xl py-3.5 px-3 bg-slate-50/70 flex flex-col items-center justify-center gap-1 cursor-pointer transition-colors">
           <input
             type="file"
             accept="image/*,.jpg,.jpeg,.png,.webp,.bmp,.heic,.heif"
@@ -779,64 +684,56 @@ export const LocalOcrVerificationPanel: React.FC<
             <Camera className="w-5 h-5 text-blue-900" />
           )}
           <span className="text-xs font-bold text-slate-900">
-            {ocrLoading
-              ? 'Tablo Çözümleniyor...'
-              : 'Fotoğraf Yükle / Dosya Seç'}
+            {ocrLoading ? '...' : 'Yükle'}
           </span>
         </label>
-
-        <div className="sm:col-span-4 flex flex-col justify-between gap-2">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-            <button
-              type="button"
-              onClick={handleLoadReferenceSample}
-              disabled={ocrLoading || benchmarkRunning}
-              className="w-full py-2 px-2.5 rounded-xl border border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-800 text-[11px] font-bold flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
-            >
-              <FileSpreadsheet className="w-3.5 h-3.5 text-blue-900 shrink-0" />
-              Referans Tablo
-            </button>
-
-            <button
-              type="button"
-              onClick={handleLoadRealisticCameraSample}
-              disabled={ocrLoading || benchmarkRunning}
-              className="w-full py-2 px-2.5 rounded-xl border border-slate-300 bg-slate-100 hover:bg-slate-200 text-slate-900 text-[11px] font-bold flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
-            >
-              <Camera className="w-3.5 h-3.5 text-blue-900 shrink-0" />
-              Gerçek Fotoğraf
-            </button>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-            <button
-              type="button"
-              onClick={handleLoadChallengingSample}
-              disabled={ocrLoading || benchmarkRunning}
-              className="w-full py-2 px-2.5 rounded-xl border border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-800 text-[11px] font-bold flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
-            >
-              <Sparkles className="w-3.5 h-3.5 text-slate-700 shrink-0" />
-              Eğik / Eksik Liste
-            </button>
-
-            <button
-              type="button"
-              onClick={handleRunRealisticBenchmarkSuite}
-              disabled={ocrLoading || benchmarkRunning}
-              className="w-full py-2 px-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-900 text-[11px] font-bold flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
-            >
-              {benchmarkRunning ? (
-                <Loader2 className="w-3.5 h-3.5 text-blue-900 animate-spin shrink-0" />
-              ) : (
-                <CheckCircle2 className="w-3.5 h-3.5 text-blue-900 shrink-0" />
-              )}
-              Doğruluk Testi
-            </button>
-          </div>
-        </div>
       </div>
 
-      {/* In-App Live Camera & Document Scanner */}
+      {/* Quick Sample Presets */}
+      <div className="grid grid-cols-4 gap-1.5">
+        <button
+          type="button"
+          onClick={handleLoadReferenceSample}
+          disabled={ocrLoading || benchmarkRunning}
+          className="py-1.5 px-2 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-[11px] font-bold flex items-center justify-center gap-1 cursor-pointer"
+        >
+          <FileSpreadsheet className="w-3 h-3 text-blue-900 shrink-0" />
+          Tablo
+        </button>
+        <button
+          type="button"
+          onClick={handleLoadRealisticCameraSample}
+          disabled={ocrLoading || benchmarkRunning}
+          className="py-1.5 px-2 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-[11px] font-bold flex items-center justify-center gap-1 cursor-pointer"
+        >
+          <Camera className="w-3 h-3 text-blue-900 shrink-0" />
+          Foto
+        </button>
+        <button
+          type="button"
+          onClick={handleLoadChallengingSample}
+          disabled={ocrLoading || benchmarkRunning}
+          className="py-1.5 px-2 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-[11px] font-bold flex items-center justify-center gap-1 cursor-pointer"
+        >
+          <Sparkles className="w-3 h-3 text-slate-600 shrink-0" />
+          Eğik
+        </button>
+        <button
+          type="button"
+          onClick={handleRunRealisticBenchmarkSuite}
+          disabled={ocrLoading || benchmarkRunning}
+          className="py-1.5 px-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 text-[11px] font-bold flex items-center justify-center gap-1 cursor-pointer"
+        >
+          {benchmarkRunning ? (
+            <Loader2 className="w-3 h-3 text-blue-900 animate-spin shrink-0" />
+          ) : (
+            <CheckCircle2 className="w-3 h-3 text-blue-900 shrink-0" />
+          )}
+          Test
+        </button>
+      </div>
+
+      {/* Live Camera */}
       {showLiveCameraScanner && (
         <LiveCameraScanner
           disabled={ocrLoading}
@@ -849,61 +746,35 @@ export const LocalOcrVerificationPanel: React.FC<
         />
       )}
 
-      {/* Real Photo OCR Accuracy & Performance Benchmark Suite Report */}
+      {/* Benchmark Summary */}
       {benchmarkSummary && (
-        <div className="border border-slate-300 bg-slate-50 rounded-xl p-3.5 space-y-2.5">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <CheckCircle2 className="w-4 h-4 text-blue-900 shrink-0" />
-              <span className="text-xs font-bold text-slate-900">
-                Gerçek Kamera Fotoğrafları OCR Doğruluk ve Performans Raporu (4 Senaryo)
-              </span>
-            </div>
-            <div className="flex items-center gap-3 text-xs font-mono-num">
-              <span className="font-bold text-blue-900">
-                Karakter Doğruluğu: %{benchmarkSummary.averageCharacterAccuracyPercent}
-              </span>
-              <span className="font-bold text-blue-900">
-                Satır Kimlik Eşleşmesi: %{benchmarkSummary.averageRowIdentityMatchRate}
-              </span>
-              <span className="text-slate-700">
-                Toplam Süre: {benchmarkSummary.totalDurationMs} ms
-              </span>
-              <button
-                type="button"
-                onClick={() => setBenchmarkSummary(null)}
-                className="text-[11px] font-semibold text-slate-500 hover:text-slate-800 cursor-pointer"
-              >
-                Gizle
-              </button>
-            </div>
+        <div className="border border-slate-200 bg-slate-50 rounded-xl p-3 space-y-2 text-xs font-mono-num">
+          <div className="flex items-center justify-between gap-2">
+            <span className="font-bold text-blue-900">
+              %{benchmarkSummary.averageCharacterAccuracyPercent} · %
+              {benchmarkSummary.averageRowIdentityMatchRate}
+            </span>
+            <button
+              type="button"
+              onClick={() => setBenchmarkSummary(null)}
+              aria-label="Kapat"
+              className="p-1 text-slate-400 hover:text-slate-800 cursor-pointer"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
           </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <div className="grid grid-cols-2 gap-1.5">
             {benchmarkSummary.scenarios.map((sc) => (
               <div
                 key={sc.scenarioId}
-                className="bg-white border border-slate-200 rounded-lg p-2.5 text-[11px] space-y-1"
+                className="bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 flex items-center justify-between text-[11px]"
               >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-bold text-slate-900">{sc.title}</span>
-                  <span className="font-mono-num font-bold text-blue-900">
-                    %{sc.accuracy.characterAccuracyPercent} · {sc.performance.totalDurationMs}ms
-                  </span>
-                </div>
-                <p className="text-slate-600 leading-snug">{sc.description}</p>
-                <div className="flex flex-wrap items-center gap-2 text-[10px] font-mono-num text-slate-600 pt-0.5">
-                  <span>Okul No: %{sc.accuracy.studentNumberExactMatchRate}</span>
-                  <span>·</span>
-                  <span>Ad/Soyad: %{sc.accuracy.rowIdentityMatchRate}</span>
-                  <span>·</span>
-                  <span>CER: {sc.accuracy.characterErrorRate}</span>
-                  <span>·</span>
-                  <span>
-                    Komşu Satır Karışması:{' '}
-                    {sc.accuracy.zeroCrossRowContamination ? '0 (Yok)' : 'Tespit Edildi'}
-                  </span>
-                </div>
+                <span className="font-sans font-semibold text-slate-800 truncate">
+                  {sc.title}
+                </span>
+                <span className="font-bold text-blue-900 shrink-0 ml-1">
+                  %{sc.accuracy.characterAccuracyPercent}
+                </span>
               </div>
             ))}
           </div>
@@ -913,207 +784,104 @@ export const LocalOcrVerificationPanel: React.FC<
       {ocrError && (
         <div
           role="alert"
-          className="flex items-start gap-2 text-xs text-red-900 bg-red-50 border border-red-200 rounded-xl p-3 font-medium"
+          className="flex items-center gap-2 text-xs text-red-900 bg-red-50 border border-red-200 rounded-xl px-3 py-2 font-semibold"
         >
-          <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-red-700" />
+          <AlertCircle className="w-4 h-4 shrink-0 text-red-700" />
           <span>{ocrError}</span>
         </div>
       )}
 
-      {/* Explicit ML Kit Native Bridge Failure / Fallback Transparency Alert */}
       {ocrOutput?.fallbackOccurred && (
         <div
           role="status"
           data-testid="mlkit-fallback-alert"
-          className="flex items-start gap-2.5 text-xs text-amber-950 bg-amber-50 border border-amber-300 rounded-xl p-3.5 space-y-1"
+          className="flex items-center gap-2 text-xs text-amber-950 bg-amber-50 border border-amber-300 rounded-xl px-3 py-2 font-semibold"
         >
-          <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-amber-700" />
-          <div className="space-y-1">
-            <div className="font-bold text-amber-950">
-              Yerel ML Kit Köprüsü Kullanılamadı — Yedek OCR Motoruna Geçildi
-            </div>
-            <div className="text-[11px] text-amber-900 leading-relaxed">
-              <strong>Hata / Geçiş Nedeni:</strong> {ocrOutput.fallbackReason}
-            </div>
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] font-mono-num pt-0.5 text-amber-950">
-              <span>
-                <strong>İstenen Motor:</strong>{' '}
-                {ocrOutput.requestedEngineName || ocrOutput.requestedEngineId}
-              </span>
-              <span>
-                <strong>Gerçekte Çalışan Motor:</strong> {ocrOutput.engineName}
-              </span>
-            </div>
-          </div>
+          <AlertCircle className="w-4 h-4 shrink-0 text-amber-700" />
+          <span className="truncate">{ocrOutput.engineName}</span>
         </div>
       )}
 
-      {/* Preprocessing & Geometric Diagnostics Toolbar */}
+      {/* Image Tools */}
       {ocrOutput && tableAnalysis && (
-        <div className="border border-slate-200 rounded-xl p-3.5 bg-slate-50/80 space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-200/80 text-[11px]">
+        <div className="border border-slate-200 rounded-xl p-3 bg-slate-50/80 space-y-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <div
               data-testid="actual-running-ocr-engine"
-              className="flex flex-wrap items-center gap-1.5 text-slate-800"
+              className="flex items-center gap-1.5 text-[11px] font-mono-num font-bold text-slate-600"
             >
-              <span className="font-bold text-slate-900">
-                Gerçekte Çalışan Motor:
-              </span>
-              <span className="font-semibold text-slate-900 bg-slate-200/80 border border-slate-300 rounded px-2 py-0.5">
-                {ocrOutput.engineName}
-              </span>
-              {ocrOutput.fallbackOccurred && (
-                <span className="font-semibold text-amber-900 bg-amber-100 border border-amber-300 rounded px-2 py-0.5">
-                  Yedek Motor Devrede
+              <span>{ocrOutput.engineName}</span>
+              {tableAnalysis.surnameOrderAlignmentApplied && (
+                <span
+                  data-testid="surname-order-alignment-badge"
+                  className="px-1.5 py-0.5 rounded bg-white border border-slate-200 text-blue-900"
+                >
+                  {tableAnalysis.surnameOrderAlignmentPairs?.length ?? 0}
                 </span>
               )}
             </div>
 
-            {tableAnalysis.surnameOrderAlignmentApplied && (
-              <div
-                data-testid="surname-order-alignment-badge"
-                className="font-mono-num text-[11px] font-semibold text-blue-900 bg-white border border-slate-300 rounded px-2 py-0.5"
-              >
-                Sıra Koruyan 1-1 Soyadı Eşleştirme:{' '}
-                {tableAnalysis.surnameOrderAlignmentPairs?.length ?? 0} eşleşme
-              </div>
-            )}
-          </div>
-
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap items-center gap-2 text-xs text-slate-700 font-mono-num">
-              <span className="font-bold text-slate-900">
-                Geometrik Analiz Özeti:
-              </span>
-              <span>
-                {ocrOutput.preprocessing.diagnostics.processedWidth}×
-                {ocrOutput.preprocessing.diagnostics.processedHeight}px
-              </span>
-              <span>·</span>
-              <span>
-                Eğim:{' '}
-                {ocrOutput.preprocessing.diagnostics.detectedSkewDeg > 0
-                  ? `+${ocrOutput.preprocessing.diagnostics.detectedSkewDeg}°`
-                  : `${ocrOutput.preprocessing.diagnostics.detectedSkewDeg}°`}
-              </span>
-              <span>·</span>
-              <span>
-                Kontrast: %{ocrOutput.preprocessing.diagnostics.contrastScore}
-              </span>
-              <span>·</span>
-              <span>{tableAnalysis.columns.length} Sütun</span>
-              <span>·</span>
-              <span>{studentCandidateCount} Öğrenci Adayı{emptyGapCount > 0 ? ` · ${emptyGapCount} Okunamayan Boşluk` : ''}</span>
-              {performanceMetrics && (
-                <>
-                  <span>·</span>
-                  <span className="text-blue-900 font-semibold">
-                    Süre: {performanceMetrics.totalDurationMs} ms ({performanceMetrics.throughputRowsPerSec} satır/sn)
-                  </span>
-                </>
-              )}
-            </div>
-
-            <div className="flex flex-wrap items-center gap-1.5">
+            <div className="flex items-center gap-1.5">
               <button
                 type="button"
                 onClick={handleRotate90}
-                className="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-xs font-semibold text-slate-700 flex items-center gap-1 cursor-pointer"
+                aria-label="90 derece döndür"
+                className="px-2 py-1 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 text-xs font-mono-num font-bold text-slate-700 flex items-center gap-1 cursor-pointer"
               >
                 <RotateCw className="w-3.5 h-3.5" />
-                90° Döndür ({manualRotation}°)
+                {manualRotation}°
               </button>
 
               <button
                 type="button"
                 onClick={() => setShowColumnMapper(!showColumnMapper)}
-                className={`px-2.5 py-1.5 rounded-lg border text-xs font-semibold flex items-center gap-1 cursor-pointer ${
+                className={`px-2 py-1 rounded-lg border text-xs font-bold flex items-center gap-1 cursor-pointer ${
                   showColumnMapper || tableAnalysis.headerlessRecoveryRequired
                     ? 'bg-amber-100 border-amber-400 text-amber-950'
-                    : 'bg-white border-slate-300 text-slate-700 hover:bg-slate-100'
+                    : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-100'
                 }`}
               >
                 <Columns className="w-3.5 h-3.5" />
-                Sütun Eşleştirme ({tableAnalysis.headerDetected ? 'Başlıklı' : 'Başlıksız Kurtarma'})
+                Sütun
               </button>
 
               <button
                 type="button"
                 onClick={() => setShowFullPhotoOverlay(!showFullPhotoOverlay)}
-                className={`px-2.5 py-1.5 rounded-lg border text-xs font-semibold flex items-center gap-1 cursor-pointer ${
+                aria-label="Harita"
+                className={`p-1.5 rounded-lg border cursor-pointer ${
                   showFullPhotoOverlay
                     ? 'bg-blue-900 border-blue-900 text-white'
-                    : 'bg-white border-slate-300 text-slate-700 hover:bg-slate-100'
+                    : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-100'
                 }`}
               >
                 <Eye className="w-3.5 h-3.5" />
-                {showFullPhotoOverlay ? 'Tam Tabloyu Gizle' : 'Tam Tablo Haritası'}
               </button>
             </div>
           </div>
 
-          {ocrOutput.preprocessing.diagnostics.qualityWarnings.filter(
-            (w) =>
-              !w.startsWith('[Motor Bilgilendirmesi]') &&
-              !w.startsWith('[ML Kit Hatası')
-          ).length > 0 && (
-            <div className="text-[11px] text-amber-900 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 space-y-0.5">
-              {ocrOutput.preprocessing.diagnostics.qualityWarnings
-                .filter(
-                  (w) =>
-                    !w.startsWith('[Motor Bilgilendirmesi]') &&
-                    !w.startsWith('[ML Kit Hatası')
-                )
-                .map((w, idx) => (
-                  <div key={idx}>• {w}</div>
-                ))}
-            </div>
-          )}
-
-          {/* Headerless Recovery / Column Role Assignment Panel */}
           {(showColumnMapper || tableAnalysis.headerlessRecoveryRequired) && (
-            <div className="bg-white border border-amber-300 rounded-xl p-3 space-y-2.5">
-              <div className="flex items-center justify-between gap-2">
-                <div className="text-xs font-bold text-slate-900">
-                  {tableAnalysis.headerDetected
-                    ? 'Geometrik Sütun Başlıkları ve Rol Eşleştirmesi'
-                    : 'Başlıksız Tablo Kurtarma — Sütun Rollerini Doğrulayın'}
-                </div>
-                <span className="text-[11px] text-slate-500">
-                  Sütun rolünü değiştirdiğinizde satırlar koordinatlarına göre anında yeniden eşleştirilir
-                </span>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-5 gap-2">
-                {tableAnalysis.columns.filter((col) => col.role !== 'gender').map((col) => (
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 bg-white border border-amber-200 rounded-xl p-2.5">
+              {tableAnalysis.columns
+                .filter((col) => col.role !== 'gender')
+                .map((col) => (
                   <div
                     key={col.columnIndex}
-                    className="p-2 rounded-lg border border-slate-200 bg-slate-50 space-y-1"
+                    className="p-1.5 rounded-lg bg-slate-50 border border-slate-200 space-y-1"
                   >
-                    <div className="flex items-center justify-between text-[10px] font-mono-num text-slate-500">
-                      <span>Sütun #{col.columnIndex + 1}</span>
-                      <span>
-                        x:{col.x0}..{col.x1}
-                      </span>
-                    </div>
-                    <div
-                      className="text-xs font-bold text-slate-800 truncate"
-                      title={col.headerText}
-                    >
-                      Başlık: {col.headerText || 'Yok'}
+                    <div className="text-[10px] font-mono-num font-bold text-slate-500 truncate">
+                      #{col.columnIndex + 1} {col.headerText}
                     </div>
                     <select
-                      aria-label={`${col.columnIndex + 1}. Sütun Rolü`}
-                      value={
-                        manualColumnRoles[col.columnIndex] ?? col.role
-                      }
+                      aria-label={`${col.columnIndex + 1} Sütun`}
+                      value={manualColumnRoles[col.columnIndex] ?? col.role}
                       onChange={(e) =>
                         handleColumnRoleChange(
                           col.columnIndex,
                           e.target.value as ColumnRole
                         )
                       }
-                      className="w-full px-2 py-1.5 text-xs font-semibold bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-900"
+                      className="w-full px-1.5 py-1 text-xs font-semibold bg-white border border-slate-300 rounded"
                     >
                       {Object.entries(COLUMN_ROLE_LABELS).map(
                         ([roleKey, label]) => (
@@ -1125,68 +893,53 @@ export const LocalOcrVerificationPanel: React.FC<
                     </select>
                   </div>
                 ))}
-              </div>
             </div>
           )}
 
-          {/* Optional Full Table Coordinate Overlay */}
           {showFullPhotoOverlay && (
             <div className="bg-white border border-slate-200 rounded-xl p-2 overflow-x-auto">
-              <div className="text-[11px] font-semibold text-slate-600 mb-1.5">
-                Önişlenmiş Tablo Görseli ve Tespit Edilen Fiziksel Satır / Sütun Kutuları:
-              </div>
               <canvas
                 ref={fullPhotoCanvasRef}
-                className="max-w-full h-auto border border-slate-200 rounded"
+                className="max-w-full h-auto rounded"
               />
             </div>
           )}
 
-          {/* Physical Photo Row Zoom Inspector */}
           {inspectedRow && (
-            <div className="bg-white border border-slate-200 rounded-xl p-3 space-y-2">
-              <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="bg-white border border-slate-200 rounded-xl p-2.5 space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-mono-num font-bold text-slate-800 flex items-center gap-1.5">
+                  <ZoomIn className="w-3.5 h-3.5 text-blue-900" />#
+                  {inspectedRow.rowIndex}
+                </span>
                 <div className="flex items-center gap-2">
-                  <ZoomIn className="w-4 h-4 text-blue-900 shrink-0" />
-                  <span className="text-xs font-bold text-slate-900">
-                    Fiziksel Satır Yakınlaştırma (Satır #{inspectedRow.rowIndex}{' '}
-                    · Kaynak: {inspectedRow.physicalRowId})
-                  </span>
-                </div>
-
-                <div className="flex items-center gap-2">
-                  <label
-                    htmlFor="ocr-row-zoom-slider"
-                    className="text-[11px] font-semibold text-slate-600"
-                  >
-                    Büyütme: {zoomScale.toFixed(2)}x
-                  </label>
                   <input
                     id="ocr-row-zoom-slider"
+                    aria-label="Yakınlaştır"
                     type="range"
                     min="1"
                     max="2.2"
                     step="0.15"
                     value={zoomScale}
                     onChange={(e) => setZoomScale(Number(e.target.value))}
-                    className="w-24 accent-blue-900 cursor-pointer"
+                    className="w-20 accent-blue-900 cursor-pointer"
                   />
                   <button
                     type="button"
                     onClick={() => handleReReadSingleRow(inspectedRow.rowId)}
-                    className="px-2.5 py-1 rounded-lg border border-slate-300 bg-slate-50 hover:bg-slate-100 text-[11px] font-semibold text-slate-700 flex items-center gap-1 cursor-pointer"
+                    aria-label="Yeniden oku"
+                    className="p-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 cursor-pointer"
                   >
-                    <RefreshCw className="w-3 h-3" />
-                    Hücreyi Yerel Yeniden Oku
+                    <RefreshCw className="w-3.5 h-3.5" />
                   </button>
                 </div>
               </div>
 
-              <div className="overflow-x-auto bg-slate-100/80 border border-slate-200 rounded-lg p-2 flex items-center justify-center">
+              <div className="overflow-x-auto bg-slate-100/80 border border-slate-200 rounded-lg p-1.5 flex items-center justify-center">
                 <canvas
                   ref={rowCropCanvasRef}
                   data-testid="ocr-row-crop-canvas"
-                  className="max-w-full h-auto rounded bg-white shadow-2xs"
+                  className="max-w-full h-auto rounded bg-white"
                 />
               </div>
             </div>
@@ -1194,35 +947,15 @@ export const LocalOcrVerificationPanel: React.FC<
         </div>
       )}
 
-      {/* Teacher Verification Table & Bulk Approval / Atomic Commit Controls */}
+      {/* Verification Table */}
       {rows.length > 0 && (
-        <div className="border border-slate-200 rounded-xl p-4 bg-white space-y-3.5">
-          <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-slate-200">
-            <div>
-              <h3 className="text-sm font-bold text-slate-900">
-                Öğretmen Doğrulama Tablosu ({studentCandidateCount} Öğrenci Adayı)
-                {emptyGapCount > 0 && ` · ${emptyGapCount} Okunamayan Boşluk`}
-              </h3>
-              <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600 mt-0.5 font-mono-num">
-                <span className="text-slate-800 font-semibold">
-                  {highReliabilityCount} Güvenilir
-                </span>
-                <span>·</span>
-                <span className="text-amber-800 font-semibold">
-                  {reviewRequiredCount} İnceleme Gerekli
-                </span>
-                <span>·</span>
-                <span className="text-red-800 font-semibold">
-                  {invalidRowCount} Eksik/Hatalı
-                </span>
-                <span>·</span>
-                <span className="text-blue-900 font-bold">
-                  Onaylanan: {approvedCount}/{rows.length}
-                </span>
-              </div>
-            </div>
+        <div className="border border-slate-200 rounded-xl p-3 bg-white space-y-3">
+          <div className="flex items-center justify-between gap-2 pb-2 border-b border-slate-200">
+            <span className="text-xs font-mono-num font-bold text-blue-900">
+              {approvedCount}/{rows.length}
+            </span>
 
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex items-center gap-1.5">
               <button
                 type="button"
                 onClick={() => {
@@ -1234,10 +967,10 @@ export const LocalOcrVerificationPanel: React.FC<
                   setRows(res.rows);
                 }}
                 disabled={highReliabilityCount === 0}
-                className="px-3 py-2 rounded-lg text-xs font-bold bg-slate-100 text-slate-900 border border-slate-300 hover:bg-slate-200 disabled:opacity-40 flex items-center gap-1.5 cursor-pointer"
+                className="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-900 border border-slate-200 hover:bg-slate-200 disabled:opacity-40 flex items-center gap-1 cursor-pointer font-mono-num"
               >
                 <CheckCircle2 className="w-3.5 h-3.5 text-blue-900" />
-                Güvenilir Satırları Toplu Onayla ({highReliabilityCount})
+                Onayla ({highReliabilityCount})
               </button>
 
               <button
@@ -1249,14 +982,15 @@ export const LocalOcrVerificationPanel: React.FC<
                   setSourceGrayImage(null);
                   setOcrError(null);
                 }}
-                className="px-2.5 py-2 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 border border-slate-200 hover:bg-slate-50 cursor-pointer"
+                aria-label="Temizle"
+                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-800 border border-slate-200 cursor-pointer"
               >
-                Temizle
+                <Trash2 className="w-3.5 h-3.5" />
               </button>
             </div>
           </div>
 
-          <div className="space-y-2.5 max-h-[680px] overflow-y-auto pr-1">
+          <div className="space-y-2 max-h-[520px] overflow-y-auto pr-0.5">
             {rows.map((row) => {
               const isInspected = inspectedRow?.rowId === row.rowId;
               const isGapCandidate = row.rowKind === 'missing_gap_candidate';
@@ -1265,7 +999,7 @@ export const LocalOcrVerificationPanel: React.FC<
                 <div
                   key={row.rowId}
                   onClick={() => setInspectedRowId(row.rowId)}
-                  className={`p-3 rounded-xl border transition-all space-y-2 ${
+                  className={`p-2.5 rounded-xl border transition-all space-y-2 ${
                     isGapCandidate
                       ? 'bg-amber-50/90 border-amber-300'
                       : row.validationErrors.length > 0
@@ -1277,50 +1011,35 @@ export const LocalOcrVerificationPanel: React.FC<
                       : 'bg-white border-slate-200 hover:border-slate-300'
                   }`}
                 >
-                  {/* Row Top Metadata & Approval Action */}
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex flex-wrap items-center gap-2 text-xs font-mono-num">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 text-[11px] font-mono-num">
                       <span className="font-bold text-slate-900">
-                        Satır #{row.rowIndex}
+                        #{row.rowIndex}
                       </span>
-                      {row.sequenceNumber !== null && (
-                        <span className="text-slate-600">
-                          (Basılı Sıra: {row.sequenceNumber})
-                        </span>
-                      )}
-                      <span className="text-slate-400">·</span>
-                      <span className="text-[11px] text-slate-500">
-                        y:{row.rowBbox.y0}..{row.rowBbox.y1}px
+                      <span
+                        className={`font-bold ${
+                          row.reliabilityLevel === 'high'
+                            ? 'text-emerald-700'
+                            : row.reliabilityLevel === 'review_required'
+                            ? 'text-amber-700'
+                            : 'text-red-700'
+                        }`}
+                      >
+                        %{row.confidence}
                       </span>
-                      <span className="text-slate-400">·</span>
-                      {row.reliabilityLevel === 'high' ? (
-                        <span className="text-slate-800 font-semibold">
-                          Yüksek Güven (%{row.confidence})
-                        </span>
-                      ) : row.reliabilityLevel === 'review_required' ? (
-                        <span className="text-amber-800 font-semibold">
-                          İnceleme Gerekli (%{row.confidence})
-                        </span>
-                      ) : (
-                        <span className="text-red-800 font-bold">
-                          {isGapCandidate
-                            ? 'Belirsiz / Okunamayan Satır Boşluğu'
-                            : 'Eksik veya Hatalı Alan'}
-                        </span>
-                      )}
                     </div>
 
-                    <div className="flex items-center gap-1.5">
+                    <div className="flex items-center gap-1">
                       <button
                         type="button"
                         onClick={(e) => {
                           e.stopPropagation();
                           setInspectedRowId(row.rowId);
                         }}
-                        className="px-2 py-1 rounded text-[11px] font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 flex items-center gap-1 cursor-pointer"
+                        aria-label="Yakınlaştır"
+                        className="p-1.5 rounded-lg text-slate-500 bg-slate-100 hover:bg-slate-200 cursor-pointer"
                       >
-                        <ZoomIn className="w-3 h-3" />
-                        Satırı Göster
+                        <ZoomIn className="w-3.5 h-3.5" />
                       </button>
 
                       <button
@@ -1337,19 +1056,16 @@ export const LocalOcrVerificationPanel: React.FC<
                             )
                           );
                         }}
-                        aria-label={`${row.rowIndex}. satırı ${
-                          row.approvedByTeacher ? 'onayını kaldır' : 'onayla'
-                        }`}
-                        className={`px-3 py-1 rounded-lg text-xs font-bold flex items-center gap-1 cursor-pointer transition-colors ${
+                        aria-label={row.approvedByTeacher ? 'Onaylı' : 'Onayla'}
+                        className={`px-2 py-1 rounded-lg text-xs font-bold flex items-center gap-1 cursor-pointer transition-colors ${
                           row.approvedByTeacher
-                            ? 'bg-blue-900 text-white hover:bg-blue-950'
+                            ? 'bg-blue-900 text-white'
                             : row.validationErrors.length > 0
                             ? 'bg-slate-100 text-slate-400 cursor-not-allowed'
                             : 'bg-slate-800 text-white hover:bg-slate-900'
                         }`}
                       >
                         <Check className="w-3.5 h-3.5" />
-                        {row.approvedByTeacher ? 'Onaylandı' : 'Onayla'}
                       </button>
 
                       <button
@@ -1358,114 +1074,91 @@ export const LocalOcrVerificationPanel: React.FC<
                           e.stopPropagation();
                           handleDeleteCandidateRow(row.rowId);
                         }}
-                        aria-label={`${row.rowIndex}. satırı sil`}
-                        className="p-1.5 text-slate-400 hover:text-red-600 rounded hover:bg-red-50 cursor-pointer"
-                        title="Satırı listeden çıkar"
+                        aria-label="Sil"
+                        className="p-1.5 text-slate-400 hover:text-red-600 rounded-lg cursor-pointer"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
                     </div>
                   </div>
 
-                  {/* Editable Identity Inputs (Okul No, Ad, Soyad) */}
-                  <div className="grid grid-cols-1 sm:grid-cols-12 gap-2">
-                    <div className="sm:col-span-3">
-                      <label className="block text-[10px] font-bold text-slate-600 mb-0.5">
-                        Okul No
-                      </label>
-                      <input
-                        type="text"
-                        aria-label={`${row.rowIndex}. Satır Okul Numarası`}
-                        value={row.studentNumber}
-                        placeholder="Okul No"
-                        onChange={(e) =>
-                          setRows((prev) =>
-                            updateOcrRowIdentityField(
-                              prev,
-                              row.rowId,
-                              'studentNumber',
-                              e.target.value,
-                              ocrOutput?.words ?? [],
-                              existingClassroomStudents
-                            )
+                  <div className="grid grid-cols-12 gap-1.5">
+                    <input
+                      type="text"
+                      aria-label={`${row.rowIndex} No`}
+                      value={row.studentNumber}
+                      placeholder="No"
+                      onChange={(e) =>
+                        setRows((prev) =>
+                          updateOcrRowIdentityField(
+                            prev,
+                            row.rowId,
+                            'studentNumber',
+                            e.target.value,
+                            ocrOutput?.words ?? [],
+                            existingClassroomStudents
                           )
-                        }
-                        className={`w-full px-2.5 py-1.5 text-xs font-mono-num font-bold rounded-lg border ${
-                          !row.studentNumber ||
-                          row.uncertaintyFlags.includes(
-                            'DUPLICATE_STUDENT_NUMBER'
-                          )
-                            ? 'border-red-400 bg-white'
-                            : 'border-slate-300 bg-white'
-                        }`}
-                      />
-                    </div>
+                        )
+                      }
+                      className={`col-span-3 px-2 py-1 text-xs font-mono-num font-bold rounded-lg border ${
+                        !row.studentNumber ||
+                        row.uncertaintyFlags.includes('DUPLICATE_STUDENT_NUMBER')
+                          ? 'border-red-400 bg-white'
+                          : 'border-slate-300 bg-white'
+                      }`}
+                    />
 
-                    <div className="sm:col-span-5">
-                      <label className="block text-[10px] font-bold text-slate-600 mb-0.5">
-                        Adı (Çok Sözcüklü Destekli)
-                      </label>
-                      <input
-                        type="text"
-                        aria-label={`${row.rowIndex}. Satır Öğrenci Adı`}
-                        value={row.firstName}
-                        placeholder="Adı (Örn: AYŞE NUR)"
-                        onChange={(e) =>
-                          setRows((prev) =>
-                            updateOcrRowIdentityField(
-                              prev,
-                              row.rowId,
-                              'firstName',
-                              e.target.value,
-                              ocrOutput?.words ?? [],
-                              existingClassroomStudents
-                            )
+                    <input
+                      type="text"
+                      aria-label={`${row.rowIndex} Ad`}
+                      value={row.firstName}
+                      placeholder="Ad"
+                      onChange={(e) =>
+                        setRows((prev) =>
+                          updateOcrRowIdentityField(
+                            prev,
+                            row.rowId,
+                            'firstName',
+                            e.target.value,
+                            ocrOutput?.words ?? [],
+                            existingClassroomStudents
                           )
-                        }
-                        className={`w-full px-2.5 py-1.5 text-xs font-semibold rounded-lg border ${
-                          row.firstName.trim().length < 2
-                            ? 'border-red-400 bg-white'
-                            : 'border-slate-300 bg-white'
-                        }`}
-                      />
-                    </div>
+                        )
+                      }
+                      className={`col-span-5 px-2 py-1 text-xs font-semibold rounded-lg border ${
+                        row.firstName.trim().length < 2
+                          ? 'border-red-400 bg-white'
+                          : 'border-slate-300 bg-white'
+                      }`}
+                    />
 
-                    <div className="sm:col-span-4">
-                      <label className="block text-[10px] font-bold text-slate-600 mb-0.5">
-                        Soyadı
-                      </label>
-                      <input
-                        type="text"
-                        aria-label={`${row.rowIndex}. Satır Öğrenci Soyadı`}
-                        value={row.lastName}
-                        placeholder="Soyadı (Örn: ÇELİK)"
-                        onChange={(e) =>
-                          setRows((prev) =>
-                            updateOcrRowIdentityField(
-                              prev,
-                              row.rowId,
-                              'lastName',
-                              e.target.value,
-                              ocrOutput?.words ?? [],
-                              existingClassroomStudents
-                            )
+                    <input
+                      type="text"
+                      aria-label={`${row.rowIndex} Soyad`}
+                      value={row.lastName}
+                      placeholder="Soyad"
+                      onChange={(e) =>
+                        setRows((prev) =>
+                          updateOcrRowIdentityField(
+                            prev,
+                            row.rowId,
+                            'lastName',
+                            e.target.value,
+                            ocrOutput?.words ?? [],
+                            existingClassroomStudents
                           )
-                        }
-                        className={`w-full px-2.5 py-1.5 text-xs font-semibold rounded-lg border ${
-                          row.lastName.trim().length < 2
-                            ? 'border-red-400 bg-white'
-                            : 'border-slate-300 bg-white'
-                        }`}
-                      />
-                    </div>
+                        )
+                      }
+                      className={`col-span-4 px-2 py-1 text-xs font-semibold rounded-lg border ${
+                        row.lastName.trim().length < 2
+                          ? 'border-red-400 bg-white'
+                          : 'border-slate-300 bg-white'
+                      }`}
+                    />
                   </div>
 
-                  {/* Non-Destructive Alternative OCR Suggestions */}
                   {row.suggestions.length > 0 && (
-                    <div className="flex flex-wrap items-center gap-1.5 pt-1">
-                      <span className="text-[11px] font-bold text-amber-900">
-                        Alternatif Okuma Önerileri:
-                      </span>
+                    <div className="flex flex-wrap items-center gap-1 pt-0.5">
                       {row.suggestions.map((sug) => (
                         <button
                           key={sug.id}
@@ -1482,41 +1175,18 @@ export const LocalOcrVerificationPanel: React.FC<
                               )
                             );
                           }}
-                          className="px-2.5 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 text-[11px] font-semibold cursor-pointer"
-                          title={sug.reason}
+                          className="px-2 py-0.5 rounded-md bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 text-[11px] font-semibold cursor-pointer"
                         >
-                          {sug.field === 'studentNumber'
-                            ? 'Okul No'
-                            : sug.field === 'firstName'
-                            ? 'Adı'
-                            : 'Soyadı'}
-                          : &ldquo;{sug.suggestedText}&rdquo; Uygula
+                          {sug.suggestedText}
                         </button>
                       ))}
                     </div>
                   )}
 
-                  {/* Uncertainty Reasons & Validation Errors */}
-                  {(row.validationErrors.length > 0 ||
-                    row.uncertaintyReasons.length > 0) && (
-                    <div className="space-y-1 pt-0.5">
-                      {row.validationErrors.map((err, i) => (
-                        <div
-                          key={i}
-                          className="text-[11px] font-semibold text-red-700 flex items-center gap-1"
-                        >
-                          <AlertCircle className="w-3 h-3 shrink-0" />
-                          <span>{err}</span>
-                        </div>
-                      ))}
-                      {row.uncertaintyReasons.map((reason, i) => (
-                        <div
-                          key={i}
-                          className="text-[11px] text-amber-900 flex items-center gap-1"
-                        >
-                          <span>• {reason}</span>
-                        </div>
-                      ))}
+                  {row.validationErrors.length > 0 && (
+                    <div className="text-[11px] font-semibold text-red-700 flex items-center gap-1">
+                      <AlertCircle className="w-3 h-3 shrink-0" />
+                      <span>{row.validationErrors.join(' · ')}</span>
                     </div>
                   )}
                 </div>
@@ -1524,23 +1194,15 @@ export const LocalOcrVerificationPanel: React.FC<
             })}
           </div>
 
-          {/* Atomic Commit Footer */}
-          <div className="pt-2 border-t border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
-            <div className="text-[11px] font-semibold text-slate-700">
-              Onaylanan {approvedCount} / {rows.length} satır kaydedilecek
-            </div>
-
-            <button
-              type="button"
-              onClick={handleAtomicCommit}
-              disabled={!canCommitApprovedRows}
-              className="px-4 py-2.5 rounded-xl text-xs font-bold text-white bg-blue-900 hover:bg-blue-950 disabled:opacity-40 cursor-pointer flex items-center justify-center gap-1.5 shrink-0"
-            >
-              <Check className="w-4 h-4" />
-              Onaylanan {approvedCount} Öğrenciyi {activeClassName} Listesine
-              Kaydet
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={handleAtomicCommit}
+            disabled={!canCommitApprovedRows}
+            className="w-full py-2.5 px-4 rounded-xl text-xs font-bold text-white bg-blue-900 hover:bg-blue-950 disabled:opacity-40 cursor-pointer flex items-center justify-center gap-1.5"
+          >
+            <Check className="w-4 h-4" />
+            Kaydet ({approvedCount})
+          </button>
         </div>
       )}
     </div>

@@ -6,6 +6,7 @@ import {
   Download,
   ShieldCheck,
   Upload,
+  X,
 } from 'lucide-react';
 import {
   MAX_BACKUP_JSON_BYTES,
@@ -70,7 +71,7 @@ export const BackupRestoreModal: React.FC<BackupRestoreModalProps> = ({
     if (!res.ok) {
       setBackupBanner({
         type: 'error',
-        message: res.errorMessage || 'Yedek yerel veritabanına kaydedilemedi.',
+        message: res.errorMessage || 'Hata',
       });
       return;
     }
@@ -93,16 +94,16 @@ export const BackupRestoreModal: React.FC<BackupRestoreModalProps> = ({
       });
 
       if (result.status === 'saved') {
-        setBackupBanner({ type: 'success', message: result.message });
+        setBackupBanner({ type: 'success', message: 'Kaydedildi' });
       } else if (result.status === 'cancelled') {
-        setBackupBanner({ type: 'info', message: result.message });
+        setBackupBanner({ type: 'info', message: 'İptal' });
       } else {
-        setBackupBanner({ type: 'error', message: result.message });
+        setBackupBanner({ type: 'error', message: result.message || 'Hata' });
       }
     } catch {
       setBackupBanner({
         type: 'error',
-        message: 'Yedek dosyası kaydedilirken beklenmeyen bir hata oluştu.',
+        message: 'Hata',
       });
     } finally {
       setIsSavingBackup(false);
@@ -113,11 +114,11 @@ export const BackupRestoreModal: React.FC<BackupRestoreModalProps> = ({
     setBackupBanner(null);
     const result = await restoreBackupViaAndroidSaf({ mode });
     if (result.status === 'restored' && result.state) {
-      await applyRestoredBackupState(result.state, result.message);
+      await applyRestoredBackupState(result.state, 'Yüklendi');
     } else if (result.status === 'cancelled') {
-      setBackupBanner({ type: 'info', message: result.message });
+      setBackupBanner({ type: 'info', message: 'İptal' });
     } else {
-      setBackupBanner({ type: 'error', message: result.message });
+      setBackupBanner({ type: 'error', message: result.message || 'Hata' });
     }
   };
 
@@ -130,9 +131,7 @@ export const BackupRestoreModal: React.FC<BackupRestoreModalProps> = ({
     if (file.size > MAX_BACKUP_JSON_BYTES) {
       setBackupBanner({
         type: 'error',
-        message: `Yedek dosyası boyutu güvenli sınırı (${Math.round(
-          MAX_BACKUP_JSON_BYTES / (1024 * 1024)
-        )} MB) aşıyor.`,
+        message: `>${Math.round(MAX_BACKUP_JSON_BYTES / (1024 * 1024))} MB`,
       });
       e.target.value = '';
       return;
@@ -143,22 +142,15 @@ export const BackupRestoreModal: React.FC<BackupRestoreModalProps> = ({
       if (parsed.status !== 'restored' || !parsed.state) {
         setBackupBanner({
           type: 'error',
-          message:
-            parsed.message ||
-            (mode === 'legacy'
-              ? 'Eski sürüm yedek aktarma işlemi başarısız oldu.'
-              : 'Yedek doğrulaması başarısız oldu.'),
+          message: parsed.message || 'Hata',
         });
         return;
       }
-      await applyRestoredBackupState(parsed.state, parsed.message);
+      await applyRestoredBackupState(parsed.state, 'Yüklendi');
     } catch {
       setBackupBanner({
         type: 'error',
-        message:
-          mode === 'legacy'
-            ? 'Eski sürüm yedek dosyası okunurken bir hata oluştu.'
-            : 'Yedek dosyası okunurken bir hata oluştu.',
+        message: 'Hata',
       });
     } finally {
       e.target.value = '';
@@ -171,48 +163,42 @@ export const BackupRestoreModal: React.FC<BackupRestoreModalProps> = ({
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="Veri Güvenliği, Doğrulanabilir Yedekleme ve Geri Yükleme"
+      aria-label="Yedek"
       onClick={onClose}
       className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4"
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="bg-white border border-slate-200 rounded-2xl max-w-lg w-full p-6 space-y-4 shadow-xl"
+        className="bg-white border border-slate-200 rounded-2xl max-w-md w-full p-5 space-y-4 shadow-xl"
       >
         <div className="flex items-center justify-between border-b border-slate-200 pb-3">
           <div className="flex items-center gap-2">
             <ShieldCheck className="w-5 h-5 text-blue-900" />
-            <h2 className="text-base font-bold text-slate-900">
-              Yedekle ve Geri Yükle
-            </h2>
+            <h2 className="text-base font-bold text-slate-900">Yedek</h2>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="px-3 py-1 text-xs font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg cursor-pointer"
+            aria-label="Kapat"
+            className="p-1.5 text-slate-400 hover:text-slate-900 rounded-lg cursor-pointer"
           >
-            Kapat
+            <X className="w-4 h-4" />
           </button>
         </div>
 
-        <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs">
-          <div className="flex items-center justify-between gap-2">
-            <span className="font-semibold text-slate-700 shrink-0">
-              Bütünlük Özeti (SHA-256):
-            </span>
-            <span
-              className="font-mono-num font-bold text-slate-900 bg-white px-2 py-0.5 rounded border border-slate-300 truncate max-w-[240px]"
-              title={currentChecksum}
-            >
-              {currentChecksum}
-            </span>
-          </div>
+        <div className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs flex items-center justify-between gap-2">
+          <span className="font-mono-num font-bold text-slate-500 shrink-0">
+            SHA-256
+          </span>
+          <span className="font-mono-num font-semibold text-slate-900 truncate">
+            {currentChecksum}
+          </span>
         </div>
 
         {backupBanner && (
           <div
             role="alert"
-            className={`p-3 rounded-xl text-xs font-semibold flex items-center gap-2 ${
+            className={`px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-2 ${
               backupBanner.type === 'success'
                 ? 'bg-slate-100 text-slate-900 border border-slate-300'
                 : backupBanner.type === 'info'
@@ -231,32 +217,30 @@ export const BackupRestoreModal: React.FC<BackupRestoreModalProps> = ({
           </div>
         )}
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div className="grid grid-cols-2 gap-2.5">
           <button
             type="button"
             onClick={() => void handleExportVerifiedBackup()}
             disabled={isSavingBackup}
-            className="p-3.5 rounded-xl bg-blue-900 hover:bg-blue-950 disabled:opacity-60 text-white text-xs font-bold flex items-center justify-center gap-2 cursor-pointer"
+            className="p-3 rounded-xl bg-blue-900 hover:bg-blue-950 disabled:opacity-60 text-white text-xs font-bold flex items-center justify-center gap-2 cursor-pointer"
           >
             <Download className="w-4 h-4" />
-            <span>
-              {isSavingBackup ? 'Konum Seçiliyor...' : 'Yedek İndir (.json)'}
-            </span>
+            <span>{isSavingBackup ? '...' : 'İndir'}</span>
           </button>
 
           {isNativeAndroid ? (
             <button
               type="button"
               onClick={() => void handleNativeSafRestore('verified')}
-              className="p-3.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold flex items-center justify-center gap-2 cursor-pointer text-center"
+              className="p-3 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold flex items-center justify-center gap-2 cursor-pointer"
             >
               <Upload className="w-4 h-4" />
-              <span>Yedek Geri Yükle</span>
+              <span>Yükle</span>
             </button>
           ) : (
-            <label className="p-3.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold flex items-center justify-center gap-2 cursor-pointer text-center">
+            <label className="p-3 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold flex items-center justify-center gap-2 cursor-pointer">
               <Upload className="w-4 h-4" />
-              <span>Yedek Geri Yükle</span>
+              <span>Yükle</span>
               <input
                 type="file"
                 accept="application/json,.json"
@@ -267,23 +251,21 @@ export const BackupRestoreModal: React.FC<BackupRestoreModalProps> = ({
           )}
         </div>
 
-        <div className="p-3 rounded-xl bg-amber-50/70 border border-amber-200 flex items-center justify-between gap-2 text-xs">
-          <span className="font-bold text-amber-950">
-            Eski Sürüm (v1/v2) Yedek:
-          </span>
+        <div className="px-3 py-2 rounded-xl bg-amber-50/70 border border-amber-200 flex items-center justify-between gap-2 text-xs">
+          <span className="font-mono-num font-bold text-amber-950">v1/v2</span>
           {isNativeAndroid ? (
             <button
               type="button"
               onClick={() => void handleNativeSafRestore('legacy')}
-              className="px-3 py-1.5 rounded-lg bg-white hover:bg-amber-100 text-amber-950 border border-amber-300 font-bold flex items-center gap-1.5 cursor-pointer shrink-0"
+              className="px-2.5 py-1 rounded-lg bg-white hover:bg-amber-100 text-amber-950 border border-amber-300 font-bold flex items-center gap-1.5 cursor-pointer shrink-0"
             >
               <Upload className="w-3.5 h-3.5" />
-              <span>Eski Yedek Aktar</span>
+              <span>Aktar</span>
             </button>
           ) : (
-            <label className="px-3 py-1.5 rounded-lg bg-white hover:bg-amber-100 text-amber-950 border border-amber-300 font-bold flex items-center gap-1.5 cursor-pointer shrink-0">
+            <label className="px-2.5 py-1 rounded-lg bg-white hover:bg-amber-100 text-amber-950 border border-amber-300 font-bold flex items-center gap-1.5 cursor-pointer shrink-0">
               <Upload className="w-3.5 h-3.5" />
-              <span>Eski Yedek Aktar</span>
+              <span>Aktar</span>
               <input
                 type="file"
                 accept="application/json,.json"

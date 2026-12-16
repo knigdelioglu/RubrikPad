@@ -105,6 +105,8 @@ export interface EvaluationWorkspaceProps {
   onNavigateTab?: (
     tab: 'evaluate' | 'classes' | 'rubrics' | 'reports' | 'settings'
   ) => void;
+  swipeGradingEnabled?: boolean;
+  onUpdateSwipeGradingEnabled?: (enabled: boolean) => void;
 }
 
 export interface PendingRubricChangeState {
@@ -1517,8 +1519,8 @@ export function useEvaluationController(
       setCompletionNotice(null);
 
       const message = singleStudent
-        ? `${clsLabel} şubesindeki ${singleStudent.fullName} için ${result.targetScoreOutOf100} puan, ölçütlere tam ve yarım/kısmi puanlar karışık dağıtılarak uygulandı.`
-        : `${clsLabel} şubesindeki ${result.appliedStudentIds.length} öğrenciye ${result.targetScoreOutOf100} puan, ölçütlere tam ve yarım/kısmi puanlar karışık dağıtılarak uygulandı.`;
+        ? `${singleStudent.fullName} · ${result.targetScoreOutOf100}`
+        : `${result.appliedStudentIds.length} · ${result.targetScoreOutOf100}`;
       setDistributeFeedback(message);
       setStatusAnnouncement(message);
     },
@@ -1730,7 +1732,7 @@ export function useEvaluationController(
         !result.wasCompleteBefore
       ) {
         setGroupAppliedFeedback(
-          `${targetGroup?.name || 'Grup'} değerlendirmesi tamamlandı ve gruptaki ${result.transferredMemberCount} öğrenciye otomatik aktarıldı.`
+          `${targetGroup?.name || 'Grup'} → ${result.transferredMemberCount}`
         );
         window.setTimeout(() => setGroupAppliedFeedback(null), 4000);
       }
@@ -1891,7 +1893,7 @@ export function useEvaluationController(
         }
       } else {
         setGroupAppliedFeedback(
-          `${group.name} grup değerlendirmesi (${grpCalc.finalScoreOutOf100 ?? 0}/100) gruptaki ${group.studentIds.length} öğrenciye aktarıldı.`
+          `${group.name} · ${grpCalc.finalScoreOutOf100 ?? 0} → ${group.studentIds.length}`
         );
         window.setTimeout(() => setGroupAppliedFeedback(null), 4000);
       }
@@ -1911,7 +1913,7 @@ export function useEvaluationController(
     if (res.transferredGroupCount > 0) {
       onUpdateSession(res.updatedSession);
       setGroupAppliedFeedback(
-        `Tamamlanan ${res.transferredGroupCount} grubun değerlendirmesi toplam ${res.transferredStudentCount} öğrenciye aktarıldı.`
+        `${res.transferredGroupCount} → ${res.transferredStudentCount}`
       );
       window.setTimeout(() => setGroupAppliedFeedback(null), 4000);
     }

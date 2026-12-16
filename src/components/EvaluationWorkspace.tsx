@@ -1,5 +1,6 @@
 import React, { Suspense, lazy } from 'react';
 import { IndividualEvaluationView } from './evaluation/IndividualEvaluationView.tsx';
+import { SwipeCardEvaluationView } from './evaluation/SwipeCardEvaluationView.tsx';
 import { ClassScoreDistributeBar } from './evaluation/ClassScoreDistributeBar.tsx';
 import { SessionEmptyLauncher } from './evaluation/SessionEmptyLauncher.tsx';
 import {
@@ -33,10 +34,12 @@ const GroupEvaluationView = lazy(() =>
 );
 
 const ViewLoadingFallback = (
-  <div className="w-full py-12 flex items-center justify-center">
-    <div className="px-4 py-2 rounded-xl bg-white border border-slate-200 text-xs font-semibold text-slate-600 shadow-2xs">
-      Görünüm yükleniyor...
-    </div>
+  <div
+    className="w-full py-16 flex items-center justify-center"
+    role="status"
+    aria-label="Yükleniyor"
+  >
+    <div className="w-6 h-6 rounded-full border-2 border-slate-300 border-t-blue-900 animate-spin" />
   </div>
 );
 
@@ -106,6 +109,20 @@ export const EvaluationWorkspace: React.FC<EvaluationWorkspaceProps> = (
             />
           )}
         </Suspense>
+      </>
+    );
+  }
+
+  if (props.swipeGradingEnabled && activeSession.mode === 'individual') {
+    return (
+      <>
+        <div className="sr-only" role="status" aria-live="polite">
+          {controller.statusAnnouncement}
+        </div>
+        <SwipeCardEvaluationView
+          controller={controller}
+          onExitSwipeMode={() => props.onUpdateSwipeGradingEnabled?.(false)}
+        />
       </>
     );
   }

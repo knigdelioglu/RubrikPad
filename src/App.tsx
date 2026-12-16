@@ -9,6 +9,7 @@ import {
   Settings,
   ShieldCheck,
   Users,
+  X,
 } from 'lucide-react';
 import { AppStateProvider, useAppState } from './state/index.ts';
 import { EvaluationWorkspace } from './components/EvaluationWorkspace.tsx';
@@ -53,10 +54,12 @@ type ActiveTab =
   | 'settings';
 
 const TabLoadingFallback: React.FC = () => (
-  <div className="w-full px-4 sm:px-6 lg:px-8 py-12 flex items-center justify-center">
-    <div className="px-4 py-2.5 rounded-xl bg-white border border-slate-200 text-xs font-semibold text-slate-600 shadow-2xs">
-      Modül yükleniyor...
-    </div>
+  <div
+    className="w-full py-16 flex items-center justify-center"
+    role="status"
+    aria-label="Yükleniyor"
+  >
+    <div className="w-6 h-6 rounded-full border-2 border-slate-300 border-t-blue-900 animate-spin" />
   </div>
 );
 
@@ -75,6 +78,7 @@ const AppShell: React.FC = () => {
     selectedSubject,
     institutionSettings,
     themeMode,
+    swipeGradingEnabled,
     isStorageHydrated,
     recoveryBanner,
     storageSaveError,
@@ -99,6 +103,7 @@ const AppShell: React.FC = () => {
     archiveSession,
     updateInstitutionSettings,
     updateThemeMode,
+    updateSwipeGradingEnabled,
     migrateExistingSpeakingScores,
   } = useAppState();
 
@@ -125,103 +130,106 @@ const AppShell: React.FC = () => {
   };
 
   const navTabClass = (tab: ActiveTab) =>
-    `px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 whitespace-nowrap transition-all cursor-pointer border ${
+    `px-2.5 sm:px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 whitespace-nowrap transition-all cursor-pointer border [&>span]:hidden sm:[&>span]:inline ${
       activeTab === tab
         ? 'bg-blue-900 text-white border-blue-950 shadow-xs'
         : 'bg-slate-50 text-slate-700 border-slate-300 hover:border-slate-400 hover:bg-slate-100 hover:text-slate-950'
     }`;
 
   const iconClass = (tab: ActiveTab) =>
-    `w-3.5 h-3.5 ${activeTab === tab ? 'text-white' : 'text-slate-600'}`;
+    `w-4 h-4 sm:w-3.5 sm:h-3.5 shrink-0 ${activeTab === tab ? 'text-white' : 'text-slate-600'}`;
 
   return (
     <div className="min-h-screen flex flex-col bg-slate-100 text-slate-900">
       {/* Top Navigation Bar */}
       <header className="no-print sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-300 shadow-2xs">
-        <div className="w-full px-4 sm:px-6 lg:px-8 h-15 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5">
+        <div className="w-full px-3 sm:px-6 lg:px-8 h-15 flex items-center justify-between gap-2 sm:gap-3">
+          <div className="flex items-center gap-2.5 shrink-0">
             <img
               src="/icon.png"
-              alt="RubrikPad Logosu"
+              alt="RubrikPad"
               className="w-8 h-8 rounded-lg shadow-xs object-cover border border-slate-200"
             />
-            <div>
-              <span className="font-bold text-slate-900 text-sm tracking-tight">
-                RubrikPad
-              </span>
-            </div>
+            <span className="font-bold text-slate-900 text-sm tracking-tight hidden md:inline">
+              RubrikPad
+            </span>
           </div>
 
           <nav
-            className="flex items-center gap-1.5 overflow-x-auto"
-            aria-label="Ana Gezinme Menüsü"
+            className="flex items-center gap-1 sm:gap-1.5 overflow-x-auto"
+            aria-label="Gezinme"
           >
             <button
               type="button"
+              aria-label="Değerlendir"
               onClick={() => setActiveTab('evaluate')}
               className={navTabClass('evaluate')}
             >
               <ClipboardCheck className={iconClass('evaluate')} />
-              <span>1. Değerlendirme Ekranı</span>
+              <span>Değerlendir</span>
             </button>
 
             <button
               type="button"
+              aria-label="Sınıflar"
               onClick={() => setActiveTab('classes')}
               data-testid="nav-tab-classes"
               className={navTabClass('classes')}
             >
               <Users className={iconClass('classes')} />
-              <span>2. Sınıflar</span>
+              <span>Sınıflar</span>
             </button>
 
             <button
               type="button"
+              aria-label="Rubrikler"
               onClick={() => setActiveTab('rubrics')}
               className={navTabClass('rubrics')}
             >
               <BookOpen className={iconClass('rubrics')} />
-              <span>3. Rubrik Kütüphanesi</span>
+              <span>Rubrikler</span>
             </button>
 
             <button
               type="button"
+              aria-label="Raporlar"
               onClick={() => setActiveTab('reports')}
               className={navTabClass('reports')}
             >
               <BarChart3 className={iconClass('reports')} />
-              <span>4. Gelişim &amp; Raporlar</span>
+              <span>Raporlar</span>
             </button>
 
             <button
               type="button"
+              aria-label="Arşiv"
               onClick={() => setActiveTab('archive')}
               className={navTabClass('archive')}
             >
               <Archive className={iconClass('archive')} />
-              <span>5. Arşiv</span>
+              <span>Arşiv</span>
             </button>
 
             <button
               type="button"
+              aria-label="Ayarlar"
               onClick={() => setActiveTab('settings')}
               data-testid="nav-tab-settings"
               className={navTabClass('settings')}
             >
               <Settings className={iconClass('settings')} />
-              <span>6. Ayarlar</span>
+              <span>Ayarlar</span>
             </button>
           </nav>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center shrink-0">
             <button
               type="button"
               onClick={() => setShowDataModal(true)}
-              className="px-3 py-1.5 text-xs font-semibold text-slate-800 bg-slate-100 hover:bg-slate-200 border border-slate-300 rounded-xl flex items-center gap-1.5 cursor-pointer transition-colors"
-              title="Doğrulanabilir Yedekleme ve Geri Yükleme (IndexedDB + Checksum)"
+              aria-label="Yedekle"
+              className="w-9 h-9 text-slate-800 bg-slate-100 hover:bg-slate-200 border border-slate-300 rounded-xl flex items-center justify-center cursor-pointer transition-colors"
             >
-              <ShieldCheck className="w-3.5 h-3.5 text-blue-900" />
-              <span className="hidden md:inline">Yedekle / Geri Yükle</span>
+              <ShieldCheck className="w-4 h-4 text-blue-900" />
             </button>
           </div>
         </div>
@@ -231,47 +239,46 @@ const AppShell: React.FC = () => {
       {storageSaveError && (
         <div
           role="alert"
-          className="bg-red-50 border-b border-red-200 px-4 py-2.5 text-xs text-red-900"
+          className="bg-red-50 border-b border-red-200 px-4 py-2 text-xs text-red-900"
         >
           <div className="w-full px-4 sm:px-6 lg:px-8 flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2 font-semibold">
               <AlertTriangle className="w-4 h-4 text-red-700 shrink-0" />
-              <span>Veri Kaydetme Uyarısı: {storageSaveError}</span>
+              <span>{storageSaveError}</span>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1.5">
               <button
                 type="button"
                 onClick={() => void handleEmergencyBackupExport()}
                 disabled={isExportingEmergency}
-                className="px-2.5 py-1 rounded bg-red-700 text-white font-bold hover:bg-red-800 disabled:opacity-60 cursor-pointer"
+                className="px-2.5 py-1 rounded-lg bg-red-700 text-white font-bold hover:bg-red-800 disabled:opacity-60 cursor-pointer"
               >
-                {isExportingEmergency
-                  ? 'Kaydediliyor...'
-                  : 'Acil Yedek İndir (.json)'}
+                {isExportingEmergency ? '…' : 'Yedek'}
               </button>
               {isStorageHydrated ? (
                 <button
                   type="button"
                   onClick={() => void retryAtomicCommit()}
-                  className="px-2.5 py-1 rounded bg-white border border-red-300 text-red-900 font-semibold hover:bg-red-100 cursor-pointer"
+                  className="px-2.5 py-1 rounded-lg bg-white border border-red-300 text-red-900 font-semibold hover:bg-red-100 cursor-pointer"
                 >
-                  Tekrar Kaydet
+                  Dene
                 </button>
               ) : (
                 <button
                   type="button"
                   onClick={() => setShowDataModal(true)}
-                  className="px-2.5 py-1 rounded bg-white border border-red-300 text-red-900 font-semibold hover:bg-red-100 cursor-pointer"
+                  className="px-2.5 py-1 rounded-lg bg-white border border-red-300 text-red-900 font-semibold hover:bg-red-100 cursor-pointer"
                 >
-                  Yedekten Geri Yükle
+                  Yükle
                 </button>
               )}
               <button
                 type="button"
                 onClick={dismissStorageSaveError}
-                className="px-2 py-1 text-red-700 hover:underline cursor-pointer"
+                aria-label="Kapat"
+                className="p-1 text-red-700 hover:bg-red-100 rounded-lg cursor-pointer"
               >
-                Kapat
+                <X className="w-3.5 h-3.5" />
               </button>
             </div>
           </div>
@@ -293,9 +300,10 @@ const AppShell: React.FC = () => {
             <button
               type="button"
               onClick={dismissRecoveryBanner}
-              className="text-blue-900 font-bold hover:underline cursor-pointer"
+              aria-label="Kapat"
+              className="p-1 text-blue-900 hover:bg-slate-300/60 rounded-lg cursor-pointer"
             >
-              Tamam
+              <X className="w-3.5 h-3.5" />
             </button>
           </div>
         </div>
@@ -320,6 +328,8 @@ const AppShell: React.FC = () => {
             onDeleteSession={deleteSession}
             onArchiveSession={archiveSession}
             onNavigateTab={setActiveTab}
+            swipeGradingEnabled={swipeGradingEnabled}
+            onUpdateSwipeGradingEnabled={updateSwipeGradingEnabled}
           />
         )}
 
@@ -390,6 +400,8 @@ const AppShell: React.FC = () => {
               onUpdateSettings={updateInstitutionSettings}
               themeMode={themeMode}
               onUpdateThemeMode={updateThemeMode}
+              swipeGradingEnabled={swipeGradingEnabled}
+              onUpdateSwipeGradingEnabled={updateSwipeGradingEnabled}
               onMigrateSpeakingScores={migrateExistingSpeakingScores}
             />
           )}
