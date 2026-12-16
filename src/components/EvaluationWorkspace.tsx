@@ -34,10 +34,12 @@ const GroupEvaluationView = lazy(() =>
 );
 
 const ViewLoadingFallback = (
-  <div className="w-full py-12 flex items-center justify-center">
-    <div className="px-4 py-2 rounded-xl bg-white border border-slate-200 text-xs font-semibold text-slate-600 shadow-2xs">
-      Görünüm yükleniyor...
-    </div>
+  <div
+    className="w-full py-16 flex items-center justify-center"
+    role="status"
+    aria-label="Yükleniyor"
+  >
+    <div className="w-6 h-6 rounded-full border-2 border-slate-300 border-t-blue-900 animate-spin" />
   </div>
 );
 

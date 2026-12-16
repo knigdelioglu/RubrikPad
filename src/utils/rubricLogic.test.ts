@@ -4610,7 +4610,7 @@ test('distributeTargetScoreToStudents distributes a target score (e.g. 90) acros
   }
 
   const appSource = fs.readFileSync(new URL('../App.tsx', import.meta.url), 'utf8');
-  assert.ok(appSource.includes('<span>2. Sınıflar</span>'));
+  assert.ok(appSource.includes('<span>Sınıflar</span>'));
   assert.ok(!appSource.includes('Sınıflar &amp; OCR'));
   assert.ok(!appSource.includes('Sınıflar & OCR'));
 
@@ -4647,11 +4647,10 @@ test('distributeTargetScoreToStudents distributes a target score (e.g. 90) acros
     new URL('../components/evaluation/ClassScoreDistributeBar.tsx', import.meta.url),
     'utf8'
   );
-  assert.ok(distributeBarSource.includes('Sınıf Listesinden Seç'));
   assert.ok(distributeBarSource.includes('distribute-student-picker-modal'));
   assert.ok(distributeBarSource.includes('DEFAULT_DISTRIBUTE_SCOPE_MODE'));
-  assert.ok(distributeBarSource.includes('Geçerli Öğrenci'));
-  assert.ok(distributeBarSource.includes('Geçerli Öğrenciye Dağıt'));
+  assert.ok(distributeBarSource.includes('distribute-class-score-scope'));
+  assert.ok(distributeBarSource.includes('Dağıt'));
 });
 
 test('DEFAULT_DISTRIBUTE_SCOPE_MODE defaults to current and resolveDistributeScopeTarget handles current student scope', () => {

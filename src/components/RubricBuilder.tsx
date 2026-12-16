@@ -8,8 +8,8 @@ import {
   Copy,
   AlertTriangle,
   BookOpen,
-  School,
   FileDown,
+  X,
 } from 'lucide-react';
 import type {
   Classroom,
@@ -57,13 +57,13 @@ interface RubricBuilderProps {
 const DEFAULT_LEVELS = [
   {
     level: 0,
-    label: 'Gözlenmedi (0)',
+    label: 'Gözlenmedi',
     points: 0,
     description: 'Beklenen ölçüt çalışması hiç sergilenmemiştir.',
   },
   {
     level: 1,
-    label: 'Destek Gerekli',
+    label: 'Destek',
     points: 1,
     description: 'Temel adımlarda yoğun öğretmen rehberliğine ihtiyaç duyar.',
   },
@@ -81,7 +81,7 @@ const DEFAULT_LEVELS = [
   },
   {
     level: 4,
-    label: 'Örnek Düzey',
+    label: 'Örnek',
     points: 4,
     description: 'Beceriyi üst düzeyde, özgün ve arkadaşlarına rehberlik ederek sergiler.',
   },
@@ -178,9 +178,9 @@ export const RubricBuilder: React.FC<RubricBuilderProps> = ({
     try {
       const { downloadRubricCatalogPdfFile } = await import('../utils/pdfGenerator.ts');
       const saved = await downloadRubricCatalogPdfFile(items, filename);
-      if (saved) setPdfExportMessage({ error: false, text: `PDF oluşturuldu: ${saved}` });
-    } catch (error) {
-      setPdfExportMessage({ error: true, text: error instanceof Error ? error.message : 'PDF oluşturulamadı.' });
+      if (saved) setPdfExportMessage({ error: false, text: saved });
+    } catch {
+      setPdfExportMessage({ error: true, text: 'Hata' });
     } finally {
       setPdfExporting(false);
     }
@@ -195,9 +195,9 @@ export const RubricBuilder: React.FC<RubricBuilderProps> = ({
       const { downloadBlankRubricSheetPdfFile } = await import('../utils/pdfGenerator.ts');
       const filename = `${sanitizeExportFilename(`${classroom.gradeLevel}-${classroom.name}-${activeRubric.title}-bos-cizelge`, 'bos-cizelge')}.pdf`;
       const saved = await downloadBlankRubricSheetPdfFile(activeRubric, classroom, students, filename);
-      if (saved) setPdfExportMessage({ error: false, text: `PDF oluşturuldu: ${saved}` });
-    } catch (error) {
-      setPdfExportMessage({ error: true, text: error instanceof Error ? error.message : 'Çizelge oluşturulamadı.' });
+      if (saved) setPdfExportMessage({ error: false, text: saved });
+    } catch {
+      setPdfExportMessage({ error: true, text: 'Hata' });
     } finally {
       setPdfExporting(false);
     }
@@ -219,17 +219,17 @@ export const RubricBuilder: React.FC<RubricBuilderProps> = ({
       normalizeSubjectName(activeSubjectFilter) || 'Türk Dili ve Edebiyatı';
     const newRubric: Rubric = {
       id: createUniqueEntityId('rub'),
-      title: 'Yeni Değerlendirme Rubriği',
+      title: 'Yeni Rubrik',
       subject: defaultSubject,
       gradeLevel: defaultGrade,
-      description: 'Öğrencilerin süreç ve ürün performanslarını ölçüt temelli değerlendirir.',
+      description: '',
       maxLevelPoints: 4,
       createdAt: new Date().toISOString().slice(0, 10),
       version: 1,
       criteria: [
         {
           id: createUniqueEntityId('crit'),
-          title: 'Hazırlık ve Planlama',
+          title: 'Hazırlık',
           category: 'Süreç',
           weight: 50,
           maxPoints: 50,
@@ -238,7 +238,7 @@ export const RubricBuilder: React.FC<RubricBuilderProps> = ({
         },
         {
           id: createUniqueEntityId('crit'),
-          title: 'Uygulama ve Sonuç Üretimi',
+          title: 'Uygulama',
           category: 'Uygulama',
           weight: 50,
           maxPoints: 50,
@@ -264,8 +264,8 @@ export const RubricBuilder: React.FC<RubricBuilderProps> = ({
     };
     onSaveRubric(cloned);
     setSelectedRubricId(cloned.id);
-    setSaveNotification('Rubrik kopyalandı.');
-    setTimeout(() => setSaveNotification(null), 3000);
+    setSaveNotification('Kopyalandı');
+    setTimeout(() => setSaveNotification(null), 2500);
   };
 
   const handleAddCriterionToDraft = () => {
@@ -277,13 +277,13 @@ export const RubricBuilder: React.FC<RubricBuilderProps> = ({
             level: l.level,
             label: l.label,
             points: l.points,
-            description: `${l.label} düzeyi açıklaması.`,
+            description: '',
           }))
         : JSON.parse(JSON.stringify(DEFAULT_LEVELS));
     const newCrit: RubricCriterion = {
       id: createUniqueEntityId('crit'),
-      title: `Yeni Ölçüt ${draftRubric.criteria.length + 1}`,
-      category: 'Değerlendirme Boyutu',
+      title: `Ölçüt ${draftRubric.criteria.length + 1}`,
+      category: 'Genel',
       weight: 20,
       maxPoints: 20,
       required: true,
@@ -321,7 +321,6 @@ export const RubricBuilder: React.FC<RubricBuilderProps> = ({
     e.preventDefault();
     if (!draftRubric) return;
 
-    // P1 #1: Strict rubric validation (Total Points = 100, Total Weight = 100, non-empty titles & sorted levels)
     const validation = validateRubric(draftRubric);
     if (!validation.isValid) {
       setValidationErrors(validation.errors);
@@ -356,10 +355,8 @@ export const RubricBuilder: React.FC<RubricBuilderProps> = ({
     setIsEditing(false);
     setDraftRubric(null);
     setValidationErrors([]);
-    setSaveNotification(
-      'Rubrik doğrulandı ve kaydedildi. Geçmiş oturumların notları dondurulmuş rubrik kopyasıyla korundu.'
-    );
-    setTimeout(() => setSaveNotification(null), 4000);
+    setSaveNotification('Kaydedildi');
+    setTimeout(() => setSaveNotification(null), 2500);
   };
 
   const totalDraftWeight = draftRubric
@@ -379,160 +376,165 @@ export const RubricBuilder: React.FC<RubricBuilderProps> = ({
   }, [activeRubric, rubrics, sessions]);
 
   return (
-    <div className="w-full px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+    <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-4">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-slate-200 pb-4">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900">
-            Rubrik ve Ölçüt Kütüphanesi
-          </h1>
-        </div>
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4">
+        <h1 className="text-xl font-extrabold text-slate-900 tracking-tight">
+          Rubrikler
+        </h1>
 
-        {!isEditing && <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            disabled={pdfExporting || !activeRubric}
-            onClick={() => activeRubric && void exportRubrics([activeRubric], `${sanitizeExportFilename(activeRubric.title, 'rubrik')}.pdf`)}
-            className="px-4 py-2.5 text-sm font-semibold text-slate-800 bg-white border border-slate-300 hover:bg-slate-50 rounded-lg flex items-center gap-1.5 disabled:opacity-50"
-          >
-            <FileDown className="w-4 h-4" /> Seçili Rubriği PDF İndir
-          </button>
-          <button
-            type="button"
-            disabled={pdfExporting || !(allRubrics ?? rubrics).length}
-            onClick={() => void exportRubrics(allRubrics ?? rubrics, 'tum_rubrikler.pdf')}
-            className="px-4 py-2.5 text-sm font-semibold text-slate-800 bg-white border border-slate-300 hover:bg-slate-50 rounded-lg flex items-center gap-1.5 disabled:opacity-50"
-          >
-            <FileDown className="w-4 h-4" /> Tüm Rubrikleri PDF İndir ({(allRubrics ?? rubrics).length})
-          </button>
-          <button
-            type="button"
-            onClick={handleStartCreateNew}
-            className="px-4 py-2.5 text-sm font-semibold text-white bg-blue-900 hover:bg-blue-950 rounded-lg flex items-center gap-1.5 cursor-pointer self-start sm:self-auto shadow-xs"
-          >
-            <Plus className="w-4 h-4" />
-            Yeni Rubrik Oluştur
-          </button>
-        </div>}
+        {!isEditing && (
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              disabled={pdfExporting || !activeRubric}
+              onClick={() =>
+                activeRubric &&
+                void exportRubrics(
+                  [activeRubric],
+                  `${sanitizeExportFilename(activeRubric.title, 'rubrik')}.pdf`
+                )
+              }
+              className="px-3 py-1.5 text-xs font-bold text-slate-800 bg-white border border-slate-300 hover:bg-slate-50 rounded-xl flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
+            >
+              <FileDown className="w-3.5 h-3.5" />
+              PDF
+            </button>
+            <button
+              type="button"
+              disabled={pdfExporting || !(allRubrics ?? rubrics).length}
+              onClick={() =>
+                void exportRubrics(allRubrics ?? rubrics, 'tum_rubrikler.pdf')
+              }
+              className="px-3 py-1.5 text-xs font-bold text-slate-800 bg-white border border-slate-300 hover:bg-slate-50 rounded-xl flex items-center gap-1.5 disabled:opacity-50 cursor-pointer font-mono-num"
+            >
+              <FileDown className="w-3.5 h-3.5" />
+              Tümü ({(allRubrics ?? rubrics).length})
+            </button>
+            <button
+              type="button"
+              onClick={handleStartCreateNew}
+              className="px-3.5 py-1.5 text-xs font-bold text-white bg-blue-900 hover:bg-blue-950 rounded-xl flex items-center gap-1.5 cursor-pointer shadow-xs"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              Rubrik
+            </button>
+          </div>
+        )}
       </div>
-      {pdfExportMessage && <p role={pdfExportMessage.error ? 'alert' : 'status'} className={`rounded-lg border px-3 py-2 text-sm ${pdfExportMessage.error ? 'border-rose-200 bg-rose-50 text-rose-800' : 'border-blue-200 bg-blue-50 text-blue-900'}`}>{pdfExportMessage.text}</p>}
 
-      {!isEditing && <section aria-labelledby="blank-sheet-heading" className="bg-white border border-slate-300 rounded-xl p-4 shadow-2xs">
-        <div className="flex flex-wrap items-end gap-3">
-          <div className="min-w-48 flex-1">
-            <h2 id="blank-sheet-heading" className="text-sm font-bold text-slate-900">Elle doldurulacak çizelge</h2>
-            <p className="mt-1 text-sm text-slate-600">Seçili rubrik: {activeRubric?.title || 'Rubrik seçiniz'}</p>
-          </div>
-          <div className="min-w-52">
-            <label htmlFor="blank-sheet-class" className="block text-xs font-semibold text-slate-700 mb-1">Sınıf</label>
-            <select id="blank-sheet-class" value={sheetClassId} onChange={event => setSheetClassId(event.target.value)} className="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-300 rounded-lg">
-              <option value="">Sınıf seçiniz</option>
-              {classrooms.map(item => <option key={item.id} value={item.id}>{item.gradeLevel} · {item.name} · {item.subject}</option>)}
-            </select>
-          </div>
-          <button type="button" disabled={pdfExporting || !activeRubric || !classrooms.some(item => item.id === sheetClassId) || !students.some(student => student.classId === sheetClassId && !student.archived)} onClick={() => void exportBlankSheet()} className="px-4 py-2 text-sm font-semibold text-white bg-blue-900 hover:bg-blue-950 rounded-lg flex items-center gap-1.5 disabled:opacity-50">
-            <FileDown className="w-4 h-4" /> Boş çizelgeyi PDF indir
-          </button>
-        </div>
-        {sheetClassId && !students.some(student => student.classId === sheetClassId && !student.archived) && <p className="mt-2 text-sm text-amber-700">Bu sınıfta aktif öğrenci bulunmuyor.</p>}
-      </section>}
+      {pdfExportMessage && (
+        <p
+          role={pdfExportMessage.error ? 'alert' : 'status'}
+          className={`rounded-xl border px-3 py-2 text-xs font-bold ${
+            pdfExportMessage.error
+              ? 'border-rose-200 bg-rose-50 text-rose-800'
+              : 'border-blue-200 bg-blue-50 text-blue-900'
+          }`}
+        >
+          {pdfExportMessage.text}
+        </p>
+      )}
 
-      {/* Sınıf Bazlı Rubrik Servisi — Kademe & Ders Seçici */}
+      {/* Filter & Blank Sheet Bar */}
       {!isEditing && (
-        <div className="bg-white border border-slate-300 rounded-xl p-4 shadow-2xs space-y-3">
-          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 flex-1">
-              <div>
-                <label
-                  htmlFor="rubric-grade-filter"
-                  className="block text-xs font-bold text-slate-700 mb-1 flex items-center gap-1.5"
-                >
-                  <School className="w-3.5 h-3.5 text-blue-900" />
-                  Sınıf Düzeyi (Kademe)
-                </label>
-                <select
-                  id="rubric-grade-filter"
-                  value={activeGradeFilter}
-                  onChange={(e) => handleSetGradeFilter(e.target.value)}
-                  className="w-full px-3 py-2 text-sm font-semibold text-slate-900 bg-slate-50 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-900 cursor-pointer"
-                >
-                  <option value="">Sınıf Düzeyi Seçiniz...</option>
-                  {STANDARD_GRADE_LEVELS.map((grade) => (
-                    <option key={grade} value={grade}>
-                      {grade}
-                    </option>
-                  ))}
-                </select>
-              </div>
+        <div className="bg-white border border-slate-200 rounded-2xl p-3.5 shadow-2xs space-y-2.5">
+          <div className="flex flex-wrap items-center gap-2">
+            <select
+              id="rubric-grade-filter"
+              aria-label="Kademe"
+              value={activeGradeFilter}
+              onChange={(e) => handleSetGradeFilter(e.target.value)}
+              className="px-3 py-1.5 text-xs font-bold text-slate-900 bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-900 cursor-pointer"
+            >
+              <option value="">Kademe</option>
+              {STANDARD_GRADE_LEVELS.map((grade) => (
+                <option key={grade} value={grade}>
+                  {grade}
+                </option>
+              ))}
+            </select>
 
-              <div>
-                <label
-                  htmlFor="rubric-subject-filter"
-                  className="block text-xs font-bold text-slate-700 mb-1 flex items-center gap-1.5"
+            <select
+              id="rubric-subject-filter"
+              aria-label="Ders"
+              value={activeSubjectFilter}
+              onChange={(e) => handleSetSubjectFilter(e.target.value)}
+              className="px-3 py-1.5 text-xs font-bold text-slate-900 bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-900 cursor-pointer"
+            >
+              <option value="">Ders</option>
+              {STANDARD_SUBJECTS.map((subj) => (
+                <option key={subj} value={subj}>
+                  {subj}
+                </option>
+              ))}
+            </select>
+
+            {catalogSummaries.map((item) => {
+              const isActiveGroup =
+                normalizeGradeLevel(activeGradeFilter) === item.gradeLevel &&
+                normalizeSubjectName(activeSubjectFilter) === item.subject;
+              return (
+                <button
+                  key={`${item.gradeLevel}-${item.subject}`}
+                  type="button"
+                  onClick={() => {
+                    handleSetGradeFilter(item.gradeLevel);
+                    handleSetSubjectFilter(item.subject);
+                  }}
+                  className={`px-2.5 py-1.5 rounded-xl text-xs font-bold border transition-colors cursor-pointer flex items-center gap-1.5 ${
+                    isActiveGroup
+                      ? 'bg-blue-900 text-white border-blue-950'
+                      : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+                  }`}
                 >
-                  <BookOpen className="w-3.5 h-3.5 text-blue-900" />
-                  Ders / Branş
-                </label>
-                <select
-                  id="rubric-subject-filter"
-                  value={activeSubjectFilter}
-                  onChange={(e) => handleSetSubjectFilter(e.target.value)}
-                  className="w-full px-3 py-2 text-sm font-semibold text-slate-900 bg-slate-50 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-900 cursor-pointer"
-                >
-                  <option value="">Ders Seçiniz...</option>
-                  {STANDARD_SUBJECTS.map((subj) => (
-                    <option key={subj} value={subj}>
-                      {subj}
-                    </option>
-                  ))}
-                </select>
-              </div>
+                  <span>
+                    {item.gradeLevel.replace('. Sınıf', '')}
+                  </span>
+                  <span className="font-mono-num opacity-75">
+                    {item.rubricCount}
+                  </span>
+                </button>
+              );
+            })}
+
+            <div className="flex items-center gap-1.5 ml-auto">
+              <select
+                id="blank-sheet-class"
+                aria-label="Boş çizelge sınıfı"
+                value={sheetClassId}
+                onChange={(event) => setSheetClassId(event.target.value)}
+                className="px-2.5 py-1.5 text-xs font-medium bg-slate-50 border border-slate-300 rounded-xl max-w-[160px]"
+              >
+                <option value="">Sınıf</option>
+                {classrooms.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.name} · {item.gradeLevel}
+                  </option>
+                ))}
+              </select>
+              <button
+                type="button"
+                aria-label="Çizelge"
+                disabled={
+                  pdfExporting ||
+                  !activeRubric ||
+                  !classrooms.some((item) => item.id === sheetClassId) ||
+                  !students.some(
+                    (student) =>
+                      student.classId === sheetClassId && !student.archived
+                  )
+                }
+                onClick={() => void exportBlankSheet()}
+                className="w-8 h-8 text-white bg-blue-900 hover:bg-blue-950 rounded-xl flex items-center justify-center disabled:opacity-40 cursor-pointer shrink-0"
+              >
+                <FileDown className="w-3.5 h-3.5" />
+              </button>
             </div>
-
-            {catalogSummaries.length > 0 && (
-              <div className="flex flex-wrap items-center gap-2">
-                {catalogSummaries.map((item) => {
-                  const isActiveGroup =
-                    normalizeGradeLevel(activeGradeFilter) === item.gradeLevel &&
-                    normalizeSubjectName(activeSubjectFilter) === item.subject;
-                  return (
-                    <button
-                      key={`${item.gradeLevel}-${item.subject}`}
-                      type="button"
-                      onClick={() => {
-                        handleSetGradeFilter(item.gradeLevel);
-                        handleSetSubjectFilter(item.subject);
-                      }}
-                      className={`px-3 py-2 rounded-lg text-xs font-bold border transition-colors cursor-pointer flex items-center gap-1.5 ${
-                        isActiveGroup
-                          ? 'bg-blue-900 text-white border-blue-950 shadow-2xs'
-                          : 'bg-slate-100 text-slate-800 border-slate-300 hover:bg-slate-200'
-                      }`}
-                    >
-                      <span>
-                        {item.gradeLevel} · {item.subject}
-                      </span>
-                      <span
-                        className={`px-1.5 py-0.5 rounded text-[11px] font-mono-num ${
-                          isActiveGroup
-                            ? 'bg-blue-950 text-white'
-                            : 'bg-white text-slate-800 border border-slate-300'
-                        }`}
-                      >
-                        {item.rubricCount} Rubrik
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-            )}
           </div>
 
           {classrooms.length > 0 && (
-            <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-slate-200 text-xs">
-              <span className="font-semibold text-slate-600 mr-1">
-                Kayıtlı Şubeler:
-              </span>
+            <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-slate-100 text-xs">
               {classrooms.map((cls) => {
                 const isMatched =
                   normalizeGradeLevel(activeGradeFilter) ===
@@ -547,13 +549,13 @@ export const RubricBuilder: React.FC<RubricBuilderProps> = ({
                       handleSetGradeFilter(normalizeGradeLevel(cls.gradeLevel));
                       handleSetSubjectFilter(normalizeSubjectName(cls.subject));
                     }}
-                    className={`px-2.5 py-1 rounded-md font-bold cursor-pointer border ${
+                    className={`px-2.5 py-1 rounded-lg font-bold cursor-pointer border ${
                       isMatched
                         ? 'bg-slate-800 text-white border-slate-900'
-                        : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
+                        : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
                     }`}
                   >
-                    {cls.name} ({cls.gradeLevel} · {cls.subject})
+                    {cls.name}
                   </button>
                 );
               })}
@@ -566,7 +568,7 @@ export const RubricBuilder: React.FC<RubricBuilderProps> = ({
         <div
           role="status"
           aria-live="polite"
-          className="bg-slate-100 border border-slate-300 text-slate-900 px-4 py-3 rounded-xl text-sm font-medium flex items-center gap-2"
+          className="bg-slate-100 border border-slate-300 text-slate-900 px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5"
         >
           <Check className="w-4 h-4 text-blue-900 shrink-0" />
           {saveNotification}
@@ -575,14 +577,10 @@ export const RubricBuilder: React.FC<RubricBuilderProps> = ({
 
       {/* EDITOR VIEW */}
       {isEditing && draftRubric ? (
-        <form onSubmit={handleSaveDraft} className="space-y-6">
-          <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4">
-              <div>
-                <h2 className="text-lg font-bold text-slate-900">
-                  Rubrik Şablonu Düzenleyici
-                </h2>
-              </div>
+        <form onSubmit={handleSaveDraft} className="space-y-4">
+          <div className="bg-white border border-slate-200 rounded-2xl p-5 space-y-4">
+            <div className="flex items-center justify-between gap-3 border-b border-slate-200 pb-3">
+              <h2 className="text-base font-bold text-slate-900">Düzenle</h2>
               <div className="flex items-center gap-2">
                 <button
                   type="button"
@@ -591,16 +589,16 @@ export const RubricBuilder: React.FC<RubricBuilderProps> = ({
                     setDraftRubric(null);
                     setValidationErrors([]);
                   }}
-                  className="px-4 py-2 text-xs font-semibold text-slate-600 bg-slate-100 rounded-lg hover:bg-slate-200 cursor-pointer"
+                  className="px-3 py-1.5 text-xs font-semibold text-slate-600 bg-slate-100 rounded-xl hover:bg-slate-200 cursor-pointer"
                 >
                   İptal
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 text-xs font-semibold text-white bg-blue-900 rounded-lg hover:bg-blue-950 flex items-center gap-1.5 cursor-pointer shadow-xs"
+                  className="px-4 py-1.5 text-xs font-bold text-white bg-blue-900 rounded-xl hover:bg-blue-950 flex items-center gap-1.5 cursor-pointer shadow-xs"
                 >
-                  <Check className="w-4 h-4" />
-                  Doğrula ve Kaydet
+                  <Check className="w-3.5 h-3.5" />
+                  Kaydet
                 </button>
               </div>
             </div>
@@ -613,16 +611,16 @@ export const RubricBuilder: React.FC<RubricBuilderProps> = ({
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-bold flex items-center gap-1.5 text-red-800">
                     <AlertTriangle className="w-4 h-4 shrink-0" />
-                    Rubrik Doğrulama Hataları ({validationErrors.length}): Kaydetmeden önce düzeltilmelidir
+                    {validationErrors.length}
                   </span>
                   {!isDualBookSpeakingRubric(draftRubric) &&
                     (totalDraftPoints !== 100 || totalDraftWeight !== 100) && (
                       <button
                         type="button"
                         onClick={handleBalanceWeights}
-                        className="px-2.5 py-1 text-xs font-bold text-white bg-red-700 hover:bg-red-800 rounded-md cursor-pointer"
+                        className="px-2.5 py-1 text-xs font-bold text-white bg-red-700 hover:bg-red-800 rounded-lg cursor-pointer"
                       >
-                        Puan ve Ağırlıkları 100&apos;e Eşitle
+                        Eşitle
                       </button>
                     )}
                 </div>
@@ -634,25 +632,19 @@ export const RubricBuilder: React.FC<RubricBuilderProps> = ({
               </div>
             )}
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <div>
-                <label
-                  htmlFor="rubric-title-input"
-                  className="block text-xs font-semibold text-slate-700 mb-1"
-                >
-                  Rubrik Başlığı
-                </label>
-                <input
-                  id="rubric-title-input"
-                  type="text"
-                  required
-                  value={draftRubric.title}
-                  onChange={(e) =>
-                    setDraftRubric({ ...draftRubric, title: e.target.value })
-                  }
-                  className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-900"
-                />
-              </div>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+              <input
+                id="rubric-title-input"
+                aria-label="Başlık"
+                type="text"
+                required
+                placeholder="Başlık"
+                value={draftRubric.title}
+                onChange={(e) =>
+                  setDraftRubric({ ...draftRubric, title: e.target.value })
+                }
+                className="w-full px-3 py-2 text-sm font-semibold bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-900"
+              />
               {(() => {
                 const probeAssigned = RubrikService.assignCourseToRubric(
                   { ...draftRubric, gradeLevel: '9. Sınıf', subject: 'Matematik' },
@@ -664,135 +656,89 @@ export const RubricBuilder: React.FC<RubricBuilderProps> = ({
                   probeAssigned.subject !== 'Matematik';
                 return (
                   <>
-                    <div>
-                      <label
-                        htmlFor="rubric-grade-input"
-                        className="block text-xs font-semibold text-slate-700 mb-1"
-                      >
-                        Sınıf Düzeyi (Kademe)
-                      </label>
-                      <select
-                        id="rubric-grade-input"
-                        disabled={isCourseLocked}
-                        value={draftRubric.gradeLevel || '11. Sınıf'}
-                        onChange={(e) =>
-                          setDraftRubric({
-                            ...draftRubric,
-                            gradeLevel: e.target.value,
-                          })
-                        }
-                        title={
-                          isCourseLocked
-                            ? 'Yerleşik ders rubriğinin kademesi sabitlenmiştir; farklı kademede kullanmak için kopyalayın.'
-                            : undefined
-                        }
-                        className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-900 disabled:bg-slate-100 disabled:text-slate-500 disabled:cursor-not-allowed"
-                      >
-                        {STANDARD_GRADE_LEVELS.map((grade) => (
-                          <option key={grade} value={grade}>
-                            {grade}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                    <div>
-                      <label
-                        htmlFor="rubric-subject-input"
-                        className="block text-xs font-semibold text-slate-700 mb-1"
-                      >
-                        Ders / Alan
-                      </label>
-                      <select
-                        id="rubric-subject-input"
-                        disabled={isCourseLocked}
-                        value={draftRubric.subject}
-                        onChange={(e) =>
-                          setDraftRubric({
-                            ...draftRubric,
-                            subject: e.target.value,
-                          })
-                        }
-                        title={
-                          isCourseLocked
-                            ? 'Yerleşik ders rubriğinin branşı sabitlenmiştir; farklı derste kullanmak için kopyalayın.'
-                            : undefined
-                        }
-                        className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-900 disabled:bg-slate-100 disabled:text-slate-500 disabled:cursor-not-allowed"
-                      >
-                        {STANDARD_SUBJECTS.map((subj) => (
-                          <option key={subj} value={subj}>
-                            {subj}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
+                    <select
+                      id="rubric-grade-input"
+                      aria-label="Kademe"
+                      disabled={isCourseLocked}
+                      value={draftRubric.gradeLevel || '11. Sınıf'}
+                      onChange={(e) =>
+                        setDraftRubric({
+                          ...draftRubric,
+                          gradeLevel: e.target.value,
+                        })
+                      }
+                      className="w-full px-3 py-2 text-xs font-semibold bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-900 disabled:bg-slate-100 disabled:text-slate-500 disabled:cursor-not-allowed"
+                    >
+                      {STANDARD_GRADE_LEVELS.map((grade) => (
+                        <option key={grade} value={grade}>
+                          {grade}
+                        </option>
+                      ))}
+                    </select>
+                    <select
+                      id="rubric-subject-input"
+                      aria-label="Ders"
+                      disabled={isCourseLocked}
+                      value={draftRubric.subject}
+                      onChange={(e) =>
+                        setDraftRubric({
+                          ...draftRubric,
+                          subject: e.target.value,
+                        })
+                      }
+                      className="w-full px-3 py-2 text-xs font-semibold bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-900 disabled:bg-slate-100 disabled:text-slate-500 disabled:cursor-not-allowed"
+                    >
+                      {STANDARD_SUBJECTS.map((subj) => (
+                        <option key={subj} value={subj}>
+                          {subj}
+                        </option>
+                      ))}
+                    </select>
                   </>
                 );
               })()}
             </div>
 
-            <div>
-              <label
-                htmlFor="rubric-desc-input"
-                className="block text-xs font-semibold text-slate-700 mb-1"
-              >
-                Rubrik Açıklaması ve Kullanım Amacı
-              </label>
-              <input
-                id="rubric-desc-input"
-                type="text"
-                value={draftRubric.description}
-                onChange={(e) =>
-                  setDraftRubric({ ...draftRubric, description: e.target.value })
-                }
-                className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-900"
-              />
-            </div>
+            <input
+              id="rubric-desc-input"
+              aria-label="Açıklama"
+              placeholder="Açıklama"
+              type="text"
+              value={draftRubric.description}
+              onChange={(e) =>
+                setDraftRubric({ ...draftRubric, description: e.target.value })
+              }
+              className="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-900"
+            />
 
             {/* Points & Weight Summary Bar */}
-            <div className="flex flex-wrap items-center justify-between gap-3 bg-slate-50 border border-slate-200 rounded-xl p-3.5">
-              <div className="flex flex-wrap items-center gap-4">
+            <div className="flex flex-wrap items-center justify-between gap-3 bg-slate-50 border border-slate-200 rounded-xl p-3">
+              <div className="flex items-center gap-2 font-mono-num text-xs font-bold">
+                <Scale className="w-4 h-4 text-slate-500" />
                 {isDualBookSpeakingRubric(draftRubric) ? (
-                  <div className="flex flex-wrap items-center gap-2">
-                    <Scale className="w-4 h-4 text-blue-900" />
-                    <span className="text-xs font-semibold text-slate-700">
-                      Tek Değerlendirme, İki Sonuç:
-                    </span>
-                    <span className="font-mono-num text-xs font-bold px-2.5 py-0.5 rounded bg-blue-900 text-white">
-                      1. Kitap İçeriği (70 Puan) + 2. Ortak Konuşma (100 Puan) → 2 Ayrı 100&apos;lük Not
-                    </span>
-                  </div>
+                  <span className="px-2 py-0.5 rounded bg-blue-900 text-white">
+                    70 + 100
+                  </span>
                 ) : (
                   <>
-                    <div className="flex items-center gap-2">
-                      <Scale className="w-4 h-4 text-slate-600" />
-                      <span className="text-xs font-semibold text-slate-700">
-                        Toplam Kriter Puanı:
-                      </span>
-                      <span
-                        className={`font-mono-num text-sm font-bold px-2 py-0.5 rounded ${
-                          totalDraftPoints === 100
-                            ? 'bg-blue-900 text-white'
-                            : 'bg-amber-100 text-amber-900'
-                        }`}
-                      >
-                        {totalDraftPoints} / 100 Puan
-                      </span>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <span className="text-xs font-semibold text-slate-700">
-                        Toplam Ağırlık:
-                      </span>
-                      <span
-                        className={`font-mono-num text-sm font-bold px-2 py-0.5 rounded ${
-                          totalDraftWeight === 100
-                            ? 'bg-blue-900 text-white'
-                            : 'bg-amber-100 text-amber-900'
-                        }`}
-                      >
-                        %{totalDraftWeight}
-                      </span>
-                    </div>
+                    <span
+                      className={`px-2 py-0.5 rounded ${
+                        totalDraftPoints === 100
+                          ? 'bg-blue-900 text-white'
+                          : 'bg-amber-100 text-amber-900'
+                      }`}
+                    >
+                      {totalDraftPoints}/100
+                    </span>
+                    <span
+                      className={`px-2 py-0.5 rounded ${
+                        totalDraftWeight === 100
+                          ? 'bg-slate-800 text-white'
+                          : 'bg-amber-100 text-amber-900'
+                      }`}
+                    >
+                      %{totalDraftWeight}
+                    </span>
                   </>
                 )}
               </div>
@@ -802,38 +748,38 @@ export const RubricBuilder: React.FC<RubricBuilderProps> = ({
                   <button
                     type="button"
                     onClick={handleBalanceWeights}
-                    className="px-3 py-1.5 text-xs font-semibold text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-100 cursor-pointer"
+                    className="px-3 py-1.5 text-xs font-bold text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-100 cursor-pointer"
                   >
-                    Puanları Eşitle (100 Puan)
+                    Eşitle
                   </button>
                 )}
                 <button
                   type="button"
                   onClick={handleAddCriterionToDraft}
-                  className="px-3 py-1.5 text-xs font-semibold text-white bg-blue-900 border border-blue-900 rounded-lg hover:bg-blue-950 flex items-center gap-1 cursor-pointer"
+                  className="px-3 py-1.5 text-xs font-bold text-white bg-blue-900 rounded-lg hover:bg-blue-950 flex items-center gap-1 cursor-pointer font-mono-num"
                 >
                   <Plus className="w-3.5 h-3.5" />
-                  Ölçüt Ekle ({draftRubric.criteria.length})
+                  Ölçüt ({draftRubric.criteria.length})
                 </button>
               </div>
             </div>
           </div>
 
           {/* Criteria Editor Cards */}
-          <div className="space-y-4">
+          <div className="space-y-3">
             {draftRubric.criteria.map((crit, cIdx) => (
               <div
                 key={crit.id}
-                className="bg-white border border-slate-200 rounded-xl p-5 space-y-4"
+                className="bg-white border border-slate-200 rounded-2xl p-4 space-y-3"
               >
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-2.5 border-b border-slate-100">
                   <div className="flex items-center gap-2 flex-1">
-                    <span className="font-mono-num text-xs font-bold px-2.5 py-1 rounded bg-slate-100 text-slate-800 border border-slate-300">
+                    <span className="font-mono-num text-xs font-bold px-2 py-1 rounded-lg bg-slate-100 text-slate-700">
                       {String(cIdx + 1).padStart(2, '0')}
                     </span>
                     <input
                       type="text"
-                      aria-label={`${cIdx + 1}. Ölçüt Başlığı`}
+                      aria-label={`${cIdx + 1} Başlık`}
                       value={crit.title}
                       onChange={(e) => {
                         const updated = draftRubric.criteria.map((item, i) =>
@@ -841,12 +787,12 @@ export const RubricBuilder: React.FC<RubricBuilderProps> = ({
                         );
                         setDraftRubric({ ...draftRubric, criteria: updated });
                       }}
-                      placeholder="Ölçüt Başlığı"
+                      placeholder="Ölçüt"
                       className="flex-1 px-3 py-1.5 text-sm font-bold text-slate-900 bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-900"
                     />
                     <input
                       type="text"
-                      aria-label={`${cIdx + 1}. Ölçüt Kategorisi`}
+                      aria-label={`${cIdx + 1} Kategori`}
                       value={crit.category}
                       onChange={(e) => {
                         const updated = draftRubric.criteria.map((item, i) =>
@@ -855,16 +801,15 @@ export const RubricBuilder: React.FC<RubricBuilderProps> = ({
                         setDraftRubric({ ...draftRubric, criteria: updated });
                       }}
                       placeholder="Kategori"
-                      className="w-36 px-3 py-1.5 text-xs text-slate-700 bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-900"
+                      className="w-32 px-2.5 py-1.5 text-xs text-slate-700 bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-900"
                     />
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-3">
+                  <div className="flex items-center gap-2">
                     <label
                       htmlFor={`crit-points-${crit.id}`}
-                      className="text-xs font-bold text-slate-800 bg-slate-100 border border-slate-300 px-2.5 py-1 rounded-lg flex items-center gap-1.5"
+                      className="text-xs font-mono-num font-bold text-slate-700 bg-slate-100 px-2 py-1 rounded-lg flex items-center gap-1"
                     >
-                      Kriter Puanı:
                       <input
                         id={`crit-points-${crit.id}`}
                         type="number"
@@ -880,16 +825,15 @@ export const RubricBuilder: React.FC<RubricBuilderProps> = ({
                           );
                           setDraftRubric({ ...draftRubric, criteria: updated });
                         }}
-                        className="w-14 px-2 py-0.5 text-sm font-mono-num font-bold text-slate-900 bg-white border border-slate-300 rounded focus:outline-none focus:ring-2 focus:ring-blue-900 text-right"
+                        className="w-12 px-1.5 py-0.5 text-xs font-mono-num font-bold text-slate-900 bg-white border border-slate-300 rounded text-right"
                       />
-                      <span>Puan</span>
+                      <span>P</span>
                     </label>
 
                     <label
                       htmlFor={`crit-weight-${crit.id}`}
-                      className="text-xs font-semibold text-slate-600 flex items-center gap-1"
+                      className="text-xs font-mono-num font-semibold text-slate-500 flex items-center gap-1"
                     >
-                      Ağırlık (%):
                       <input
                         id={`crit-weight-${crit.id}`}
                         type="number"
@@ -905,8 +849,9 @@ export const RubricBuilder: React.FC<RubricBuilderProps> = ({
                           );
                           setDraftRubric({ ...draftRubric, criteria: updated });
                         }}
-                        className="w-14 px-2 py-1 text-sm font-mono-num font-bold text-slate-900 bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-900 text-right"
+                        className="w-12 px-1.5 py-0.5 text-xs font-mono-num font-bold text-slate-900 bg-white border border-slate-300 rounded text-right"
                       />
+                      <span>%</span>
                     </label>
 
                     {draftRubric.criteria.length > 1 && (
@@ -918,7 +863,7 @@ export const RubricBuilder: React.FC<RubricBuilderProps> = ({
                           );
                           setDraftRubric({ ...draftRubric, criteria: updated });
                         }}
-                        aria-label={`${crit.title} ölçütünü sil`}
+                        aria-label={`${crit.title} sil`}
                         className="p-1.5 text-slate-400 hover:text-red-600 cursor-pointer"
                       >
                         <Trash2 className="w-4 h-4" />
@@ -935,57 +880,44 @@ export const RubricBuilder: React.FC<RubricBuilderProps> = ({
                       : crit.levels.length === 4
                       ? 'lg:grid-cols-4'
                       : 'lg:grid-cols-5'
-                  } gap-3`}
+                  } gap-2.5`}
                 >
                   {crit.levels.map((lvl, lIdx) => (
                     <div
                       key={lvl.level}
-                      className="p-3 rounded-lg bg-slate-50 border border-slate-200 space-y-1.5"
+                      className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5"
                     >
                       <div className="flex items-center justify-between gap-2 text-xs font-bold text-slate-800">
-                        <span className="truncate">
-                          {crit.levels.length === 3 &&
-                          draftRubric.maxLevelPoints === 2
-                            ? `${lvl.label} (%${Math.round(
-                                (lvl.points / 2) * 100
-                              )})`
-                            : `${lvl.level}. Düzey (${lvl.label})`}
-                        </span>
-                        <label
-                          htmlFor={`lvl-pts-${crit.id}-${lvl.level}`}
-                          className="flex items-center gap-1 text-[11px] font-mono-num text-blue-900 shrink-0"
-                        >
-                          <input
-                            id={`lvl-pts-${crit.id}-${lvl.level}`}
-                            type="number"
-                            min={0}
-                            max={100}
-                            aria-label={`${crit.title} - ${lvl.label} puanı`}
-                            value={lvl.points}
-                            onChange={(e) => {
-                              const pts = Math.max(0, Number(e.target.value));
-                              setDraftRubric({
-                                ...draftRubric,
-                                criteria: draftRubric.criteria.map((item, i) =>
-                                  i === cIdx
-                                    ? {
-                                        ...item,
-                                        levels: item.levels.map((l, j) =>
-                                          j === lIdx ? { ...l, points: pts } : l
-                                        ),
-                                      }
-                                    : item
-                                ),
-                              });
-                            }}
-                            className="w-12 px-1.5 py-0.5 text-xs font-mono-num font-bold text-slate-900 bg-white border border-slate-300 rounded text-right focus:outline-none focus:ring-1 focus:ring-blue-900"
-                          />
-                          <span>P</span>
-                        </label>
+                        <span className="truncate">{lvl.label}</span>
+                        <input
+                          id={`lvl-pts-${crit.id}-${lvl.level}`}
+                          type="number"
+                          min={0}
+                          max={100}
+                          aria-label={`${crit.title} ${lvl.label}`}
+                          value={lvl.points}
+                          onChange={(e) => {
+                            const pts = Math.max(0, Number(e.target.value));
+                            setDraftRubric({
+                              ...draftRubric,
+                              criteria: draftRubric.criteria.map((item, i) =>
+                                i === cIdx
+                                  ? {
+                                      ...item,
+                                      levels: item.levels.map((l, j) =>
+                                        j === lIdx ? { ...l, points: pts } : l
+                                      ),
+                                    }
+                                  : item
+                              ),
+                            });
+                          }}
+                          className="w-11 px-1.5 py-0.5 text-xs font-mono-num font-bold text-slate-900 bg-white border border-slate-300 rounded text-right"
+                        />
                       </div>
                       <textarea
                         rows={2}
-                        aria-label={`${crit.title} - ${lvl.label} açıklaması`}
+                        aria-label={`${crit.title} ${lvl.label} açıklama`}
                         value={lvl.description}
                         onChange={(e) => {
                           const desc = e.target.value;
@@ -1003,7 +935,7 @@ export const RubricBuilder: React.FC<RubricBuilderProps> = ({
                             ),
                           });
                         }}
-                        className="w-full text-xs text-slate-700 border border-slate-200 rounded p-1.5 focus:outline-none focus:ring-1 focus:ring-blue-900"
+                        className="w-full text-xs text-slate-700 border border-slate-200 rounded-lg p-1.5 bg-white focus:outline-none focus:ring-1 focus:ring-blue-900"
                       />
                     </div>
                   ))}
@@ -1014,13 +946,16 @@ export const RubricBuilder: React.FC<RubricBuilderProps> = ({
         </form>
       ) : (
         /* RUBRIC VIEWER & LIST */
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
           {/* Left: Rubric List */}
-          <aside className="lg:col-span-4 bg-white border border-slate-200 rounded-xl p-4 space-y-3">
-            <h2 className="text-base font-bold text-slate-900">
-              Seçili Sınıf ve Ders Rubrikleri ({filteredRubrics.length})
-            </h2>
-            <div className="space-y-2">
+          <aside className="lg:col-span-4 bg-white border border-slate-200 rounded-2xl p-3.5 space-y-2.5">
+            <div className="flex items-center justify-between text-xs font-mono-num font-bold text-slate-500 px-1">
+              <span className="flex items-center gap-1.5">
+                <BookOpen className="w-3.5 h-3.5 text-blue-900" />
+                {filteredRubrics.length}
+              </span>
+            </div>
+            <div className="space-y-1.5">
               {filteredRubrics.map((rub) => {
                 const isSelected = activeRubric?.id === rub.id;
                 const totalRubricPts = rub.criteria.reduce(
@@ -1028,7 +963,6 @@ export const RubricBuilder: React.FC<RubricBuilderProps> = ({
                   0
                 );
                 const vCheck = validateRubric(rub);
-                const effGrade = getEffectiveRubricGradeLevel(rub);
                 return (
                   <button
                     key={rub.id}
@@ -1037,53 +971,41 @@ export const RubricBuilder: React.FC<RubricBuilderProps> = ({
                       setSelectedRubricId(rub.id);
                       setConfirmDeleteRubricId(null);
                     }}
-                    className={`w-full text-left p-3.5 rounded-lg border transition-colors cursor-pointer ${
+                    className={`w-full text-left p-3 rounded-xl border transition-colors cursor-pointer ${
                       isSelected
                         ? 'bg-slate-100 border-2 border-blue-900 text-slate-900 shadow-2xs'
                         : 'bg-white border-slate-200 hover:bg-slate-50 text-slate-700'
                     }`}
                   >
-                    <div className="flex items-center justify-between text-xs text-slate-500 mb-0.5 font-mono-num">
-                      <span>
-                        {effGrade} · {rub.subject} · {rub.criteria.length} Ölçüt
-                      </span>
+                    <div className="flex items-center justify-between text-[11px] text-slate-500 mb-0.5 font-mono-num">
+                      <span>{rub.criteria.length}</span>
                       {vCheck.isValid ? (
-                        <span className="text-[10px] font-bold text-slate-700 bg-slate-200/80 px-1.5 py-0.5 rounded">
+                        <span className="font-bold text-slate-700">
                           {isDualBookSpeakingRubric(rub)
-                            ? '100P + 100P (2 Not)'
-                            : `${totalRubricPts}P`}
+                            ? '100+100'
+                            : `${totalRubricPts}`}
                         </span>
                       ) : (
-                        <span className="text-[10px] font-bold text-amber-800 bg-amber-50 px-1.5 py-0.5 rounded">
-                          Düzenlenmeli
-                        </span>
+                        <span className="font-bold text-amber-700">!</span>
                       )}
                     </div>
-                    <div className="text-sm font-bold text-slate-900">{rub.title}</div>
+                    <div className="text-xs font-bold text-slate-900">
+                      {rub.title}
+                    </div>
                   </button>
                 );
               })}
               {filteredRubrics.length === 0 && (
-                <div className="py-6 px-3 text-center text-xs text-slate-600 space-y-2 bg-slate-50 rounded-lg border border-slate-200">
-                  <div className="font-bold text-slate-800">
-                    {!activeGradeFilter || !activeSubjectFilter
-                      ? 'Sınıf Düzeyi ve Ders Seçiniz'
-                      : `${activeGradeFilter} · ${activeSubjectFilter} İçin Rubrik Bulunmuyor`}
-                  </div>
-                  <p>
-                    8 adet Türk Dili ve Edebiyatı rubriği yalnızca{' '}
-                    <strong>11. Sınıf — Türk Dili ve Edebiyatı</strong> dersi
-                    seçildiğinde gösterilir.
-                  </p>
+                <div className="py-6 px-3 text-center space-y-2">
                   <button
                     type="button"
                     onClick={() => {
                       handleSetGradeFilter('11. Sınıf');
                       handleSetSubjectFilter('Türk Dili ve Edebiyatı');
                     }}
-                    className="px-3 py-1.5 rounded-lg bg-blue-900 text-white font-bold hover:bg-blue-950 cursor-pointer inline-flex items-center gap-1"
+                    className="px-3 py-1.5 rounded-xl bg-blue-900 text-white text-xs font-bold hover:bg-blue-950 cursor-pointer"
                   >
-                    11. Sınıf · Türk Dili ve Edebiyatı Seç
+                    11 · Edebiyat
                   </button>
                 </div>
               )}
@@ -1091,56 +1013,51 @@ export const RubricBuilder: React.FC<RubricBuilderProps> = ({
           </aside>
 
           {/* Right: Active Rubric Matrix Table */}
-          <div className="lg:col-span-8 bg-white border border-slate-200 rounded-xl p-6 space-y-5">
+          <div className="lg:col-span-8 bg-white border border-slate-200 rounded-2xl p-5 space-y-4">
             {activeRubric ? (
               <>
-                <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4 pb-4 border-b border-slate-200">
-                  <div>
-                    <div className="text-xs text-slate-500 mb-1 flex flex-wrap items-center gap-2">
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-blue-50 text-blue-950 border border-blue-200 font-bold">
+                <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 pb-3.5 border-b border-slate-200">
+                  <div className="min-w-0">
+                    <div className="text-[11px] text-slate-500 mb-1 flex flex-wrap items-center gap-1.5 font-mono-num">
+                      <span className="px-1.5 py-0.5 rounded bg-blue-50 text-blue-950 border border-blue-200 font-bold">
                         {getEffectiveRubricGradeLevel(activeRubric)}
                       </span>
-                      <span className="font-semibold text-slate-700">
+                      <span className="font-sans font-semibold text-slate-600">
                         {activeRubric.subject}
                       </span>
-                      <span>·</span>
-                      <span className="font-mono-num">{activeRubric.createdAt}</span>
                       {deletionImpact && deletionImpact.usedInSessionsCount > 0 && (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-slate-100 text-slate-800 border border-slate-300 font-semibold">
-                          {deletionImpact.usedInSessionsCount} oturum
+                        <span className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 font-bold">
+                          {deletionImpact.usedInSessionsCount}×
                         </span>
                       )}
                     </div>
-                    <h2 className="text-xl font-bold text-slate-900">
+                    <h2 className="text-lg font-extrabold text-slate-900">
                       {activeRubric.title}
                     </h2>
-                    <p className="text-sm text-slate-600 mt-1">
-                      {activeRubric.description}
-                    </p>
                   </div>
 
-                  <div className="flex items-center gap-2 shrink-0">
+                  <div className="flex items-center gap-1.5 shrink-0">
                     <button
                       type="button"
                       onClick={() => handleStartEdit(activeRubric)}
-                      className="px-3.5 py-2 text-xs font-bold text-white bg-blue-900 border border-blue-900 rounded-lg hover:bg-blue-950 flex items-center gap-1.5 cursor-pointer whitespace-nowrap shadow-2xs"
+                      className="px-3 py-1.5 text-xs font-bold text-white bg-blue-900 rounded-xl hover:bg-blue-950 flex items-center gap-1.5 cursor-pointer"
                     >
                       <Edit3 className="w-3.5 h-3.5" />
-                      Rubriği Düzenle
+                      Düzenle
                     </button>
                     <button
                       type="button"
                       onClick={() => handleDuplicateRubric(activeRubric)}
-                      className="px-3 py-2 text-xs font-semibold text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                      aria-label="Çoğalt"
+                      className="w-8 h-8 text-slate-600 bg-white border border-slate-200 rounded-xl hover:bg-slate-50 flex items-center justify-center cursor-pointer"
                     >
                       <Copy className="w-3.5 h-3.5" />
-                      Çoğalt
                     </button>
                     <button
                       type="button"
                       onClick={() => setConfirmDeleteRubricId(activeRubric.id)}
-                      aria-label={`${activeRubric.title} rubriğini sil`}
-                      className="p-2 text-slate-400 hover:text-red-600 cursor-pointer"
+                      aria-label={`${activeRubric.title} sil`}
+                      className="w-8 h-8 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-xl flex items-center justify-center cursor-pointer"
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>
@@ -1148,24 +1065,18 @@ export const RubricBuilder: React.FC<RubricBuilderProps> = ({
                 </div>
 
                 {confirmDeleteRubricId === activeRubric.id && (
-                  <div className="bg-amber-50 border border-amber-300 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                    <div className="text-xs text-amber-950 space-y-0.5">
-                      <div className="font-bold">
-                        &ldquo;{activeRubric.title}&rdquo; şablonunu silmek istediğinize emin misiniz?
-                      </div>
-                      <div>
-                        {deletionImpact && deletionImpact.usedInSessionsCount > 0
-                          ? `Bu rubrik ${deletionImpact.usedInSessionsCount} oturumda kullanılmıştır. Silinse dahi geçmiş oturumların dondurulmuş rubrik anlık görüntüsü (rubricSnapshot) korunur ve geçmiş notlar etkilenmez.`
-                          : 'Bu rubrik henüz hiçbir oturumda kullanılmamıştır.'}
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-2 shrink-0">
+                  <div className="bg-amber-50 border border-amber-300 rounded-xl px-4 py-3 flex items-center justify-between gap-3 text-xs">
+                    <span className="font-bold text-amber-950 truncate">
+                      {activeRubric.title}
+                    </span>
+                    <div className="flex items-center gap-1.5 shrink-0">
                       <button
                         type="button"
                         onClick={() => setConfirmDeleteRubricId(null)}
-                        className="px-3 py-1.5 text-xs font-semibold text-slate-700 bg-white border border-slate-300 rounded-lg cursor-pointer"
+                        aria-label="İptal"
+                        className="p-1.5 text-slate-600 bg-white border border-slate-300 rounded-lg cursor-pointer"
                       >
-                        Vazgeç
+                        <X className="w-3.5 h-3.5" />
                       </button>
                       <button
                         type="button"
@@ -1181,7 +1092,7 @@ export const RubricBuilder: React.FC<RubricBuilderProps> = ({
                         }}
                         className="px-3 py-1.5 text-xs font-bold text-white bg-red-600 hover:bg-red-700 rounded-lg cursor-pointer"
                       >
-                        Şablonu Sil (Geçmişi Koru)
+                        Sil
                       </button>
                     </div>
                   </div>
@@ -1193,55 +1104,38 @@ export const RubricBuilder: React.FC<RubricBuilderProps> = ({
                   return (
                     <div
                       data-testid="rubric-dual-scoring-banner"
-                      className="bg-blue-50/80 border border-blue-200 rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-slate-800"
+                      className="flex flex-wrap items-center gap-1.5 font-mono-num text-xs font-bold"
                     >
-                      <div>
-                        <span className="font-bold text-blue-950">
-                          {profileDescription.title}
-                        </span>{' '}
-                        {profileDescription.summary}
-                      </div>
-                      <div className="flex flex-wrap items-center gap-1.5 shrink-0 font-mono-num font-bold">
-                        {profileDescription.badges.map((badge) => (
-                          <span
-                            key={badge.label}
-                            className={`px-2 py-0.5 rounded text-white ${
-                              badge.tone === 'primary'
-                                ? 'bg-blue-900'
-                                : 'bg-emerald-800'
-                            }`}
-                          >
-                            {badge.label}
-                          </span>
-                        ))}
-                      </div>
+                      {profileDescription.badges.map((badge) => (
+                        <span
+                          key={badge.label}
+                          className={`px-2.5 py-1 rounded-lg text-white ${
+                            badge.tone === 'primary'
+                              ? 'bg-blue-900'
+                              : 'bg-emerald-800'
+                          }`}
+                        >
+                          {badge.label}
+                        </span>
+                      ))}
                     </div>
                   );
                 })()}
 
                 {/* Rubric Matrix Table */}
                 <div className="border border-slate-200 rounded-xl overflow-x-auto">
-                  <table className="w-full text-left border-collapse min-w-[720px]">
+                  <table className="w-full text-left border-collapse min-w-[680px]">
                     <thead>
-                      <tr className="bg-slate-100 border-b border-slate-200 text-xs font-bold text-slate-800">
-                        <th className="py-3 px-4 w-48">Ölçüt · Puan & Ağırlık</th>
-                        {(activeRubric.criteria[0]?.levels || []).map((lvl) => {
-                          const isThreeLevel =
-                            activeRubric.criteria[0]?.levels.length === 3 &&
-                            activeRubric.maxLevelPoints === 2;
-                          return (
-                            <th
-                              key={lvl.level}
-                              className="py-3 px-3 border-l border-slate-200 bg-slate-50 text-slate-800"
-                            >
-                              {isThreeLevel
-                                ? `${lvl.label} (%${Math.round(
-                                    (lvl.points / 2) * 100
-                                  )})`
-                                : `${lvl.level}. Düzey — ${lvl.label}`}
-                            </th>
-                          );
-                        })}
+                      <tr className="bg-slate-50 border-b border-slate-200 text-xs font-bold text-slate-700">
+                        <th className="py-2.5 px-3.5 w-44">Ölçüt</th>
+                        {(activeRubric.criteria[0]?.levels || []).map((lvl) => (
+                          <th
+                            key={lvl.level}
+                            className="py-2.5 px-3 border-l border-slate-200"
+                          >
+                            {lvl.label}
+                          </th>
+                        ))}
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-200 text-xs">
@@ -1259,36 +1153,31 @@ export const RubricBuilder: React.FC<RubricBuilderProps> = ({
                           : null;
                         return (
                           <tr key={crit.id} className="align-top">
-                            <td className="py-3 px-4 bg-slate-50/60">
-                              <span className="text-[11px] text-slate-500 block">
-                                {idx + 1 < 10 ? `0${idx + 1}` : idx + 1}. {crit.category}
-                              </span>
-                              {isDual && (
-                                <span
-                                  className={`inline-block mt-0.5 px-1.5 py-0.5 rounded text-[10px] font-bold ${
-                                    critSec === 'speaking'
-                                      ? 'bg-emerald-100 text-emerald-900 border border-emerald-300'
-                                      : 'bg-blue-100 text-blue-900 border border-blue-300'
-                                  }`}
-                                >
-                                  {critSec === 'speaking'
-                                    ? '2. Ortak Konuşma (100P)'
-                                    : '1. Kitap İçeriği (70P)'}
+                            <td className="py-3 px-3.5 bg-slate-50/50">
+                              <div className="flex items-center gap-1.5">
+                                <span className="font-mono-num text-[11px] font-bold text-slate-400">
+                                  {String(idx + 1).padStart(2, '0')}
                                 </span>
-                              )}
-                              <span className="font-bold text-slate-900 text-sm block mt-0.5">
+                                {isDual && (
+                                  <span
+                                    className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${
+                                      critSec === 'speaking'
+                                        ? 'bg-emerald-100 text-emerald-900'
+                                        : 'bg-blue-100 text-blue-900'
+                                    }`}
+                                  >
+                                    {critSec === 'speaking' ? 'Konuşma' : 'Kitap'}
+                                  </span>
+                                )}
+                              </div>
+                              <div className="font-bold text-slate-900 text-xs mt-1">
                                 {crit.title}
-                              </span>
-                              <span className="font-mono-num text-xs font-bold text-blue-900 mt-1 block">
-                                {isDual
-                                  ? `${critMaxPts} Puan`
-                                  : `${critMaxPts} Puan · %${crit.weight}`}
-                              </span>
+                              </div>
+                              <div className="font-mono-num text-[11px] font-bold text-blue-900 mt-1">
+                                {critMaxPts}
+                              </div>
                             </td>
                             {crit.levels.map((lvl) => {
-                              const pct = Math.round(
-                                (lvl.points / maxLvlPts) * 100
-                              );
                               const earnedPts = Math.ceil(
                                 (lvl.points / maxLvlPts) * critMaxPts
                               );
@@ -1298,10 +1187,8 @@ export const RubricBuilder: React.FC<RubricBuilderProps> = ({
                                   className="py-3 px-3 text-slate-600 leading-relaxed border-l border-slate-100"
                                 >
                                   <div className="mb-1">
-                                    <span className="font-mono-num text-[11px] font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-800 border border-slate-300">
-                                      {isThreeLevel
-                                        ? `%${pct} · ${earnedPts} Puan`
-                                        : `${lvl.points} Puan`}
+                                    <span className="font-mono-num text-[11px] font-bold text-slate-800">
+                                      {isThreeLevel ? earnedPts : lvl.points}
                                     </span>
                                   </div>
                                   <div>{lvl.description}</div>
@@ -1316,39 +1203,26 @@ export const RubricBuilder: React.FC<RubricBuilderProps> = ({
                 </div>
               </>
             ) : (
-              <div className="py-12 text-center space-y-3">
-                <div className="text-base font-bold text-slate-900">
-                  {!activeGradeFilter || !activeSubjectFilter
-                    ? 'Rubrikleri Görüntülemek İçin Sınıf ve Ders Seçin'
-                    : `${activeGradeFilter} · ${activeSubjectFilter} İçin Kayıtlı Rubrik Bulunmuyor`}
-                </div>
-                <p className="text-xs text-slate-600 max-w-md mx-auto">
-                  Türk Dili ve Edebiyatı dersine ait 8 rubrik yalnızca{' '}
-                  <strong>11. Sınıf — Türk Dili ve Edebiyatı</strong> seçildiğinde
-                  listelenir. Yukarıdan sınıf/ders seçebilir veya yeni bir rubrik
-                  oluşturabilirsiniz.
-                </p>
-                <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      handleSetGradeFilter('11. Sınıf');
-                      handleSetSubjectFilter('Türk Dili ve Edebiyatı');
-                    }}
-                    className="px-4 py-2 text-xs font-bold text-white bg-blue-900 hover:bg-blue-950 rounded-lg inline-flex items-center gap-1.5 cursor-pointer"
-                  >
-                    <BookOpen className="w-3.5 h-3.5" />
-                    11. Sınıf · Türk Dili ve Edebiyatı (8 Rubrik)
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleStartCreateNew}
-                    className="px-4 py-2 text-xs font-bold text-slate-800 bg-slate-100 hover:bg-slate-200 border border-slate-300 rounded-lg inline-flex items-center gap-1.5 cursor-pointer"
-                  >
-                    <Plus className="w-3.5 h-3.5" />
-                    Yeni Rubrik Oluştur
-                  </button>
-                </div>
+              <div className="py-12 flex items-center justify-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    handleSetGradeFilter('11. Sınıf');
+                    handleSetSubjectFilter('Türk Dili ve Edebiyatı');
+                  }}
+                  className="px-4 py-2 text-xs font-bold text-white bg-blue-900 hover:bg-blue-950 rounded-xl inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  <BookOpen className="w-3.5 h-3.5" />
+                  11 · Edebiyat
+                </button>
+                <button
+                  type="button"
+                  onClick={handleStartCreateNew}
+                  className="px-4 py-2 text-xs font-bold text-slate-800 bg-slate-100 hover:bg-slate-200 rounded-xl inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  Rubrik
+                </button>
               </div>
             )}
           </div>
