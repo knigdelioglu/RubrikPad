@@ -363,6 +363,61 @@
     color: var(--accent-stamp);
     border-radius: 4px;
   }
+
+  /* Kırılma Isı Haritası Hücre Tonları (Başarılar sakinleşir, çöküşler öne çıkar) */
+  .heat-critical {
+    background-color: #A32828;
+    color: #FAF6EE;
+    border: 1px solid #841D1D;
+  }
+
+  .heat-weak {
+    background-color: #EBD19B;
+    color: #3E2605;
+    border: 1px solid rgba(150, 96, 17, 0.44);
+  }
+
+  .heat-proficient {
+    background-color: rgba(36, 91, 67, 0.13);
+    color: #1D4B37;
+    border: 1px solid rgba(36, 91, 67, 0.24);
+  }
+
+  .heat-strong {
+    background-color: rgba(36, 91, 67, 0.045);
+    color: var(--ink-muted);
+    border: 1px solid var(--ink-rule-soft);
+  }
+
+  .heat-empty {
+    background-color: var(--paper-recessed);
+    color: var(--ink-faint);
+    border: 1px dashed var(--ink-rule);
+  }
+
+  html.dark .heat-critical {
+    background-color: #B53535;
+    color: #FAF6EE;
+    border: 1px solid #D95757;
+  }
+
+  html.dark .heat-weak {
+    background-color: rgba(226, 169, 75, 0.24);
+    color: #F6D591;
+    border: 1px solid rgba(226, 169, 75, 0.45);
+  }
+
+  html.dark .heat-proficient {
+    background-color: rgba(92, 182, 141, 0.16);
+    color: #9EE0C2;
+    border: 1px solid rgba(92, 182, 141, 0.30);
+  }
+
+  html.dark .heat-strong {
+    background-color: rgba(92, 182, 141, 0.055);
+    color: var(--ink-muted);
+    border: 1px solid var(--ink-rule-soft);
+  }
 }
 
 /* Profesyonel PDF ve Veli Paylaşım Raporu Stil Entegrasyonu */

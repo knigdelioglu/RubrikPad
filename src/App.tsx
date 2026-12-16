@@ -440,6 +440,7 @@ const AppShell: React.FC = () => {
               onUpdateSession={updateSession}
               onDeleteSession={deleteSession}
               onArchiveSession={archiveSession}
+              onNavigateTab={setActiveTab}
               institutionSettings={institutionSettings}
             />
           )}
