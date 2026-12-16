@@ -66,3 +66,74 @@ test('HTML entry point loads Fraunces, Plus Jakarta Sans, and IBM Plex Mono typo
   assert.match(html, /Plus\+Jakarta\+Sans/);
   assert.match(html, /IBM\+Plex\+Mono/);
 });
+
+test('horology motion budget: zero CSS/UI animations or transitions exceed 300ms and reduced-motion avoids 0.01ms global hack', () => {
+  const rootDir = process.cwd();
+  const cssPath = path.join(rootDir, 'src', 'index.css');
+  const css = fs.readFileSync(cssPath, 'utf8');
+
+  // Verify core horology duration tokens exist and stay strictly below 300ms
+  const requiredTokens = [
+    '--dur-press',
+    '--dur-detent',
+    '--dur-roll',
+    '--dur-shift',
+    '--dur-seal',
+  ];
+  for (const token of requiredTokens) {
+    const match = css.match(new RegExp(`${token}:\\s*(\\d+(?:\\.\\d+)?)ms`));
+    assert.ok(match, `Missing horology duration token ${token}`);
+    const ms = Number(match[1]);
+    assert.ok(
+      ms > 0 && ms < 300,
+      `Expected ${token} to be strictly < 300ms, got ${ms}ms`
+    );
+  }
+
+  // Ensure modern reduced-motion pattern (no global 0.01ms override)
+  assert.doesNotMatch(css, /animation-duration:\s*0\.01ms/);
+  assert.match(css, /@media\s*\(prefers-reduced-motion:\s*no-preference\)/);
+  assert.match(css, /@supports\s*\(animation-timing-function:\s*linear\(0,\s*1\)\)/);
+
+  // Check every ms / s duration in CSS stays <= 300ms
+  const cssViolations: string[] = [];
+  for (const m of css.matchAll(/(\d+(?:\.\d+)?)ms\b/g)) {
+    const ms = Number(m[1]);
+    if (ms > 300) {
+      cssViolations.push(`src/index.css: ${m[0]} exceeds 300ms`);
+    }
+  }
+  for (const m of css.matchAll(/(?:transition|animation)[^;]*?\b(\d+(?:\.\d+)?)s\b/g)) {
+    const ms = Number(m[1]) * 1000;
+    if (ms > 300) {
+      cssViolations.push(`src/index.css: ${m[0]} (${ms}ms) exceeds 300ms`);
+    }
+  }
+  assert.deepEqual(cssViolations, []);
+
+  // Check every TSX file for Tailwind duration-* utilities > 300ms or inline ms > 300ms
+  const files = [
+    path.join(rootDir, 'src', 'App.tsx'),
+    ...collectTsxFiles(path.join(rootDir, 'src', 'components')),
+  ];
+  const tsxViolations: string[] = [];
+  for (const filePath of files) {
+    const content = fs.readFileSync(filePath, 'utf8');
+    const relPath = path.relative(rootDir, filePath);
+    for (const m of content.matchAll(/\bduration-(\d+)\b/g)) {
+      const ms = Number(m[1]);
+      if (ms > 300) {
+        tsxViolations.push(`${relPath}: ${m[0]} exceeds 300ms`);
+      }
+    }
+    for (const m of content.matchAll(
+      /(?:transition|animation)[^'"`\n]*?\b(\d+(?:\.\d+)?)ms\b/g
+    )) {
+      const ms = Number(m[1]);
+      if (ms > 300) {
+        tsxViolations.push(`${relPath}: ${m[0]} exceeds 300ms`);
+      }
+    }
+  }
+  assert.deepEqual(tsxViolations, []);
+});

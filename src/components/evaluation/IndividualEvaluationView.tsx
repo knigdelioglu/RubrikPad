@@ -25,6 +25,10 @@ import {
   getPersonInitials,
 } from './EvaluationSharedBlocks.tsx';
 import { ScoringEntryModeSwitch } from './ScoringEntryModeSwitch.tsx';
+import {
+  MechanicalScoreReadout,
+  useStudentTransitionDirection,
+} from './MechanicalScoreReadout.tsx';
 import type { EvaluationController } from './useEvaluationController.ts';
 
 interface IndividualEvaluationViewProps {
@@ -153,6 +157,21 @@ export const IndividualEvaluationView: React.FC<
       ? classStudents[currentStudentIndex + 1]
       : null;
 
+  const orderedStudentIds = useMemo(
+    () => classStudents.map((s) => s.id),
+    [classStudents]
+  );
+  const studentTransition = useStudentTransitionDirection(
+    selectedStudent?.id,
+    orderedStudentIds
+  );
+  const sheetTransitionClass =
+    studentTransition.direction === 'next'
+      ? 'mech-sheet-next'
+      : studentTransition.direction === 'prev'
+      ? 'mech-sheet-prev'
+      : '';
+
   if (!activeSession || !activeRubric) return null;
 
   const currentStudentEval = selectedStudent
@@ -198,6 +217,18 @@ export const IndividualEvaluationView: React.FC<
     : effectiveCalc?.finalScoreOutOf100 ??
       effectiveCalc?.provisionalScoreOutOf100 ??
       0;
+  const isPerfect100 = isScoreFinal && displayScore === 100;
+  const meterRatio = Math.max(
+    0,
+    Math.min(
+      100,
+      deductSummary
+        ? deductSummary.displayScoreOutOf100
+        : effectiveCalc?.completedCriteriaCount === 0
+        ? 0
+        : displayScore
+    )
+  ) / 100;
 
   return (
     <div className="space-y-4">
@@ -486,16 +517,33 @@ export const IndividualEvaluationView: React.FC<
         <div className="lg:col-span-8 xl:col-span-9 space-y-4">
           {justCompletedBanner && (
             <div
+              key={`${justCompletedBanner.completedStudentId}-${justCompletedBanner.scoreOutOf100}`}
               role="status"
               aria-live="polite"
-              className="bg-[var(--ink-primary)] text-[var(--paper-sheet)] rounded-[4px] px-4 py-2.5 flex items-center justify-between gap-3 border border-[var(--ink-primary)]"
+              className={`bg-[var(--ink-primary)] text-[var(--paper-sheet)] rounded-[4px] px-4 py-2.5 flex items-center justify-between gap-3 border mech-stamp-banner ${
+                justCompletedBanner.scoreOutOf100 === 100
+                  ? 'border-[var(--accent-pine)] mech-seal-100-ring'
+                  : 'border-[var(--ink-primary)]'
+              }`}
             >
               <div className="flex items-center gap-2.5 min-w-0 text-xs sm:text-sm font-semibold">
-                <CheckCircle2 className="w-4 h-4 text-[var(--accent-pine)] shrink-0" />
+                <CheckCircle2
+                  className={`w-4 h-4 text-[var(--accent-pine)] shrink-0 ${
+                    justCompletedBanner.scoreOutOf100 === 100
+                      ? 'mech-seal-100'
+                      : ''
+                  }`}
+                />
                 <span className="truncate">
                   {justCompletedBanner.completedStudentName}
                 </span>
-                <span className="font-mono-num text-[var(--accent-ochre)] shrink-0">
+                <span
+                  className={`font-mono-num shrink-0 ${
+                    justCompletedBanner.scoreOutOf100 === 100
+                      ? 'text-[var(--accent-pine)] font-bold'
+                      : 'text-[var(--accent-ochre)]'
+                  }`}
+                >
                   {justCompletedBanner.scoreOutOf100}/100
                 </span>
               </div>
@@ -550,9 +598,16 @@ export const IndividualEvaluationView: React.FC<
           )}
 
           {selectedStudent && effectiveCalc ? (
-            <div className="folio-sheet p-5 sm:p-7 space-y-6">
+            <div
+              className={`folio-sheet p-5 sm:p-7 space-y-6 transition-colors duration-150 ${
+                isPerfect100 ? 'mech-seal-100-ring' : ''
+              }`}
+            >
               {/* Student Folio Masthead */}
-              <div className="space-y-4">
+              <div
+                key={`masthead-${selectedStudent.id}-${studentTransition.tick}`}
+                className={`space-y-4 ${sheetTransitionClass}`}
+              >
                 <div className="flex flex-wrap items-baseline justify-between gap-4">
                   <div className="flex flex-wrap items-baseline gap-2.5 min-w-0">
                     <span className="font-mono-num text-sm font-semibold text-[var(--accent-stamp)] shrink-0">
@@ -580,16 +635,19 @@ export const IndividualEvaluationView: React.FC<
                     className="flex items-baseline gap-1 shrink-0 ml-auto"
                     aria-live="polite"
                   >
-                    <span
+                    <MechanicalScoreReadout
                       data-testid="student-header-total-score"
+                      value={displayScore}
+                      resetKey={selectedStudent.id}
+                      isPerfectSeal={isPerfect100}
                       className={`font-mono-num text-3xl sm:text-4xl font-semibold tracking-tight ${
-                        isScoreFinal
+                        isPerfect100
+                          ? 'text-[var(--accent-pine)]'
+                          : isScoreFinal
                           ? 'text-[var(--ink-primary)]'
                           : 'text-[var(--ink-muted)]'
                       }`}
-                    >
-                      {displayScore}
-                    </span>
+                    />
                     <span className="font-mono-num text-sm font-medium text-[var(--ink-faint)]">
                       /100
                     </span>
@@ -599,23 +657,13 @@ export const IndividualEvaluationView: React.FC<
                 {/* Hairline Architectural Ink Meter */}
                 <div className="w-full h-[3px] bg-[var(--paper-recessed)] overflow-hidden">
                   <div
-                    className={`h-full transition-all duration-300 ${
+                    className={`h-full w-full mech-meter-fill ${
                       isScoreFinal
                         ? 'bg-[var(--accent-pine)]'
                         : 'bg-[var(--accent-stamp)]'
                     }`}
                     style={{
-                      width: `${Math.max(
-                        0,
-                        Math.min(
-                          100,
-                          deductSummary
-                            ? deductSummary.displayScoreOutOf100
-                            : effectiveCalc.completedCriteriaCount === 0
-                            ? 0
-                            : displayScore
-                        )
-                      )}%`,
+                      transform: `scaleX(${meterRatio})`,
                     }}
                   />
                 </div>
@@ -859,19 +907,27 @@ export const IndividualEvaluationView: React.FC<
                   <div className="flex items-center gap-3">
                     {deductSummary.isDraft &&
                       deductSummary.deductedCriteriaCount > 0 && (
-                        <span className="font-mono-num text-xs font-semibold text-[var(--accent-carmine)]">
-                          -{deductSummary.totalDeductionOutOf100}
-                        </span>
+                        <MechanicalScoreReadout
+                          value={`-${deductSummary.totalDeductionOutOf100}`}
+                          resetKey={selectedStudent.id}
+                          className="font-mono-num text-xs font-semibold text-[var(--accent-carmine)]"
+                        />
                       )}
                     <button
                       type="button"
                       onClick={confirmDeductStudentAndAdvance}
                       data-testid="deduct-confirm-next-btn"
-                      className="ink-btn-stamp inline-flex items-center gap-2 px-4 h-10 text-xs sm:text-sm font-semibold cursor-pointer whitespace-nowrap shrink-0"
+                      className={`${
+                        deductSummary.displayScoreOutOf100 === 100
+                          ? 'ink-btn-pine'
+                          : 'ink-btn-stamp'
+                      } mech-key inline-flex items-center gap-2 px-4 h-10 text-xs sm:text-sm font-semibold cursor-pointer whitespace-nowrap shrink-0`}
                     >
-                      <span className="font-mono-num">
-                        {deductSummary.displayScoreOutOf100}
-                      </span>
+                      <MechanicalScoreReadout
+                        value={deductSummary.displayScoreOutOf100}
+                        resetKey={selectedStudent.id}
+                        className="font-mono-num"
+                      />
                       <Check className="w-4 h-4 stroke-[2.5]" />
                       <ChevronRight className="w-4 h-4" />
                     </button>

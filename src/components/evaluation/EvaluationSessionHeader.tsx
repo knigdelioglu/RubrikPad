@@ -264,8 +264,10 @@ export const EvaluationSessionHeader: React.FC<
             </span>
             <div className="w-24 h-[3px] bg-[var(--paper-recessed)] overflow-hidden">
               <div
-                className="h-full transition-all duration-300 bg-[var(--accent-stamp)]"
-                style={{ width: `${progressStats.completionPercent}%` }}
+                className="h-full w-full mech-meter-fill bg-[var(--accent-stamp)]"
+                style={{
+                  transform: `scaleX(${Math.max(0, Math.min(100, progressStats.completionPercent)) / 100})`,
+                }}
               />
             </div>
             <span className="font-mono-num text-xs text-[var(--ink-muted)]">

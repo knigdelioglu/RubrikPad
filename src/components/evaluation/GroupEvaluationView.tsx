@@ -31,6 +31,7 @@ import {
   redistributeGroupsSafely,
 } from '../../domain/index.ts';
 import { CriterionFocusToolbar } from './RubricCriterionCard.tsx';
+import { MechanicalScoreReadout } from './MechanicalScoreReadout.tsx';
 import {
   DualResultsStrip,
   EvaluationCriterionDeck,
@@ -848,11 +849,20 @@ export const GroupEvaluationView: React.FC<GroupEvaluationViewProps> = ({
                   </div>
 
                   <div className="flex items-baseline gap-1 shrink-0 ml-auto">
-                    <span className="font-mono-num text-2xl sm:text-3xl font-bold text-[var(--ink-primary)] tracking-tight">
-                      {activeGroupLifecycle.finalScoreOutOf100 ??
+                    <MechanicalScoreReadout
+                      value={
+                        activeGroupLifecycle.finalScoreOutOf100 ??
                         activeGroupCalc.provisionalScoreOutOf100 ??
-                        0}
-                    </span>
+                        0
+                      }
+                      resetKey={selectedGroup.id}
+                      isPerfectSeal={activeGroupLifecycle.finalScoreOutOf100 === 100}
+                      className={`font-mono-num text-2xl sm:text-3xl font-bold tracking-tight ${
+                        activeGroupLifecycle.finalScoreOutOf100 === 100
+                          ? 'text-[var(--accent-pine)]'
+                          : 'text-[var(--ink-primary)]'
+                      }`}
+                    />
                     <span className="font-mono-num text-xs font-medium text-[var(--ink-muted)]">
                       /100
                     </span>
@@ -861,19 +871,25 @@ export const GroupEvaluationView: React.FC<GroupEvaluationViewProps> = ({
 
                 <div className="w-full h-[3px] bg-[var(--paper-recessed)] rounded-[1px] overflow-hidden">
                   <div
-                    className="h-full bg-[var(--accent-stamp)] transition-all duration-300"
+                    className={`h-full w-full mech-meter-fill ${
+                      activeGroupLifecycle.finalScoreOutOf100 === 100
+                        ? 'bg-[var(--accent-pine)]'
+                        : 'bg-[var(--accent-stamp)]'
+                    }`}
                     style={{
-                      width: `${Math.max(
-                        0,
-                        Math.min(
-                          100,
-                          activeGroupLifecycle.completedCriteriaCount === 0
-                            ? 0
-                            : activeGroupLifecycle.finalScoreOutOf100 ??
-                                activeGroupCalc.provisionalScoreOutOf100 ??
-                                0
-                        )
-                      )}%`,
+                      transform: `scaleX(${
+                        Math.max(
+                          0,
+                          Math.min(
+                            100,
+                            activeGroupLifecycle.completedCriteriaCount === 0
+                              ? 0
+                              : activeGroupLifecycle.finalScoreOutOf100 ??
+                                  activeGroupCalc.provisionalScoreOutOf100 ??
+                                  0
+                          )
+                        ) / 100
+                      })`,
                     }}
                   />
                 </div>

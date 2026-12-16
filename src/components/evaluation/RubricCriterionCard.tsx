@@ -26,6 +26,7 @@ import {
   type CriterionScoreEntry,
 } from '../../scoring/index.ts';
 import type { ScoringEntryMode } from '../../storage/index.ts';
+import { MechanicalScoreReadout } from './MechanicalScoreReadout.tsx';
 
 export type RubricCardViewMode = 'detailed' | 'compact';
 
@@ -416,6 +417,10 @@ export const RubricCriterionCard: React.FC<RubricCriterionCardProps> = ({
   const hasDirect = isScoreAssigned(directPoints);
   const hasLevel = isScoreAssigned(selectedPoints);
   const isAnswered = hasDirect || hasLevel;
+  const [tapDetent, setTapDetent] = React.useState<{
+    level: number;
+    tick: number;
+  } | null>(null);
   const critMaxPts = criterion.maxPoints ?? criterion.weight;
   const maxLevelPoints = Math.max(...criterion.levels.map((l) => l.points), 1);
   const isThreeLevelScale =
@@ -507,7 +512,7 @@ export const RubricCriterionCard: React.FC<RubricCriterionCardProps> = ({
           : `criterion-card-${criterionIndex}`
       }
       data-criterion-id={criterion.id}
-      className={`px-4 sm:px-5 py-4 transition-colors ${
+      className={`px-4 sm:px-5 py-4 mech-row-surface ${
         isDeductMode
           ? deductionInfo?.isDeducted
             ? 'bg-[var(--accent-carmine-soft)]'
@@ -543,12 +548,11 @@ export const RubricCriterionCard: React.FC<RubricCriterionCardProps> = ({
                   {isCompositeRubric ? critMaxPts : `%${critMaxPts}`}
                 </span>
                 {deductionInfo?.isDeducted && (
-                  <span
+                  <MechanicalScoreReadout
                     data-testid={`criterion-deduction-badge-${criterionIndex}`}
+                    value={deductionInfo.formattedDeduction}
                     className="font-mono-num text-xs font-bold text-[var(--accent-carmine)]"
-                  >
-                    {deductionInfo.formattedDeduction}
-                  </span>
+                  />
                 )}
                 {isScoreAssigned(reflectedGroupPoints) && (
                   <span className="inline-flex items-center gap-1 font-mono-num text-[11px] font-medium text-[var(--ink-muted)]">
@@ -631,11 +635,18 @@ export const RubricCriterionCard: React.FC<RubricCriterionCardProps> = ({
               const cleanLabel = lvl.label.replace(/\s*\(0\)/, '');
               const isManyLevels = criterion.levels.length > 3;
 
+              const isJustTapped =
+                tapDetent !== null && tapDetent.level === lvl.level;
+
               return (
                 <button
-                  key={lvl.level}
+                  key={`${lvl.level}-${isJustTapped ? tapDetent.tick : 0}`}
                   type="button"
                   onClick={() => {
+                    setTapDetent((prev) => ({
+                      level: lvl.level,
+                      tick: (prev?.tick ?? 0) + 1,
+                    }));
                     if (isDeductMode) {
                       if (isMaxLevel || isDeductedSelected) {
                         onRestoreFullDeduct?.(criterion.id);
@@ -653,7 +664,9 @@ export const RubricCriterionCard: React.FC<RubricCriterionCardProps> = ({
                     isManyLevels
                       ? 'px-2.5 py-1.5 text-[11px] min-h-[32px] gap-1'
                       : 'px-3.5 py-1.5 text-xs min-h-[34px] gap-1.5'
-                  } rounded-[3px] transition-colors cursor-pointer flex items-center justify-center whitespace-nowrap ${
+                  } rounded-[3px] mech-key ${
+                    isJustTapped ? 'mech-detent-pop' : ''
+                  } cursor-pointer flex items-center justify-center whitespace-nowrap ${
                     isDeductMode
                       ? isDeductedSelected
                         ? 'bg-[var(--accent-carmine)] text-[#FAF6EE] font-semibold'
@@ -717,42 +730,43 @@ export const RubricCriterionCard: React.FC<RubricCriterionCardProps> = ({
             {isDeductMode && deductionInfo ? (
               deductionInfo.isDeducted ? (
                 <>
-                  <span className="font-mono-num text-sm font-bold text-[var(--accent-carmine)]">
-                    {deductionInfo.formattedDeduction}
-                  </span>
+                  <MechanicalScoreReadout
+                    value={deductionInfo.formattedDeduction}
+                    className="font-mono-num text-sm font-bold text-[var(--accent-carmine)]"
+                  />
                   {onRestoreFullDeduct && (
                     <button
                       type="button"
                       onClick={() => onRestoreFullDeduct(criterion.id)}
                       aria-label="Geri Al"
-                      className="p-1 rounded-[3px] text-[var(--ink-muted)] hover:text-[var(--ink-primary)] hover:bg-[var(--paper-recessed)] transition-colors cursor-pointer"
+                      className="p-1 rounded-[3px] text-[var(--ink-muted)] hover:text-[var(--ink-primary)] hover:bg-[var(--paper-recessed)] mech-key cursor-pointer"
                     >
                       <RotateCcw className="w-3.5 h-3.5" />
                     </button>
                   )}
                 </>
               ) : (
-                <span className="font-mono-num text-sm font-medium text-[var(--ink-muted)]">
-                  {deductionInfo.effectiveEarnedPoints}
-                </span>
+                <MechanicalScoreReadout
+                  value={deductionInfo.effectiveEarnedPoints}
+                  className="font-mono-num text-sm font-medium text-[var(--ink-muted)]"
+                />
               )
             ) : (
               <>
-                <span
+                <MechanicalScoreReadout
+                  value={earnedPoints !== null ? earnedPoints : '—'}
                   className={`font-mono-num text-sm sm:text-base font-semibold ${
                     earnedPoints !== null
                       ? 'text-[var(--ink-primary)]'
                       : 'text-[var(--ink-faint)]'
                   }`}
-                >
-                  {earnedPoints !== null ? earnedPoints : '—'}
-                </span>
+                />
                 {onClearScore && isAnswered && (
                   <button
                     type="button"
                     onClick={() => onClearScore(criterion.id)}
                     aria-label="Temizle"
-                    className="p-1 rounded-[3px] text-[var(--ink-muted)] hover:text-[var(--accent-carmine)] hover:bg-[var(--accent-carmine-soft)] transition-colors cursor-pointer"
+                    className="p-1 rounded-[3px] text-[var(--ink-muted)] hover:text-[var(--accent-carmine)] hover:bg-[var(--accent-carmine-soft)] mech-key cursor-pointer"
                   >
                     <RotateCcw className="w-3.5 h-3.5" />
                   </button>

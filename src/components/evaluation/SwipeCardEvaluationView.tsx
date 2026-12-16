@@ -18,6 +18,10 @@ import {
   type SwipeDirection,
 } from '../../scoring/index.ts';
 import type { EvaluationController } from './useEvaluationController.ts';
+import {
+  MechanicalScoreReadout,
+  useStudentTransitionDirection,
+} from './MechanicalScoreReadout.tsx';
 
 interface SwipeCardEvaluationViewProps {
   controller: EvaluationController;
@@ -423,6 +427,21 @@ export const SwipeCardEvaluationView: React.FC<SwipeCardEvaluationViewProps> = (
     }
   };
 
+  const orderedStudentIds = useMemo(
+    () => classStudents.map((s) => s.id),
+    [classStudents]
+  );
+  const studentTransition = useStudentTransitionDirection(
+    selectedStudent?.id,
+    orderedStudentIds
+  );
+  const studentHeaderShiftClass =
+    studentTransition.direction === 'next'
+      ? 'mech-sheet-next'
+      : studentTransition.direction === 'prev'
+      ? 'mech-sheet-prev'
+      : '';
+
   if (!activeSession || !activeRubric) return null;
 
   if (!selectedStudent || classStudents.length === 0) {
@@ -506,7 +525,10 @@ export const SwipeCardEvaluationView: React.FC<SwipeCardEvaluationViewProps> = (
       {/* Top Single-Student Identity & Progress Strip */}
       <div className="w-full max-w-xl space-y-2.5">
         <div className="flex items-center justify-between gap-3">
-          <div className="flex items-baseline gap-2.5 min-w-0">
+          <div
+            key={`swipe-stu-${selectedStudent.id}-${studentTransition.tick}`}
+            className={`flex items-baseline gap-2.5 min-w-0 ${studentHeaderShiftClass}`}
+          >
             <span className="font-mono-num text-sm font-bold text-[var(--accent-stamp)] shrink-0">
               #{selectedStudent.studentNumber}
             </span>
@@ -525,9 +547,21 @@ export const SwipeCardEvaluationView: React.FC<SwipeCardEvaluationViewProps> = (
             <div className="text-right" aria-live="polite">
               <div
                 data-testid="swipe-live-score"
-                className="font-mono-num text-2xl sm:text-3xl font-bold text-[var(--ink-primary)] leading-none"
+                className={`font-mono-num text-2xl sm:text-3xl font-bold leading-none transition-colors duration-150 ${
+                  !activeCriterion &&
+                  (deckProgress?.displayScoreOutOf100 ?? 0) === 100
+                    ? 'text-[var(--accent-pine)]'
+                    : 'text-[var(--ink-primary)]'
+                }`}
               >
-                {deckProgress?.displayScoreOutOf100 ?? 0}
+                <MechanicalScoreReadout
+                  value={deckProgress?.displayScoreOutOf100 ?? 0}
+                  resetKey={selectedStudent.id}
+                  isPerfectSeal={
+                    !activeCriterion &&
+                    (deckProgress?.displayScoreOutOf100 ?? 0) === 100
+                  }
+                />
                 <span className="text-xs font-medium text-[var(--ink-muted)] ml-0.5">
                   /100
                 </span>
@@ -569,10 +603,16 @@ export const SwipeCardEvaluationView: React.FC<SwipeCardEvaluationViewProps> = (
                     : isCurrent
                     ? 'bg-[var(--accent-stamp)]'
                     : 'bg-[var(--ink-rule)]';
+                const isStamped =
+                  seg.state === 'right' ||
+                  seg.state === 'up' ||
+                  seg.state === 'left';
                 return (
                   <div
-                    key={seg.criterionId}
-                    className={`h-1 flex-1 rounded-[1px] transition-colors duration-150 ${tone}`}
+                    key={`${seg.criterionId}-${seg.state}`}
+                    className={`h-1 flex-1 rounded-[1px] transition-colors duration-150 ${tone} ${
+                      isStamped ? 'mech-segment-lock' : ''
+                    }`}
                   />
                 );
               })}
@@ -624,7 +664,9 @@ export const SwipeCardEvaluationView: React.FC<SwipeCardEvaluationViewProps> = (
                 transition: cardTransition,
                 boxShadow: 'var(--shadow-float)',
               }}
-              className={`relative w-full min-h-[330px] sm:min-h-[360px] rounded-[6px] bg-[var(--paper-sheet)] border-2 ${cardBorderTone} p-6 sm:p-8 flex flex-col justify-between touch-none select-none cursor-grab active:cursor-grabbing will-change-transform`}
+              className={`relative w-full min-h-[330px] sm:min-h-[360px] rounded-[6px] bg-[var(--paper-sheet)] border-2 ${cardBorderTone} ${
+                !drag.active && !flyOut ? 'mech-card-seat' : ''
+              } p-6 sm:p-8 flex flex-col justify-between touch-none select-none cursor-grab active:cursor-grabbing will-change-transform`}
             >
               {visualDirection && visualProgress > 0.14 && (
                 <div
@@ -705,10 +747,21 @@ export const SwipeCardEvaluationView: React.FC<SwipeCardEvaluationViewProps> = (
         ) : (
           /* Completed Card */
           <div
+            key={`swipe-complete-${selectedStudent.id}`}
             data-testid="swipe-student-complete-card"
-            className="w-full max-w-[440px] folio-modal p-7 sm:p-9 text-center space-y-5"
+            className={`w-full max-w-[440px] folio-modal p-7 sm:p-9 text-center space-y-5 mech-stamp-banner ${
+              (deckProgress?.displayScoreOutOf100 ?? 0) === 100
+                ? 'mech-seal-100-ring'
+                : ''
+            }`}
           >
-            <div className="w-12 h-12 rounded-[4px] ink-notice-pine flex items-center justify-center mx-auto">
+            <div
+              className={`w-12 h-12 rounded-[4px] ink-notice-pine flex items-center justify-center mx-auto ${
+                (deckProgress?.displayScoreOutOf100 ?? 0) === 100
+                  ? 'mech-seal-100'
+                  : ''
+              }`}
+            >
               <CheckCircle2 className="w-7 h-7" />
             </div>
 
@@ -717,12 +770,19 @@ export const SwipeCardEvaluationView: React.FC<SwipeCardEvaluationViewProps> = (
                 {selectedStudent.fullName}
               </h2>
               <div className="flex items-baseline justify-center gap-1 pt-1">
-                <span
+                <MechanicalScoreReadout
                   data-testid="swipe-complete-final-score"
-                  className="font-mono-num text-5xl font-bold text-[var(--ink-primary)] tracking-tight"
-                >
-                  {deckProgress?.displayScoreOutOf100 ?? 0}
-                </span>
+                  value={deckProgress?.displayScoreOutOf100 ?? 0}
+                  resetKey={selectedStudent.id}
+                  isPerfectSeal={
+                    (deckProgress?.displayScoreOutOf100 ?? 0) === 100
+                  }
+                  className={`font-mono-num text-5xl font-bold tracking-tight ${
+                    (deckProgress?.displayScoreOutOf100 ?? 0) === 100
+                      ? 'text-[var(--accent-pine)]'
+                      : 'text-[var(--ink-primary)]'
+                  }`}
+                />
                 <span className="font-mono-num text-base font-medium text-[var(--ink-muted)]">
                   /100
                 </span>
@@ -787,7 +847,7 @@ export const SwipeCardEvaluationView: React.FC<SwipeCardEvaluationViewProps> = (
               onClick={() => triggerSwipeDecision('left')}
               data-testid="swipe-action-left"
               aria-label={`${directionMapping.left.shortActionLabel} ${directionMapping.left.earnedPoints}`}
-              className="min-h-[56px] rounded-[4px] bg-[var(--paper-sheet)] border border-[var(--accent-carmine-rule)] hover:border-[var(--accent-carmine)] hover:bg-[var(--accent-carmine-soft)] active:scale-[0.98] text-[var(--accent-carmine)] px-2.5 py-2 flex flex-col items-center justify-center gap-0.5 cursor-pointer transition-all"
+              className="min-h-[56px] rounded-[4px] bg-[var(--paper-sheet)] border border-[var(--accent-carmine-rule)] hover:border-[var(--accent-carmine)] hover:bg-[var(--accent-carmine-soft)] text-[var(--accent-carmine)] px-2.5 py-2 flex flex-col items-center justify-center gap-0.5 cursor-pointer mech-key"
             >
               <div className="flex items-center gap-1 text-xs sm:text-sm font-bold">
                 <ArrowLeft className="w-4 h-4 shrink-0" />
@@ -803,7 +863,7 @@ export const SwipeCardEvaluationView: React.FC<SwipeCardEvaluationViewProps> = (
               onClick={() => triggerSwipeDecision('up')}
               data-testid="swipe-action-up"
               aria-label={`${directionMapping.up.shortActionLabel} ${directionMapping.up.earnedPoints}`}
-              className="min-h-[56px] rounded-[4px] bg-[var(--paper-sheet)] border border-[var(--accent-ochre-rule)] hover:border-[var(--accent-ochre)] hover:bg-[var(--accent-ochre-soft)] active:scale-[0.98] text-[var(--accent-ochre)] px-2.5 py-2 flex flex-col items-center justify-center gap-0.5 cursor-pointer transition-all"
+              className="min-h-[56px] rounded-[4px] bg-[var(--paper-sheet)] border border-[var(--accent-ochre-rule)] hover:border-[var(--accent-ochre)] hover:bg-[var(--accent-ochre-soft)] text-[var(--accent-ochre)] px-2.5 py-2 flex flex-col items-center justify-center gap-0.5 cursor-pointer mech-key"
             >
               <div className="flex items-center gap-1 text-xs sm:text-sm font-bold">
                 <ArrowUp className="w-4 h-4 shrink-0" />
@@ -819,7 +879,7 @@ export const SwipeCardEvaluationView: React.FC<SwipeCardEvaluationViewProps> = (
               onClick={() => triggerSwipeDecision('right')}
               data-testid="swipe-action-right"
               aria-label={`${directionMapping.right.shortActionLabel} +${directionMapping.right.earnedPoints}`}
-              className="min-h-[56px] ink-btn-pine active:scale-[0.98] px-2.5 py-2 flex flex-col items-center justify-center gap-0.5 cursor-pointer"
+              className="min-h-[56px] ink-btn-pine mech-key px-2.5 py-2 flex flex-col items-center justify-center gap-0.5 cursor-pointer"
             >
               <div className="flex items-center gap-1 text-xs sm:text-sm font-bold">
                 <span>{directionMapping.right.shortActionLabel}</span>

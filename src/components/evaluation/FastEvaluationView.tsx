@@ -19,6 +19,10 @@ import {
   EvaluationCriterionDeck,
 } from './EvaluationSharedBlocks.tsx';
 import { ScoringEntryModeSwitch } from './ScoringEntryModeSwitch.tsx';
+import {
+  MechanicalScoreReadout,
+  useStudentTransitionDirection,
+} from './MechanicalScoreReadout.tsx';
 import type { EvaluationController } from './useEvaluationController.ts';
 
 interface FastEvaluationViewProps {
@@ -74,6 +78,21 @@ export const FastEvaluationView: React.FC<FastEvaluationViewProps> = ({
     getReflectedGroupEarnedPoints,
     getLowScoreReminder,
   } = controller;
+
+  const orderedStudentIds = React.useMemo(
+    () => classStudents.map((s) => s.id),
+    [classStudents]
+  );
+  const studentTransition = useStudentTransitionDirection(
+    selectedStudent?.id,
+    orderedStudentIds
+  );
+  const sheetTransitionClass =
+    studentTransition.direction === 'next'
+      ? 'mech-sheet-next'
+      : studentTransition.direction === 'prev'
+      ? 'mech-sheet-prev'
+      : '';
 
   if (!activeSession || !activeRubric) return null;
 
@@ -352,7 +371,10 @@ export const FastEvaluationView: React.FC<FastEvaluationViewProps> = ({
           <div className="col-span-8 lg:col-span-9 flex flex-col min-h-0 overflow-hidden">
             {selectedStudent && currentScoreCalc ? (
               <>
-                <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 mb-2.5 border-b border-[var(--ink-rule)] shrink-0">
+                <div
+                  key={`fast-head-${selectedStudent.id}-${studentTransition.tick}`}
+                  className={`flex flex-wrap items-center justify-between gap-2 pb-2.5 mb-2.5 border-b border-[var(--ink-rule)] shrink-0 ${sheetTransitionClass}`}
+                >
                   <div className="flex items-center gap-2 min-w-0">
                     <span className="font-mono-num text-xs font-semibold px-1.5 py-0.5 rounded-[3px] bg-[var(--paper-recessed)] text-[var(--ink-secondary)]">
                       #{selectedStudent.studentNumber}
@@ -373,8 +395,23 @@ export const FastEvaluationView: React.FC<FastEvaluationViewProps> = ({
                           variant="badges"
                         />
                       ) : (
-                        <span className="inline-flex items-center px-2 py-0.5 rounded-[3px] text-xs font-bold bg-[var(--paper-recessed)] text-[var(--ink-primary)] border border-[var(--ink-rule-strong)] font-mono-num">
-                          {deductSummary.displayScoreOutOf100}/100
+                        <span
+                          className={`inline-flex items-center px-2 py-0.5 rounded-[3px] text-xs font-bold border font-mono-num transition-colors duration-150 ${
+                            !deductSummary.isDraft &&
+                            deductSummary.displayScoreOutOf100 === 100
+                              ? 'bg-[var(--accent-pine)] text-[#FAF6EE] border-[var(--accent-pine)]'
+                              : 'bg-[var(--paper-recessed)] text-[var(--ink-primary)] border-[var(--ink-rule-strong)]'
+                          }`}
+                        >
+                          <MechanicalScoreReadout
+                            value={deductSummary.displayScoreOutOf100}
+                            resetKey={selectedStudent.id}
+                            isPerfectSeal={
+                              !deductSummary.isDraft &&
+                              deductSummary.displayScoreOutOf100 === 100
+                            }
+                          />
+                          <span>/100</span>
                         </span>
                       )
                     ) : currentScoreCalc.dualResult ? (
@@ -388,13 +425,32 @@ export const FastEvaluationView: React.FC<FastEvaluationViewProps> = ({
                       />
                     ) : currentScoreCalc.isComplete &&
                       currentScoreCalc.finalScoreOutOf100 !== null ? (
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[3px] text-xs font-bold bg-[var(--accent-pine)] text-[#FAF6EE] font-mono-num">
+                      <span
+                        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-[3px] text-xs font-bold bg-[var(--accent-pine)] text-[#FAF6EE] font-mono-num ${
+                          currentScoreCalc.finalScoreOutOf100 === 100
+                            ? 'mech-seal-100'
+                            : ''
+                        }`}
+                      >
                         <Check className="w-3 h-3 stroke-[2.5]" />
-                        {currentScoreCalc.finalScoreOutOf100}
+                        <MechanicalScoreReadout
+                          value={currentScoreCalc.finalScoreOutOf100}
+                          resetKey={selectedStudent.id}
+                          isPerfectSeal={
+                            currentScoreCalc.finalScoreOutOf100 === 100
+                          }
+                        />
                       </span>
                     ) : currentScoreCalc.completedCriteriaCount > 0 ? (
                       <span className="inline-flex items-center px-2 py-0.5 rounded-[3px] text-xs font-semibold bg-[var(--paper-recessed)] text-[var(--ink-secondary)] border border-[var(--ink-rule)] font-mono-num">
-                        {currentScoreCalc.provisionalScoreOutOf100} ({currentScoreCalc.completedCriteriaCount}/{currentScoreCalc.totalCriteriaCount})
+                        <MechanicalScoreReadout
+                          value={currentScoreCalc.provisionalScoreOutOf100}
+                          resetKey={selectedStudent.id}
+                        />
+                        <span className="ml-1">
+                          ({currentScoreCalc.completedCriteriaCount}/
+                          {currentScoreCalc.totalCriteriaCount})
+                        </span>
                       </span>
                     ) : null}
 
@@ -516,19 +572,27 @@ export const FastEvaluationView: React.FC<FastEvaluationViewProps> = ({
                   <div className="pt-2.5 mt-2 border-t border-[var(--ink-rule)] flex items-center justify-end gap-3 shrink-0">
                     {deductSummary.isDraft &&
                       deductSummary.deductedCriteriaCount > 0 && (
-                        <span className="font-mono-num text-xs font-bold text-[var(--accent-carmine)]">
-                          -{deductSummary.totalDeductionOutOf100}
-                        </span>
+                        <MechanicalScoreReadout
+                          value={`-${deductSummary.totalDeductionOutOf100}`}
+                          resetKey={selectedStudent.id}
+                          className="font-mono-num text-xs font-bold text-[var(--accent-carmine)]"
+                        />
                       )}
                     <button
                       type="button"
                       onClick={confirmDeductStudentAndAdvance}
                       data-testid="fast-deduct-confirm-next-btn"
-                      className="ink-btn-stamp inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold cursor-pointer whitespace-nowrap shrink-0"
+                      className={`${
+                        deductSummary.displayScoreOutOf100 === 100
+                          ? 'ink-btn-pine'
+                          : 'ink-btn-stamp'
+                      } mech-key inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold cursor-pointer whitespace-nowrap shrink-0`}
                     >
-                      <span className="font-mono-num">
-                        {deductSummary.displayScoreOutOf100}
-                      </span>
+                      <MechanicalScoreReadout
+                        value={deductSummary.displayScoreOutOf100}
+                        resetKey={selectedStudent.id}
+                        className="font-mono-num"
+                      />
                       <Check className="w-3.5 h-3.5 stroke-[2.5]" />
                       <ChevronRight className="w-3.5 h-3.5" />
                     </button>

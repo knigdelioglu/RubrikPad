@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import { hasStudentObservationData } from '../../domain/index.ts';
 import { getScoreLevelVisualTheme } from './RubricCriterionCard.tsx';
+import { MechanicalScoreReadout } from './MechanicalScoreReadout.tsx';
 import type { EvaluationController } from './useEvaluationController.ts';
 
 interface MatrixEvaluationViewProps {
@@ -311,7 +312,7 @@ export const MatrixEvaluationView: React.FC<MatrixEvaluationViewProps> = ({
                                       lvl.points
                                     );
                                   }}
-                                  className={`flex-1 min-w-[26px] py-1 px-1 rounded-[3px] font-mono-num text-[11px] font-bold transition-all cursor-pointer min-h-[28px] border ${
+                                  className={`flex-1 min-w-[26px] py-1 px-1 rounded-[3px] font-mono-num text-[11px] font-bold mech-key cursor-pointer min-h-[28px] border ${
                                     active
                                       ? 'bg-[var(--accent-pine)] text-[#FAF6EE] border-[var(--accent-pine)]'
                                       : lvlTheme.compactUnselected
@@ -368,8 +369,18 @@ export const MatrixEvaluationView: React.FC<MatrixEvaluationViewProps> = ({
                       <td className="py-2 px-3 text-right font-mono-num">
                         {calc.isComplete &&
                         calc.finalScoreOutOf100 !== null ? (
-                          <span className="font-bold text-[var(--paper-sheet)] bg-[var(--ink-primary)] px-2 py-0.5 rounded-[3px]">
-                            {calc.finalScoreOutOf100}
+                          <span
+                            className={`font-bold px-2 py-0.5 rounded-[3px] inline-flex items-center transition-colors duration-150 ${
+                              calc.finalScoreOutOf100 === 100
+                                ? 'bg-[var(--accent-pine)] text-[#FAF6EE]'
+                                : 'bg-[var(--ink-primary)] text-[var(--paper-sheet)]'
+                            }`}
+                          >
+                            <MechanicalScoreReadout
+                              value={calc.finalScoreOutOf100}
+                              resetKey={stu.id}
+                              isPerfectSeal={calc.finalScoreOutOf100 === 100}
+                            />
                           </span>
                         ) : calc.completedCriteriaCount > 0 ? (
                           <span className="text-[11px] font-semibold text-[var(--ink-secondary)]">

@@ -43,6 +43,28 @@
     --shadow-sheet: 0 1px 2px rgba(26, 23, 20, 0.05), 0 10px 24px -16px rgba(26, 23, 20, 0.14);
     --shadow-float: 0 18px 42px -18px rgba(26, 23, 20, 0.28), 0 2px 6px rgba(26, 23, 20, 0.08);
     --paper-grain-opacity: 0.032;
+
+    /* İsviçre Mekanik Saat Hareket Sistemi (Tümü < 300ms) */
+    --dur-press: 75ms;
+    --dur-detent: 150ms;
+    --dur-roll: 185ms;
+    --dur-shift: 180ms;
+    --dur-seal: 230ms;
+    --ease-escapement: cubic-bezier(0.16, 1, 0.3, 1);
+    --ease-detent: cubic-bezier(0.2, 0.9, 0.25, 1.04);
+  }
+
+  @supports (animation-timing-function: linear(0, 1)) {
+    :root {
+      --ease-detent: linear(
+        0,
+        0.42 15%,
+        0.84 36%,
+        1.032 62%,
+        0.994 82%,
+        1
+      );
+    }
   }
 
   html.dark {
@@ -132,7 +154,7 @@
   input,
   select,
   textarea {
-    transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+    transition-timing-function: var(--ease-escapement);
   }
 
   button:focus-visible,
@@ -157,11 +179,8 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    *, *::before, *::after {
-      animation-duration: 0.01ms !important;
-      animation-iteration-count: 1 !important;
-      transition-duration: 0.01ms !important;
-      scroll-behavior: auto !important;
+    html {
+      scroll-behavior: auto;
     }
   }
 }
@@ -208,13 +227,16 @@
     color: var(--paper-sheet);
     border: 1px solid var(--ink-primary);
     border-radius: 4px;
-    transition: background-color 140ms ease, transform 120ms ease, opacity 140ms ease;
+    transition:
+      background-color 120ms var(--ease-escapement),
+      transform var(--dur-press) var(--ease-escapement),
+      opacity 120ms var(--ease-escapement);
   }
   .ink-btn-primary:hover:not(:disabled) {
     opacity: 0.9;
   }
   .ink-btn-primary:active:not(:disabled) {
-    transform: translateY(0.5px);
+    transform: translateY(0.5px) scale(0.975);
   }
 
   .ink-btn-stamp {
@@ -222,13 +244,16 @@
     color: #FAF6EE;
     border: 1px solid var(--accent-stamp-hover);
     border-radius: 4px;
-    transition: background-color 140ms ease, transform 120ms ease, opacity 140ms ease;
+    transition:
+      background-color 120ms var(--ease-escapement),
+      transform var(--dur-press) var(--ease-escapement),
+      opacity 120ms var(--ease-escapement);
   }
   .ink-btn-stamp:hover:not(:disabled) {
     background-color: var(--accent-stamp-hover);
   }
   .ink-btn-stamp:active:not(:disabled) {
-    transform: translateY(0.5px);
+    transform: translateY(0.5px) scale(0.97);
   }
 
   .ink-btn-secondary {
@@ -236,11 +261,18 @@
     color: var(--ink-primary);
     border: 1px solid var(--ink-rule-strong);
     border-radius: 4px;
-    transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+    transition:
+      background-color 120ms var(--ease-escapement),
+      border-color 120ms var(--ease-escapement),
+      color 120ms var(--ease-escapement),
+      transform var(--dur-press) var(--ease-escapement);
   }
   .ink-btn-secondary:hover:not(:disabled) {
     background-color: var(--paper-recessed);
     border-color: var(--ink-primary);
+  }
+  .ink-btn-secondary:active:not(:disabled) {
+    transform: translateY(0.5px) scale(0.98);
   }
 
   .ink-btn-ghost {
@@ -248,11 +280,18 @@
     color: var(--ink-secondary);
     border: 1px solid transparent;
     border-radius: 4px;
-    transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+    transition:
+      background-color 120ms var(--ease-escapement),
+      color 120ms var(--ease-escapement),
+      border-color 120ms var(--ease-escapement),
+      transform var(--dur-press) var(--ease-escapement);
   }
   .ink-btn-ghost:hover:not(:disabled) {
     background-color: var(--paper-recessed);
     color: var(--ink-primary);
+  }
+  .ink-btn-ghost:active:not(:disabled) {
+    transform: scale(0.98);
   }
 
   .ink-btn-danger {
@@ -260,10 +299,15 @@
     color: #FAF6EE;
     border: 1px solid var(--accent-carmine);
     border-radius: 4px;
-    transition: opacity 140ms ease, transform 120ms ease;
+    transition:
+      opacity 120ms var(--ease-escapement),
+      transform var(--dur-press) var(--ease-escapement);
   }
   .ink-btn-danger:hover:not(:disabled) {
     opacity: 0.9;
+  }
+  .ink-btn-danger:active:not(:disabled) {
+    transform: translateY(0.5px) scale(0.975);
   }
 
   .ink-btn-pine {
@@ -271,10 +315,26 @@
     color: #FAF6EE;
     border: 1px solid var(--accent-pine);
     border-radius: 4px;
-    transition: opacity 140ms ease, transform 120ms ease;
+    transition:
+      opacity 120ms var(--ease-escapement),
+      transform var(--dur-press) var(--ease-escapement);
   }
   .ink-btn-pine:hover:not(:disabled) {
     opacity: 0.92;
+  }
+  .ink-btn-pine:active:not(:disabled) {
+    transform: translateY(0.5px) scale(0.975);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .ink-btn-primary:active:not(:disabled),
+    .ink-btn-stamp:active:not(:disabled),
+    .ink-btn-secondary:active:not(:disabled),
+    .ink-btn-ghost:active:not(:disabled),
+    .ink-btn-danger:active:not(:disabled),
+    .ink-btn-pine:active:not(:disabled) {
+      transform: none;
+    }
   }
 
   .ink-btn-primary:disabled,
@@ -417,6 +477,238 @@
     background-color: rgba(92, 182, 141, 0.055);
     color: var(--ink-muted);
     border: 1px solid var(--ink-rule-soft);
+  }
+
+  /* =========================================================================
+   * İsviçre Mekanik Saat Mikro-Etkileşimleri (Horology Motion Primitives)
+   * Kural: Tüm animasyonlar <= 240ms, yalnızca compositor (transform/opacity)
+   *        ve anlamsal renk geçişleri. Sıfır hantal efekt.
+   * ========================================================================= */
+  .mech-key {
+    transition:
+      background-color 120ms var(--ease-escapement),
+      color 120ms var(--ease-escapement),
+      border-color 120ms var(--ease-escapement),
+      transform var(--dur-press) var(--ease-escapement);
+  }
+  .mech-key:active:not(:disabled) {
+    transform: scale(0.955) translateY(0.5px);
+  }
+
+  .mech-meter-fill {
+    transform-origin: left center;
+    transition:
+      transform 190ms var(--ease-escapement),
+      background-color 160ms var(--ease-escapement);
+    will-change: transform;
+  }
+
+  .mech-row-surface {
+    transition:
+      background-color 150ms var(--ease-escapement),
+      border-color 150ms var(--ease-escapement);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .mech-key:active:not(:disabled) {
+      transform: none;
+    }
+    .mech-meter-fill {
+      transition: background-color 160ms var(--ease-escapement);
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    /* Puan tuşu kilitlenme tıkı (150ms) */
+    .mech-detent-pop {
+      animation: mech-detent-pop var(--dur-detent) var(--ease-detent) both;
+    }
+
+    /* Sayı çarkı: yukarı / aşağı mekanik akış (185ms) */
+    .mech-digit-up {
+      animation:
+        mech-digit-up-transform var(--dur-roll) var(--ease-detent) both,
+        mech-digit-fade 130ms var(--ease-escapement) both;
+    }
+
+    .mech-digit-down {
+      animation:
+        mech-digit-down-transform var(--dur-roll) var(--ease-detent) both,
+        mech-digit-fade 130ms var(--ease-escapement) both;
+    }
+
+    .mech-digit-neutral {
+      animation:
+        mech-digit-neutral-transform 150ms var(--ease-escapement) both,
+        mech-digit-fade 120ms var(--ease-escapement) both;
+    }
+
+    /* Öğrenci geçişi: yönlü indeks kartı oturması (180ms) */
+    .mech-sheet-next {
+      animation:
+        mech-sheet-next-transform var(--dur-shift) var(--ease-escapement) both,
+        mech-sheet-fade 140ms var(--ease-escapement) both;
+    }
+
+    .mech-sheet-prev {
+      animation:
+        mech-sheet-prev-transform var(--dur-shift) var(--ease-escapement) both,
+        mech-sheet-fade 140ms var(--ease-escapement) both;
+    }
+
+    /* 100 Onayı / Tam Puan Mührü (230ms) */
+    .mech-seal-100 {
+      animation: mech-seal-100 var(--dur-seal) var(--ease-detent) both;
+    }
+
+    .mech-seal-100-ring {
+      animation: mech-seal-100-ring var(--dur-seal) var(--ease-escapement) both;
+    }
+
+    /* Tamamlama bandı mühür inişi (185ms) */
+    .mech-stamp-banner {
+      animation:
+        mech-stamp-banner-transform 185ms var(--ease-detent) both,
+        mech-digit-fade 130ms var(--ease-escapement) both;
+    }
+
+    /* Swipe yeni kart oturması (165ms) */
+    .mech-card-seat {
+      animation:
+        mech-card-seat-transform 165ms var(--ease-detent) both,
+        mech-sheet-fade 125ms var(--ease-escapement) both;
+    }
+
+    /* Ölçüt segment dolum tıkı (160ms) */
+    .mech-segment-lock {
+      animation: mech-segment-lock 160ms var(--ease-detent) both;
+    }
+  }
+}
+
+@keyframes mech-detent-pop {
+  0% {
+    transform: scale(0.945);
+  }
+  58% {
+    transform: scale(1.028);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes mech-digit-up-transform {
+  0% {
+    transform: translate3d(0, 34%, 0);
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes mech-digit-down-transform {
+  0% {
+    transform: translate3d(0, -34%, 0);
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes mech-digit-neutral-transform {
+  0% {
+    transform: translate3d(0, 14%, 0);
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes mech-digit-fade {
+  0% {
+    opacity: 0.35;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes mech-sheet-next-transform {
+  0% {
+    transform: translate3d(14px, 0, 0);
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes mech-sheet-prev-transform {
+  0% {
+    transform: translate3d(-14px, 0, 0);
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes mech-sheet-fade {
+  0% {
+    opacity: 0.72;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes mech-seal-100 {
+  0% {
+    transform: scale(0.93);
+  }
+  52% {
+    transform: scale(1.055);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes mech-seal-100-ring {
+  0% {
+    box-shadow: inset 0 0 0 2px var(--accent-pine);
+  }
+  100% {
+    box-shadow: inset 0 0 0 0 transparent;
+  }
+}
+
+@keyframes mech-stamp-banner-transform {
+  0% {
+    transform: translate3d(0, -6px, 0) scale(0.985);
+  }
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes mech-card-seat-transform {
+  0% {
+    transform: translate3d(0, 8px, 0) scale(0.975);
+  }
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes mech-segment-lock {
+  0% {
+    transform: scaleY(1);
+  }
+  50% {
+    transform: scaleY(1.9);
+  }
+  100% {
+    transform: scaleY(1);
   }
 }
 
