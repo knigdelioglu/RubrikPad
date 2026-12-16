@@ -7,14 +7,13 @@ import {
   INITIAL_SESSIONS,
   INITIAL_STUDENTS,
 } from '../data/seedData.ts';
+import type { AppDataState } from './types.ts';
+import { createVerifiedBackupBundle } from './backupChecksum.ts';
 import {
   STORAGE_KEY,
   __clearMemoryIndexedDbForTests,
   __setMemoryIndexedDbSnapshotForTests,
-  createVerifiedBackupBundle,
-  unlockStorageWriteLock,
-  type AppDataState,
-} from '../utils/storageLayer.ts';
+} from './stateNormalizer.ts';
 import {
   MemoryDbBackend,
   computeStateDelta,
@@ -66,7 +65,6 @@ function withMockLocalStorage<T>(
         (globalThis as { localStorage?: Storage }).localStorage = prev;
       }
       __clearMemoryIndexedDbForTests();
-      unlockStorageWriteLock();
     });
 }
 

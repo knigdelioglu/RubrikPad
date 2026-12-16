@@ -63,12 +63,8 @@ import {
   DEFAULT_DISTRIBUTE_SCOPE_MODE,
   resolveDistributeScopeTarget,
 } from './rubricLogic.ts';
+import { parseJsonSafelyWithoutPrototypePollution } from '../storage/types.ts';
 import {
-  STORAGE_KEY,
-  LEGACY_V3_ROLLBACK_KEY,
-  STORAGE_CONFLICT_BACKUP_KEY,
-  PRE_RESET_ROLLBACK_KEY,
-  INDEXEDDB_QUARANTINE_KEY,
   MAX_BACKUP_JSON_BYTES,
   sha256Hex,
   computePayloadChecksum,
@@ -78,25 +74,25 @@ import {
   verifyAndParseBackupBundle,
   importLegacyBackupBundle,
   validateFullAppDataStructure,
-  parseJsonSafelyWithoutPrototypePollution,
+} from '../storage/backupChecksum.ts';
+import {
+  STORAGE_KEY,
+  LEGACY_V3_ROLLBACK_KEY,
+  STORAGE_CONFLICT_BACKUP_KEY,
+  PRE_RESET_ROLLBACK_KEY,
+  INDEXEDDB_QUARANTINE_KEY,
   migrateV2ToV3,
-  loadVerifiedInitialState,
   loadVerifiedInitialStateWithMeta,
   loadInitialStateWithRecovery,
-  saveTransactionalState,
-  savePreResetRollbackBackup,
-  getPreResetRollbackBackup,
   getV3RollbackBackup,
   getStorageConflictBackup,
   getQuarantinedIndexedDbBackup,
-  isStorageWriteLocked,
-  unlockStorageWriteLock,
   __clearMemoryIndexedDbForTests,
   __setMemoryIndexedDbSnapshotForTests,
   __getMemoryIndexedDbSnapshotForTests,
-  __setSimulateIndexedDbFailureForTests,
   stripSyntheticSeedEntities,
-  purgeSyntheticSeedDataSync,
+} from '../storage/stateNormalizer.ts';
+import {
   loadInstitutionSettings,
   saveInstitutionSettings,
   __clearInstitutionSettingsForTests,
@@ -105,7 +101,13 @@ import {
   sanitizeThemeMode,
   resolveEffectiveTheme,
   __clearThemeModeForTests,
-} from './storageLayer.ts';
+} from '../storage/preferences.ts';
+import {
+  MemoryDbBackend,
+  createStorageEngine,
+  reconcileBuiltInRubricsInState,
+  retireLegacyLocalStorageBlobs,
+} from '../storage/index.ts';
 import {
   INITIAL_CLASSROOMS,
   INITIAL_STUDENTS,
@@ -742,17 +744,11 @@ test('Audit #2: Checksum covers ALL scores (individual, direct, group) and ALL n
 
 test('Audit #3 & #4: IndexedDB automatic recovery and user-facing save error notification', async () => {
   __clearMemoryIndexedDbForTests();
-  __setSimulateIndexedDbFailureForTests(false);
 
   const store: Record<string, string> = {};
-  let throwQuotaOnSet = false;
-
   const mockLocalStorage = {
     getItem: (k: string) => (k in store ? store[k] : null),
     setItem: (k: string, v: string) => {
-      if (throwQuotaOnSet) {
-        throw new Error('QuotaExceededError: localStorage full');
-      }
       store[k] = v;
     },
     removeItem: (k: string) => {
@@ -792,14 +788,11 @@ test('Audit #3 & #4: IndexedDB automatic recovery and user-facing save error not
       ],
     });
 
-    // 1. Save transactionally
-    const saveRes = await saveTransactionalState(validState);
-    assert.equal(saveRes.ok, true);
-    assert.equal(saveRes.localStorageSaved, true);
-    assert.equal(saveRes.indexedDbSaved, true);
-
-    // 2. Corrupt or delete localStorage and verify automatic IndexedDB recovery!
+    // 1. Corrupt localStorage while legacy IndexedDB holds a verified bundle -> automatic recovery!
+    const verifiedLegacyBundle = createVerifiedBackupBundle(validState);
+    __setMemoryIndexedDbSnapshotForTests(JSON.stringify(verifiedLegacyBundle));
     store[STORAGE_KEY] = '{corrupted_json';
+
     const fallbackSeed = migrateV2ToV3({
       classrooms: [{ id: 'c-seed', name: 'Seed', gradeLevel: '7', subject: 'Fen', academicYear: '2026' }],
       students: [],
@@ -814,25 +807,33 @@ test('Audit #3 & #4: IndexedDB automatic recovery and user-facing save error not
       recovered.state.sessions[0].evaluations['s1'].note,
       'Kurtarılacak öğrenci notu'
     );
-    // Also verify localStorage was healed automatically
-    const healedLocal = loadVerifiedInitialState(fallbackSeed);
-    assert.equal(healedLocal.sessions[0].id, 'ses-idb');
 
-    // 3. Verify save error notification when localStorage throws QuotaExceededError
-    throwQuotaOnSet = true;
+    // 2. Verify v4 RubrikStorageEngine surfaces save errors cleanly via onSaveError callback
+    const backend = new MemoryDbBackend();
+    const engine = createStorageEngine(backend);
+    await engine.initialize(fallbackSeed);
+    backend.failNextWriteError = new Error('QuotaExceededError: IndexedDB full');
     let notifiedError = '';
-    const failedSave = await saveTransactionalState(validState, {
-      onSaveError: (msg: string) => {
-        notifiedError = msg;
+    const failedSave = await engine.commitState(
+      {
+        ...validState,
+        classrooms: [
+          ...validState.classrooms,
+          { id: 'c2', name: '7-B', gradeLevel: '7', subject: 'Fen', academicYear: '2026' },
+        ],
       },
-    });
+      {
+        onSaveError: (msg: string) => {
+          notifiedError = msg;
+        },
+      }
+    );
     assert.equal(failedSave.ok, false);
-    assert.equal(failedSave.localStorageSaved, false);
-    assert.ok(failedSave.errors.length > 0);
-    assert.ok(notifiedError.includes('localStorage'));
+    assert.ok(failedSave.errorMessage);
+    assert.ok(notifiedError.includes('QuotaExceededError'));
   } finally {
     (globalThis as Record<string, unknown>).localStorage = prevLocalStorage;
-    __setSimulateIndexedDbFailureForTests(false);
+    __clearMemoryIndexedDbForTests();
   }
 });
 
@@ -1568,12 +1569,18 @@ test('Audit #12: Corrupted IndexedDB data is quarantined and write-locked so see
       sessions: [],
     });
 
-    // 1. Startup recovery must detect corrupted IndexedDB, quarantine it, and activate write-lock
+    // 1. Startup recovery must detect corrupted IndexedDB, quarantine it, and activate write-lock on RubrikStorageEngine
     const initRes = await loadInitialStateWithRecovery(fallbackSeed);
     assert.equal(initRes.source, 'seed_fallback');
     assert.equal(initRes.indexedDbCorrupted, true);
     assert.equal(initRes.writeLocked, true);
-    assert.equal(isStorageWriteLocked(), true);
+
+    const backend = new MemoryDbBackend();
+    const engine = createStorageEngine(backend);
+    const engineInit = await engine.initialize(fallbackSeed);
+    assert.equal(engineInit.source, 'corrupted_locked');
+    assert.equal(engineInit.writeLocked, true);
+    assert.equal(engine.isWriteLocked(), true);
 
     // 2. Verify corrupted IndexedDB record was quarantined and NOT overwritten by fallbackSeed
     assert.equal(getQuarantinedIndexedDbBackup(), corruptedIdbJson);
@@ -1581,20 +1588,16 @@ test('Audit #12: Corrupted IndexedDB data is quarantined and write-locked so see
     assert.equal(__getMemoryIndexedDbSnapshotForTests(), corruptedIdbJson);
     assert.equal(store[STORAGE_KEY], undefined);
 
-    // 3. Attempting to call saveTransactionalState(fallbackSeed) while write-locked MUST refuse to overwrite IndexedDB or localStorage!
-    const blockedSave = await saveTransactionalState(fallbackSeed);
+    // 3. Attempting to commit while write-locked MUST refuse to overwrite storage!
+    const blockedSave = await engine.commitState(fallbackSeed);
     assert.equal(blockedSave.ok, false);
-    assert.equal(blockedSave.localStorageSaved, false);
-    assert.equal(blockedSave.indexedDbSaved, false);
     assert.equal(__getMemoryIndexedDbSnapshotForTests(), corruptedIdbJson);
     assert.equal(store[STORAGE_KEY], undefined);
 
-    // 4. Explicit user reset/unlock (`forceUnlockCorruptionLock: true`) unlocks and allows saving
-    const unlockedSave = await saveTransactionalState(fallbackSeed, {
-      forceUnlockCorruptionLock: true,
-    });
+    // 4. Explicit restore (`replaceAllState`) unlocks write-lock and commits cleanly
+    const unlockedSave = await engine.replaceAllState(fallbackSeed);
     assert.equal(unlockedSave.ok, true);
-    assert.equal(isStorageWriteLocked(), false);
+    assert.equal(engine.isWriteLocked(), false);
   } finally {
     (globalThis as Record<string, unknown>).localStorage = prevLocalStorage;
     __clearMemoryIndexedDbForTests();
@@ -2671,113 +2674,71 @@ test('Data Security Audit Fix: Backup size cap, prototype pollution guard, and s
   assert.ok(invalidScoreCheck.error?.includes('geçersiz'));
 });
 
-test('Data Security Audit Fix: Multi-tab optimistic concurrency lock, pre-reset backup, and quota auto-healing', async () => {
+test('Data Security Audit Fix: Multi-tab revision sync, atomic replacement, and verified backup round-trip in v4 engine', async () => {
   __clearMemoryIndexedDbForTests();
-  const mockStore = new Map<string, string>();
-  let failSetItemUntilAuxiliaryEvicted = false;
+  const sharedBackend = new MemoryDbBackend();
+  const tabA = createStorageEngine(sharedBackend);
+  const tabB = createStorageEngine(sharedBackend);
 
-  const originalLocalStorage = (globalThis as Record<string, unknown>).localStorage;
-  (globalThis as Record<string, unknown>).localStorage = {
-    getItem: (k: string) => mockStore.get(k) ?? null,
-    setItem: (k: string, v: string) => {
-      if (
-        failSetItemUntilAuxiliaryEvicted &&
-        k === STORAGE_KEY &&
-        (mockStore.has(LEGACY_V3_ROLLBACK_KEY) ||
-          mockStore.has(STORAGE_CONFLICT_BACKUP_KEY) ||
-          mockStore.has(PRE_RESET_ROLLBACK_KEY))
-      ) {
-        throw new Error('QuotaExceededError');
-      }
-      mockStore.set(k, v);
-    },
-    removeItem: (k: string) => {
-      mockStore.delete(k);
-    },
-    clear: () => mockStore.clear(),
+  const tabAState = {
+    classrooms: [
+      {
+        id: 'cls-7a',
+        name: '7/A',
+        gradeLevel: '7. Sınıf',
+        subject: 'Fen',
+        academicYear: '2026-2027',
+      },
+    ],
+    students: [
+      {
+        id: 'stu-1',
+        studentNumber: '101',
+        firstName: 'Elif',
+        lastName: 'Demir',
+        fullName: 'Elif Demir',
+        classId: 'cls-7a',
+      },
+    ],
+    rubrics: [sampleRubric],
+    sessions: [],
   };
 
-  try {
-    const tabAState = {
-      classrooms: [
-        {
-          id: 'cls-7a',
-          name: '7/A',
-          gradeLevel: '7. Sınıf',
-          subject: 'Fen',
-          academicYear: '2026-2027',
-        },
-      ],
-      students: [
-        {
-          id: 'stu-1',
-          studentNumber: '101',
-          firstName: 'Elif',
-          lastName: 'Demir',
-          fullName: 'Elif Demir',
-          classId: 'cls-7a',
-        },
-      ],
-      rubrics: [sampleRubric],
-      sessions: [],
-    };
+  await tabA.initialize(tabAState);
+  await tabB.initialize(tabAState);
 
-    const resInitial = await saveTransactionalState(tabAState);
-    assert.equal(resInitial.ok, true);
-    const initialChecksum = resInitial.checksum;
+  const tabBState = {
+    ...tabAState,
+    students: [
+      ...tabAState.students,
+      {
+        id: 'stu-2',
+        studentNumber: '102',
+        firstName: 'Kerem',
+        lastName: 'Kaya',
+        fullName: 'Kerem Kaya',
+        classId: 'cls-7a',
+      },
+    ],
+  };
+  const resTabB = await tabB.commitState(tabBState);
+  assert.equal(resTabB.ok, true);
 
-    // Simulate Tab B saving a newer state into localStorage
-    const tabBState = {
-      ...tabAState,
-      students: [
-        ...tabAState.students,
-        {
-          id: 'stu-2',
-          studentNumber: '102',
-          firstName: 'Kerem',
-          lastName: 'Kaya',
-          fullName: 'Kerem Kaya',
-          classId: 'cls-7a',
-        },
-      ],
-    };
-    const resTabB = await saveTransactionalState(tabBState);
-    assert.equal(resTabB.ok, true);
+  // Tab A detects newer DB revision and reloads Kerem cleanly without overwriting
+  const syncedA = await tabA.reloadFromDbIfNewer(resTabB.revision);
+  assert.equal(syncedA.updated, true);
+  assert.equal(syncedA.state?.students.length, 2);
+  assert.equal(syncedA.state?.students[1].firstName, 'Kerem');
 
-    // Now Tab A attempts to save with stale `expectedPreviousChecksum: initialChecksum` and `strictOptimisticLock: true`
-    const tabAStaleModified = {
-      ...tabAState,
-      classrooms: [
-        {
-          ...tabAState.classrooms[0],
-          name: '7/A Stale Edit',
-        },
-      ],
-    };
-    const resStale = await saveTransactionalState(tabAStaleModified, {
-      expectedPreviousChecksum: initialChecksum,
-      strictOptimisticLock: true,
-    });
-    assert.equal(resStale.ok, false);
-    assert.equal(resStale.conflictDetected, true);
-    assert.equal(resStale.conflictBackupKey, STORAGE_CONFLICT_BACKUP_KEY);
-    assert.ok(getStorageConflictBackup()?.includes('Kerem'));
-
-    // Test pre-reset rollback backup
-    const preResetChecksum = savePreResetRollbackBackup(tabBState);
-    assert.ok(preResetChecksum.startsWith('sha256-'));
-    const savedPreReset = getPreResetRollbackBackup();
-    assert.ok(savedPreReset && savedPreReset.includes('Kerem'));
-
-    // Test quota auto-healing: when auxiliary keys fill localStorage, saveTransactionalState evicts them and succeeds
-    failSetItemUntilAuxiliaryEvicted = true;
-    const resQuotaHealed = await saveTransactionalState(tabBState);
-    assert.equal(resQuotaHealed.ok, true);
-    assert.equal(resQuotaHealed.quotaHealedByEviction, true);
-  } finally {
-    (globalThis as Record<string, unknown>).localStorage = originalLocalStorage;
-    __clearMemoryIndexedDbForTests();
-  }
+  // Verified backup bundle preserves checksum integrity and restores atomically
+  const backupBundle = createVerifiedBackupBundle(tabBState);
+  assert.ok(backupBundle.checksum.startsWith('sha256-'));
+  const parsed = verifyAndParseBackupBundle(JSON.stringify(backupBundle));
+  assert.equal(parsed.isValid, true);
+  assert.ok(parsed.state);
+  const replaced = await tabA.replaceAllState(parsed.state);
+  assert.equal(replaced.ok, true);
+  assert.equal((await sharedBackend.readAll()).state.students.length, 2);
 });
 
 test('Data Security Audit Fix: Multi-class session isolation in PDF & CSV and whitespace/pipe formula sanitization', () => {
@@ -3482,19 +3443,17 @@ test('Synthetic Seed Purge & Türk Dili ve Edebiyatı Rubrics: 8 grade-11 rubric
   assert.equal(stripped.cleaned.rubrics[0].id, 'rub-test');
   assert.equal(stripped.cleaned.sessions.length, 0);
 
-  // 5. purgeSyntheticSeedDataSync wipes backup keys and purges synthetic localStorage data without creating any backup
+  // 5. retireLegacyLocalStorageBlobs wipes legacy backup and monolith keys cleanly
   const mockStore = new Map<string, string>();
-  const prevWindow = (globalThis as unknown as { window?: unknown }).window;
-  (globalThis as unknown as { window: unknown }).window = {
-    localStorage: {
-      getItem: (k: string) => mockStore.get(k) ?? null,
-      setItem: (k: string, v: string) => mockStore.set(k, v),
-      removeItem: (k: string) => mockStore.delete(k),
-    },
+  const prevLocalStorage = (globalThis as unknown as { localStorage?: unknown }).localStorage;
+  (globalThis as unknown as { localStorage: unknown }).localStorage = {
+    getItem: (k: string) => mockStore.get(k) ?? null,
+    setItem: (k: string, v: string) => mockStore.set(k, v),
+    removeItem: (k: string) => mockStore.delete(k),
   };
 
   try {
-    const bundle = await createVerifiedBackupBundle({
+    const bundle = createVerifiedBackupBundle({
       classrooms: [
         {
           id: 'cls-7a',
@@ -3520,17 +3479,17 @@ test('Synthetic Seed Purge & Türk Dili ve Edebiyatı Rubrics: 8 grade-11 rubric
     mockStore.set(LEGACY_V3_ROLLBACK_KEY, JSON.stringify(bundle));
     mockStore.set(STORAGE_CONFLICT_BACKUP_KEY, JSON.stringify(bundle));
 
-    purgeSyntheticSeedDataSync();
+    retireLegacyLocalStorageBlobs();
 
     assert.equal(mockStore.has(PRE_RESET_ROLLBACK_KEY), false);
     assert.equal(mockStore.has(LEGACY_V3_ROLLBACK_KEY), false);
     assert.equal(mockStore.has(STORAGE_CONFLICT_BACKUP_KEY), false);
     assert.equal(mockStore.has(STORAGE_KEY), false);
   } finally {
-    if (prevWindow === undefined) {
-      delete (globalThis as unknown as { window?: unknown }).window;
+    if (prevLocalStorage === undefined) {
+      delete (globalThis as unknown as { localStorage?: unknown }).localStorage;
     } else {
-      (globalThis as unknown as { window: unknown }).window = prevWindow;
+      (globalThis as unknown as { localStorage: unknown }).localStorage = prevLocalStorage;
     }
   }
 });
@@ -3599,172 +3558,146 @@ test('Evaluation Session Lifecycle: archiveEvaluationSession, deleteEvaluationSe
   assert.equal(remaining[0].id, 'ses-1');
 });
 
-test('Regression: purgeSyntheticSeedDataSync upgrades persisted catalog to the 2 V4 10-criterion dual book rubrics while freezing legacy V2 (8-criterion) and V3 (7-criterion) session snapshots without retroactive recalculation', () => {
-  const mockStore = new Map<string, string>();
-  const prevWindow = (globalThis as unknown as { window?: unknown }).window;
-  (globalThis as unknown as { window: unknown }).window = {
-    localStorage: {
-      getItem: (k: string) => mockStore.get(k) ?? null,
-      setItem: (k: string, v: string) => mockStore.set(k, v),
-      removeItem: (k: string) => mockStore.delete(k),
+test('Regression: reconcileBuiltInRubricsInState upgrades persisted catalog to the 2 V4 10-criterion dual book rubrics while freezing legacy V2 (8-criterion) and V3 (7-criterion) session snapshots without retroactive recalculation', () => {
+  const existingClassroom: Classroom = {
+    id: 'cls-10b',
+    name: '10/B',
+    gradeLevel: '10. Sınıf',
+    subject: 'Türk Dili ve Edebiyatı',
+    academicYear: '2026-2027',
+  };
+  const existingStudent: Student = {
+    id: 'stu-10b-1',
+    studentNumber: '214',
+    firstName: 'Selin',
+    lastName: 'Yıldız',
+    fullName: 'Selin Yıldız',
+    classId: 'cls-10b',
+  };
+  const legacyV2Session: EvaluationSession = {
+    id: 'ses-legacy-book-1',
+    title: '1. Dönem Kitap Sunumu (V2)',
+    classId: 'cls-10b',
+    rubricId: LEGACY_BOOK_PRESENTATION_RUBRIC_ID,
+    date: '2026-10-20',
+    status: 'completed',
+    mode: 'individual',
+    generalSessionNote: 'Eski oturum notu korundu',
+    groups: [],
+    evaluations: {
+      'stu-10b-1': {
+        studentId: 'stu-10b-1',
+        criterionScores: {
+          'crit-ks-1': 2,
+          'crit-ks-2': 2,
+          'crit-ks-3': 1,
+          'crit-ks-4': 1,
+          'crit-ks-5': 2,
+          'crit-ks-6': 2,
+          'crit-ks-7': 2,
+          'crit-ks-8': 0,
+        },
+        note: 'Eski öğrenci değerlendirme notu',
+        tags: ['Aktif Katılım'],
+        updatedAt: '2026-10-20T09:00:00Z',
+      },
+    },
+  };
+  const legacyV3Session: EvaluationSession = {
+    id: 'ses-legacy-book-v3',
+    title: 'Edebî Eser Sunumu (7 Ölçütlü V3)',
+    classId: 'cls-10b',
+    rubricId: LITERARY_BOOK_PRESENTATION_RUBRIC.id,
+    date: '2026-10-25',
+    status: 'completed',
+    mode: 'individual',
+    generalSessionNote: '7 ölçütlü V3 oturumu',
+    groups: [],
+    evaluations: {
+      'stu-10b-1': {
+        studentId: 'stu-10b-1',
+        criterionScores: {
+          'crit-ees-1': 2,
+          'crit-ees-2': 1,
+          'crit-ees-3': 2,
+          'crit-ees-4': 1,
+          'crit-ees-5': 2,
+          'crit-ees-6': 1,
+          'crit-ees-7': 2,
+        },
+        note: 'V3 öğrenci notu',
+        tags: [],
+        updatedAt: '2026-10-25T10:00:00Z',
+      },
     },
   };
 
-  try {
-    const existingClassroom: Classroom = {
-      id: 'cls-10b',
-      name: '10/B',
-      gradeLevel: '10. Sınıf',
-      subject: 'Türk Dili ve Edebiyatı',
-      academicYear: '2026-2027',
-    };
-    const existingStudent: Student = {
-      id: 'stu-10b-1',
-      studentNumber: '214',
-      firstName: 'Selin',
-      lastName: 'Yıldız',
-      fullName: 'Selin Yıldız',
-      classId: 'cls-10b',
-    };
-    // 1. Legacy V2 session without rubricSnapshot that used the old 8-criterion 'rub-tde-kitap-sunumu'
-    const legacyV2Session: EvaluationSession = {
-      id: 'ses-legacy-book-1',
-      title: '1. Dönem Kitap Sunumu (V2)',
-      classId: 'cls-10b',
-      rubricId: LEGACY_BOOK_PRESENTATION_RUBRIC_ID,
-      date: '2026-10-20',
-      status: 'completed',
-      mode: 'individual',
-      generalSessionNote: 'Eski oturum notu korundu',
-      groups: [],
-      evaluations: {
-        'stu-10b-1': {
-          studentId: 'stu-10b-1',
-          criterionScores: {
-            'crit-ks-1': 2,
-            'crit-ks-2': 2,
-            'crit-ks-3': 1,
-            'crit-ks-4': 1,
-            'crit-ks-5': 2,
-            'crit-ks-6': 2,
-            'crit-ks-7': 2,
-            'crit-ks-8': 0,
-          }, // 20 + 20 + 8 + 8 + 10 + 10 + 5 + 0 = 81
-          note: 'Eski öğrenci değerlendirme notu',
-          tags: ['Aktif Katılım'],
-          updatedAt: '2026-10-20T09:00:00Z',
-        },
-      },
-    };
-
-    // 2. Legacy V3 session without rubricSnapshot that used the 7-criterion 'rub-tde-edebi-eser-sunumu'
-    const legacyV3Session: EvaluationSession = {
-      id: 'ses-legacy-book-v3',
-      title: 'Edebî Eser Sunumu (7 Ölçütlü V3)',
-      classId: 'cls-10b',
-      rubricId: LITERARY_BOOK_PRESENTATION_RUBRIC.id,
-      date: '2026-10-25',
-      status: 'completed',
-      mode: 'individual',
-      generalSessionNote: '7 ölçütlü V3 oturumu',
-      groups: [],
-      evaluations: {
-        'stu-10b-1': {
-          studentId: 'stu-10b-1',
-          criterionScores: {
-            'crit-ees-1': 2, // 20
-            'crit-ees-2': 1, // 10
-            'crit-ees-3': 2, // 20
-            'crit-ees-4': 1, // 5
-            'crit-ees-5': 2, // 10
-            'crit-ees-6': 1, // 5
-            'crit-ees-7': 2, // 10 -> 80/100 single score
-          },
-          note: 'V3 öğrenci notu',
-          tags: [],
-          updatedAt: '2026-10-25T10:00:00Z',
-        },
-      },
-    };
-
-    const persistedBundle = createVerifiedBackupBundle({
+  const reconciled = reconcileBuiltInRubricsInState(
+    {
       classrooms: [existingClassroom],
       students: [existingStudent],
       rubrics: [LEGACY_BOOK_PRESENTATION_RUBRIC, LEGACY_V3_LITERARY_BOOK_RUBRIC],
       sessions: [legacyV2Session, legacyV3Session],
-    });
-    mockStore.set(STORAGE_KEY, JSON.stringify(persistedBundle));
+    },
+    INITIAL_RUBRICS
+  );
+  const nextState = reconciled.state;
 
-    purgeSyntheticSeedDataSync(INITIAL_RUBRICS);
+  // 1. User classrooms and students are preserved
+  assert.equal(nextState.classrooms.length, 1);
+  assert.equal(nextState.classrooms[0].id, 'cls-10b');
+  assert.equal(nextState.students.length, 1);
+  assert.equal(nextState.students[0].id, 'stu-10b-1');
 
-    const updatedRaw = mockStore.get(STORAGE_KEY);
-    assert.ok(updatedRaw);
-    const verified = verifyAndParseBackupBundle(updatedRaw);
-    assert.equal(verified.isValid, true);
-    assert.ok(verified.state);
+  // 2. Active rubrics catalog now has both V4 10-criterion dual book rubrics
+  const upgradedLiterary = nextState.rubrics.find(
+    (r) => r.id === LITERARY_BOOK_PRESENTATION_RUBRIC.id
+  );
+  const upgradedInformative = nextState.rubrics.find(
+    (r) => r.id === INFORMATIVE_BOOK_PRESENTATION_RUBRIC.id
+  );
+  assert.ok(upgradedLiterary);
+  assert.ok(upgradedInformative);
+  assert.equal(upgradedLiterary.criteria.length, 10);
+  assert.equal(upgradedInformative.criteria.length, 10);
+  assert.equal(upgradedLiterary.scoringMode, 'dual_weighted_book_and_speaking');
+  assert.equal(upgradedInformative.scoringMode, 'dual_weighted_book_and_speaking');
 
-    // 1. User classrooms and students are preserved
-    assert.equal(verified.state.classrooms.length, 1);
-    assert.equal(verified.state.classrooms[0].id, 'cls-10b');
-    assert.equal(verified.state.students.length, 1);
-    assert.equal(verified.state.students[0].id, 'stu-10b-1');
+  const rubricsById = Object.fromEntries(
+    nextState.rubrics.map((r) => [r.id, r])
+  );
 
-    // 2. Active rubrics catalog now has both V4 10-criterion dual book rubrics
-    const upgradedLiterary = verified.state.rubrics.find(
-      (r) => r.id === LITERARY_BOOK_PRESENTATION_RUBRIC.id
-    );
-    const upgradedInformative = verified.state.rubrics.find(
-      (r) => r.id === INFORMATIVE_BOOK_PRESENTATION_RUBRIC.id
-    );
-    assert.ok(upgradedLiterary);
-    assert.ok(upgradedInformative);
-    assert.equal(upgradedLiterary.criteria.length, 10);
-    assert.equal(upgradedInformative.criteria.length, 10);
-    assert.equal(upgradedLiterary.scoringMode, 'dual_weighted_book_and_speaking');
-    assert.equal(upgradedInformative.scoringMode, 'dual_weighted_book_and_speaking');
+  // 3. Legacy V2 session has its 8-criterion rubricSnapshot frozen and its 81-point score is preserved
+  const preservedV2 = nextState.sessions.find(
+    (s) => s.id === 'ses-legacy-book-1'
+  );
+  assert.ok(preservedV2?.rubricSnapshot);
+  assert.equal(preservedV2.rubricSnapshot.criteria.length, 8);
+  const effectiveV2 = getEffectiveSessionRubric(preservedV2, rubricsById);
+  assert.ok(effectiveV2);
+  const breakdownV2 = getStudentEvaluationBreakdown(
+    effectiveV2,
+    preservedV2.evaluations['stu-10b-1']
+  );
+  assert.equal(breakdownV2.effectiveCalc.isComplete, true);
+  assert.equal(breakdownV2.effectiveCalc.finalScoreOutOf100, 81);
 
-    const rubricsById = Object.fromEntries(
-      verified.state.rubrics.map((r) => [r.id, r])
-    );
-
-    // 3. Legacy V2 session has its 8-criterion rubricSnapshot frozen and its 81-point score is preserved
-    const preservedV2 = verified.state.sessions.find(
-      (s) => s.id === 'ses-legacy-book-1'
-    );
-    assert.ok(preservedV2?.rubricSnapshot);
-    assert.equal(preservedV2.rubricSnapshot.criteria.length, 8);
-    const effectiveV2 = getEffectiveSessionRubric(preservedV2, rubricsById);
-    assert.ok(effectiveV2);
-    const breakdownV2 = getStudentEvaluationBreakdown(
-      effectiveV2,
-      preservedV2.evaluations['stu-10b-1']
-    );
-    assert.equal(breakdownV2.effectiveCalc.isComplete, true);
-    assert.equal(breakdownV2.effectiveCalc.finalScoreOutOf100, 81);
-
-    // 4. Legacy V3 session has its 7-criterion rubricSnapshot frozen and its 80-point single score is preserved without retroactive dual recalculation
-    const preservedV3 = verified.state.sessions.find(
-      (s) => s.id === 'ses-legacy-book-v3'
-    );
-    assert.ok(preservedV3?.rubricSnapshot);
-    assert.equal(preservedV3.rubricSnapshot.criteria.length, 7);
-    const effectiveV3 = getEffectiveSessionRubric(preservedV3, rubricsById);
-    assert.ok(effectiveV3);
-    assert.equal(effectiveV3.criteria.length, 7);
-    const breakdownV3 = getStudentEvaluationBreakdown(
-      effectiveV3,
-      preservedV3.evaluations['stu-10b-1']
-    );
-    assert.equal(breakdownV3.effectiveCalc.isComplete, true);
-    assert.equal(breakdownV3.effectiveCalc.finalScoreOutOf100, 80);
-    assert.equal(breakdownV3.effectiveCalc.dualResult, undefined);
-  } finally {
-    if (prevWindow === undefined) {
-      delete (globalThis as unknown as { window?: unknown }).window;
-    } else {
-      (globalThis as unknown as { window: unknown }).window = prevWindow;
-    }
-  }
+  // 4. Legacy V3 session has its 7-criterion rubricSnapshot frozen and its 80-point single score is preserved without retroactive dual recalculation
+  const preservedV3 = nextState.sessions.find(
+    (s) => s.id === 'ses-legacy-book-v3'
+  );
+  assert.ok(preservedV3?.rubricSnapshot);
+  assert.equal(preservedV3.rubricSnapshot.criteria.length, 7);
+  const effectiveV3 = getEffectiveSessionRubric(preservedV3, rubricsById);
+  assert.ok(effectiveV3);
+  assert.equal(effectiveV3.criteria.length, 7);
+  const breakdownV3 = getStudentEvaluationBreakdown(
+    effectiveV3,
+    preservedV3.evaluations['stu-10b-1']
+  );
+  assert.equal(breakdownV3.effectiveCalc.isComplete, true);
+  assert.equal(breakdownV3.effectiveCalc.finalScoreOutOf100, 80);
+  assert.equal(breakdownV3.effectiveCalc.dualResult, undefined);
 });
 
 test('Regression: runtime legacy V3 session without rubricSnapshot, bulk criterion assignment, and group reconciliation preserve and persist dual scores accurately', () => {
@@ -3833,17 +3766,32 @@ test('Regression: runtime legacy V3 session without rubricSnapshot, bulk criteri
       LITERARY_BOOK_PRESENTATION_RUBRIC
     );
     if (i === 9) {
-      // After 9 criteria (5 speaking criteria scored, 1 speaking missing): neither score is finalized yet
-      assert.equal(bulkEvals['stu-bulk-1'].bookPresentationScore, 85);
-      assert.equal(bulkEvals['stu-bulk-1'].speakingExamScore, null);
-      assert.equal(bulkEvals['stu-bulk-1'].contentScoreOutOf70, 70);
+      // After 9 criteria (5 speaking criteria scored, 1 speaking missing): zero derived copies persisted, live calculation yields Book=85, Speaking=null, Content=70
+      assert.equal(bulkEvals['stu-bulk-1'].bookPresentationScore, undefined);
+      assert.equal(bulkEvals['stu-bulk-1'].speakingExamScore, undefined);
+      assert.equal(bulkEvals['stu-bulk-1'].contentScoreOutOf70, undefined);
+      const liveMid = getStudentEvaluationBreakdown(
+        LITERARY_BOOK_PRESENTATION_RUBRIC,
+        bulkEvals['stu-bulk-1']
+      ).effectiveCalc.dualResult;
+      assert.equal(liveMid?.finalBookPresentationScoreOutOf100, 85);
+      assert.equal(liveMid?.finalSpeakingScoreOutOf100, null);
+      assert.equal(liveMid?.finalContentScoreOutOf70, 70);
     }
   }
-  assert.equal(bulkEvals['stu-bulk-1'].contentScoreOutOf70, 70);
-  assert.equal(bulkEvals['stu-bulk-1'].speakingExamScore, 50);
-  assert.equal(bulkEvals['stu-bulk-1'].bookPresentationScore, 85);
+  assert.equal(bulkEvals['stu-bulk-1'].contentScoreOutOf70, undefined);
+  assert.equal(bulkEvals['stu-bulk-1'].speakingExamScore, undefined);
+  assert.equal(bulkEvals['stu-bulk-1'].bookPresentationScore, undefined);
+  assert.ok(bulkEvals['stu-bulk-1'].scoreSheet);
+  const liveFinalBulk = getStudentEvaluationBreakdown(
+    LITERARY_BOOK_PRESENTATION_RUBRIC,
+    bulkEvals['stu-bulk-1']
+  ).effectiveCalc.dualResult;
+  assert.equal(liveFinalBulk?.finalContentScoreOutOf70, 70);
+  assert.equal(liveFinalBulk?.finalSpeakingScoreOutOf100, 50);
+  assert.equal(liveFinalBulk?.finalBookPresentationScoreOutOf100, 85);
 
-  // 3. Group evaluation and membership reconciliation persist and clean up dual group scores
+  // 3. Group evaluation and membership reconciliation persist canonical scoreSheet (zero derived cache copies) and reconcile cleanly
   const groupSession: EvaluationSession = {
     id: 'ses-dual-grp',
     title: 'Grup Kitap Sunumu',
@@ -3893,36 +3841,60 @@ test('Regression: runtime legacy V3 session without rubricSnapshot, bulk criteri
   assert.equal(grpRes.isCompleteAfter, true);
   assert.equal(grpRes.transferredToMembers, true);
   const updatedGroup = grpRes.updatedSession.groups[0];
-  assert.equal(updatedGroup.groupContentScoreOutOf70, 55);
-  assert.equal(updatedGroup.groupSpeakingExamScore, 80);
-  assert.equal(updatedGroup.groupBookPresentationScore, 80);
+  assert.equal(updatedGroup.groupContentScoreOutOf70, undefined);
+  assert.equal(updatedGroup.groupSpeakingExamScore, undefined);
+  assert.equal(updatedGroup.groupBookPresentationScore, undefined);
+  assert.ok(updatedGroup.scoreSheet);
+  const liveGroupCalc = calculateWeightedScore(
+    INFORMATIVE_BOOK_PRESENTATION_RUBRIC,
+    updatedGroup.criterionScores,
+    updatedGroup.directCriterionScores
+  ).dualResult;
+  assert.equal(liveGroupCalc?.finalContentScoreOutOf70, 55);
+  assert.equal(liveGroupCalc?.finalSpeakingScoreOutOf100, 80);
+  assert.equal(liveGroupCalc?.finalBookPresentationScoreOutOf100, 80);
 
   const memberEval = grpRes.updatedSession.evaluations['stu-g1'];
-  assert.equal(memberEval.groupContentScoreOutOf70, 55);
-  assert.equal(memberEval.groupSpeakingExamScore, 80);
-  assert.equal(memberEval.groupBookPresentationScore, 80);
+  assert.equal(memberEval.groupContentScoreOutOf70, undefined);
+  assert.equal(memberEval.groupSpeakingExamScore, undefined);
+  assert.equal(memberEval.groupBookPresentationScore, undefined);
+  assert.ok(memberEval.groupScoreSheet);
+  const liveMemberGroupCalc = getStudentEvaluationBreakdown(
+    INFORMATIVE_BOOK_PRESENTATION_RUBRIC,
+    memberEval
+  ).groupCalc.dualResult;
+  assert.equal(liveMemberGroupCalc?.finalContentScoreOutOf70, 55);
+  assert.equal(liveMemberGroupCalc?.finalSpeakingScoreOutOf100, 80);
+  assert.equal(liveMemberGroupCalc?.finalBookPresentationScoreOutOf100, 80);
 
-  // Removing stu-g2 from the group clears their reflected group dual scores
+  // Removing stu-g2 from the group clears their reflected group scoreSheet cleanly
   const reconciledAfterRemoval = reconcileGroupEvaluationsWithMemberships(
     grpRes.updatedSession.evaluations,
     [{ ...updatedGroup, studentIds: ['stu-g1'] }],
     '2026-10-27T12:35:00Z',
     INFORMATIVE_BOOK_PRESENTATION_RUBRIC
   );
+  assert.deepEqual(reconciledAfterRemoval['stu-g2'].groupScoreSheet, {});
   assert.equal(
-    reconciledAfterRemoval['stu-g2'].groupBookPresentationScore,
-    undefined
+    getStudentEvaluationBreakdown(
+      INFORMATIVE_BOOK_PRESENTATION_RUBRIC,
+      reconciledAfterRemoval['stu-g2']
+    ).groupCalc.dualResult?.finalBookPresentationScoreOutOf100,
+    null
   );
   assert.equal(
-    reconciledAfterRemoval['stu-g2'].groupSpeakingExamScore,
-    undefined
+    getStudentEvaluationBreakdown(
+      INFORMATIVE_BOOK_PRESENTATION_RUBRIC,
+      reconciledAfterRemoval['stu-g2']
+    ).groupCalc.dualResult?.finalSpeakingScoreOutOf100,
+    null
   );
-  assert.equal(
-    reconciledAfterRemoval['stu-g2'].groupContentScoreOutOf70,
-    undefined
-  );
-  assert.equal(reconciledAfterRemoval['stu-g1'].groupBookPresentationScore, 80);
-  assert.equal(reconciledAfterRemoval['stu-g1'].groupSpeakingExamScore, 80);
+  const remainingMemberDual = getStudentEvaluationBreakdown(
+    INFORMATIVE_BOOK_PRESENTATION_RUBRIC,
+    reconciledAfterRemoval['stu-g1']
+  ).groupCalc.dualResult;
+  assert.equal(remainingMemberDual?.finalBookPresentationScoreOutOf100, 80);
+  assert.equal(remainingMemberDual?.finalSpeakingScoreOutOf100, 80);
 });
 
 test('Dual Evaluation Reports: Progress history, CSV, and PDF use real earned points (20, 10, 5, 0) instead of raw level indices (2, 1, 0) and include dedicated Speaking Exam Report', () => {
@@ -4225,10 +4197,23 @@ test('v7 session migration preserves selections and undo and recalculates indivi
   const migrated = migrateSpeakingScoringSession(session, { [oldRubric.id]: oldRubric });
   assert.equal(migrated.rubricSnapshot?.version, 8);
   assert.deepEqual(migrated.evaluations.student.directCriterionScores, direct);
-  assert.equal(migrated.evaluations.student.speakingExamScore, 80);
-  assert.equal(migrated.evaluations.student.groupSpeakingExamScore, 80);
-  assert.equal(migrated.groups[0].groupSpeakingExamScore, 80);
-  assert.equal(migrated.evaluations.student.bookPresentationScore, 90);
+  assert.equal(migrated.evaluations.student.speakingExamScore, undefined);
+  assert.equal(migrated.evaluations.student.groupSpeakingExamScore, undefined);
+  assert.equal(migrated.groups[0].groupSpeakingExamScore, undefined);
+  assert.equal(migrated.evaluations.student.bookPresentationScore, undefined);
+  const migratedStudentBreakdown = getStudentEvaluationBreakdown(
+    migrated.rubricSnapshot!,
+    migrated.evaluations.student
+  );
+  assert.equal(migratedStudentBreakdown.individualCalc.dualResult?.finalSpeakingScoreOutOf100, 80);
+  assert.equal(migratedStudentBreakdown.groupCalc.dualResult?.finalSpeakingScoreOutOf100, 80);
+  assert.equal(migratedStudentBreakdown.individualCalc.dualResult?.finalBookPresentationScoreOutOf100, 90);
+  const migratedGroupDual = calculateWeightedScore(
+    migrated.rubricSnapshot!,
+    migrated.groups[0].criterionScores,
+    migrated.groups[0].directCriterionScores
+  ).dualResult;
+  assert.equal(migratedGroupDual?.finalSpeakingScoreOutOf100, 80);
   assert.deepEqual(migrated.undoHistory?.[0].previousEvaluations, session.evaluations);
   assert.equal(migrated.undoHistory?.[0].previousRubricSnapshot?.version, 7);
   assert.equal(migrateSpeakingScoringSession(migrated, { [oldRubric.id]: oldRubric }), migrated);
@@ -4317,233 +4302,175 @@ test('legacy weighted book and speaking model uses separate weights, whole final
 });
 
 test('upgrading a v4 catalog freezes the old rubric on existing sessions and preserves scores in backup', () => {
-  const mockStore = new Map<string, string>();
-  const prevWindow = (globalThis as unknown as { window?: unknown }).window;
-  (globalThis as unknown as { window: unknown }).window = { localStorage: {
-    getItem: (k: string) => mockStore.get(k) ?? null,
-    setItem: (k: string, v: string) => mockStore.set(k, v),
-    removeItem: (k: string) => mockStore.delete(k),
-  } };
-  try {
-    const legacy: Rubric = { ...structuredClone(INFORMATIVE_BOOK_PRESENTATION_RUBRIC), version: 4, scoringMode: 'dual_book_and_speaking' };
-    const classroom: Classroom = { id: 'class', name: 'A', gradeLevel: '11. Sınıf', subject: 'Türk Dili ve Edebiyatı', academicYear: '2026-2027' };
-    const student: Student = { id: 'student', classId: 'class', studentNumber: '1', fullName: 'Örnek Öğrenci' };
-    const points = [20, 20, 20, 10, 10, 20, 10, 20, 10, 10];
-    const session: EvaluationSession = { id: 'session', title: 'Önceki değerlendirme', classId: 'class', rubricId: legacy.id, date: '2026-10-29', status: 'completed', mode: 'individual', groups: [], generalSessionNote: '', evaluations: { student: { studentId: 'student', criterionScores: {}, directCriterionScores: Object.fromEntries(legacy.criteria.map((c, i) => [c.id, points[i]])), note: '', tags: [], updatedAt: '2026-10-29' } } };
-    const weightedV5: Rubric = { ...structuredClone(INFORMATIVE_BOOK_PRESENTATION_RUBRIC), version: 5 };
-    const v5Session: EvaluationSession = { ...session, id: 'v5-session', rubricSnapshot: weightedV5 };
-    const weightedV6: Rubric = { ...structuredClone(INFORMATIVE_BOOK_PRESENTATION_RUBRIC), version: 6 };
-    const v6Session: EvaluationSession = { ...session, id: 'v6-session', rubricSnapshot: weightedV6 };
-    mockStore.set(STORAGE_KEY, JSON.stringify(createVerifiedBackupBundle({ classrooms: [classroom], students: [student], rubrics: [legacy], sessions: [session, v5Session, v6Session] })));
-    purgeSyntheticSeedDataSync(INITIAL_RUBRICS);
-    const restored = verifyAndParseBackupBundle(mockStore.get(STORAGE_KEY)!);
-    assert.equal(restored.isValid, true);
-    assert.ok(restored.state);
-    const updated = restored.state.rubrics.find(r => r.id === legacy.id)!;
-    const preserved = restored.state.sessions[0];
-    assert.equal(updated.scoringMode, 'dual_weighted_book_and_speaking');
-    assert.equal(preserved.rubricSnapshot?.scoringMode, 'dual_book_and_speaking');
-    const result = getStudentEvaluationBreakdown(preserved.rubricSnapshot!, preserved.evaluations.student).effectiveCalc.dualResult!;
-    assert.equal(result.finalBookPresentationScoreOutOf100, 94);
-    assert.equal(result.finalSpeakingScoreOutOf100, 80);
-    const oldWeighted = restored.state.sessions[1];
-    assert.equal(oldWeighted.rubricSnapshot?.version, 5);
-    const weightedResult = getStudentEvaluationBreakdown(oldWeighted.rubricSnapshot!, oldWeighted.evaluations.student).effectiveCalc.dualResult!;
-    assert.equal(weightedResult.finalBookPresentationScoreOutOf100, 95);
-    assert.equal(weightedResult.finalSpeakingScoreOutOf100, 83);
-    const oldV6 = restored.state.sessions[2];
-    assert.equal(oldV6.rubricSnapshot?.version, 6);
-    assert.equal(getStudentEvaluationBreakdown(oldV6.rubricSnapshot!, oldV6.evaluations.student).effectiveCalc.dualResult?.finalBookPresentationScoreOutOf100, 96);
-  } finally { (globalThis as unknown as { window?: unknown }).window = prevWindow; }
+  const legacy: Rubric = { ...structuredClone(INFORMATIVE_BOOK_PRESENTATION_RUBRIC), version: 4, scoringMode: 'dual_book_and_speaking' };
+  const classroom: Classroom = { id: 'class', name: 'A', gradeLevel: '11. Sınıf', subject: 'Türk Dili ve Edebiyatı', academicYear: '2026-2027' };
+  const student: Student = { id: 'student', classId: 'class', studentNumber: '1', fullName: 'Örnek Öğrenci' };
+  const points = [20, 20, 20, 10, 10, 20, 10, 20, 10, 10];
+  const session: EvaluationSession = { id: 'session', title: 'Önceki değerlendirme', classId: 'class', rubricId: legacy.id, date: '2026-10-29', status: 'completed', mode: 'individual', groups: [], generalSessionNote: '', evaluations: { student: { studentId: 'student', criterionScores: {}, directCriterionScores: Object.fromEntries(legacy.criteria.map((c, i) => [c.id, points[i]])), note: '', tags: [], updatedAt: '2026-10-29' } } };
+  const weightedV5: Rubric = { ...structuredClone(INFORMATIVE_BOOK_PRESENTATION_RUBRIC), version: 5 };
+  const v5Session: EvaluationSession = { ...session, id: 'v5-session', rubricSnapshot: weightedV5 };
+  const weightedV6: Rubric = { ...structuredClone(INFORMATIVE_BOOK_PRESENTATION_RUBRIC), version: 6 };
+  const v6Session: EvaluationSession = { ...session, id: 'v6-session', rubricSnapshot: weightedV6 };
+  const restored = reconcileBuiltInRubricsInState(
+    { classrooms: [classroom], students: [student], rubrics: [legacy], sessions: [session, v5Session, v6Session] },
+    INITIAL_RUBRICS
+  ).state;
+  const updated = restored.rubrics.find(r => r.id === legacy.id)!;
+  const preserved = restored.sessions[0];
+  assert.equal(updated.scoringMode, 'dual_weighted_book_and_speaking');
+  assert.equal(preserved.rubricSnapshot?.scoringMode, 'dual_book_and_speaking');
+  const result = getStudentEvaluationBreakdown(preserved.rubricSnapshot!, preserved.evaluations.student).effectiveCalc.dualResult!;
+  assert.equal(result.finalBookPresentationScoreOutOf100, 94);
+  assert.equal(result.finalSpeakingScoreOutOf100, 80);
+  const oldWeighted = restored.sessions[1];
+  assert.equal(oldWeighted.rubricSnapshot?.version, 5);
+  const weightedResult = getStudentEvaluationBreakdown(oldWeighted.rubricSnapshot!, oldWeighted.evaluations.student).effectiveCalc.dualResult!;
+  assert.equal(weightedResult.finalBookPresentationScoreOutOf100, 95);
+  assert.equal(weightedResult.finalSpeakingScoreOutOf100, 83);
+  const oldV6 = restored.sessions[2];
+  assert.equal(oldV6.rubricSnapshot?.version, 6);
+  assert.equal(getStudentEvaluationBreakdown(oldV6.rubricSnapshot!, oldV6.evaluations.student).effectiveCalc.dualResult?.finalBookPresentationScoreOutOf100, 96);
 });
 
 test('v6 catalog upgrade freezes existing sessions and activates v8 only for new sessions', () => {
-  const store = new Map<string, string>();
-  const previous = (globalThis as unknown as { window?: unknown }).window;
-  (globalThis as unknown as { window: unknown }).window = { localStorage: {
-    getItem: (key: string) => store.get(key) ?? null,
-    setItem: (key: string, value: string) => store.set(key, value),
-    removeItem: (key: string) => store.delete(key),
-  } };
-  try {
-    const rubric: Rubric = { ...structuredClone(INFORMATIVE_BOOK_PRESENTATION_RUBRIC), version: 6 };
-    const direct = [20,20,20,10,10,20,10,20,10,10];
-    const session: EvaluationSession = { id: 'v6', title: 'Eski oturum', classId: 'class', rubricId: rubric.id, date: '2026-10-29', status: 'completed', mode: 'individual', groups: [], generalSessionNote: '', evaluations: { student: { studentId: 'student', criterionScores: {}, directCriterionScores: Object.fromEntries(rubric.criteria.map((c, i) => [c.id, direct[i]])), note: '', tags: [], updatedAt: '2026-10-29' } } };
-    const classroom: Classroom = { id: 'class', name: 'A', gradeLevel: '11. Sınıf', subject: 'Türk Dili ve Edebiyatı', academicYear: '2026-2027' };
-    const student: Student = { id: 'student', classId: 'class', studentNumber: '1', fullName: 'Örnek Öğrenci' };
-    store.set(STORAGE_KEY, JSON.stringify(createVerifiedBackupBundle({ classrooms: [classroom], students: [student], rubrics: [rubric], sessions: [session] })));
-    purgeSyntheticSeedDataSync(INITIAL_RUBRICS);
-    const result = verifyAndParseBackupBundle(store.get(STORAGE_KEY)!);
-    assert.ok(result.isValid && result.state);
-    assert.equal(result.state.rubrics.find(r => r.id === rubric.id)?.version, 8);
-    const frozen = result.state.sessions[0].rubricSnapshot;
-    assert.equal(frozen?.version, 6);
-    assert.equal(getStudentEvaluationBreakdown(frozen!, session.evaluations.student).effectiveCalc.finalScoreOutOf100, 96);
-    const v7Rubric: Rubric = { ...rubric, version: 7 };
-    store.set(STORAGE_KEY, JSON.stringify(createVerifiedBackupBundle({ classrooms: [classroom], students: [student], rubrics: [v7Rubric], sessions: [session] })));
-    purgeSyntheticSeedDataSync(INITIAL_RUBRICS);
-    const v7Result = verifyAndParseBackupBundle(store.get(STORAGE_KEY)!);
-    assert.ok(v7Result.isValid && v7Result.state);
-    assert.equal(v7Result.state.rubrics.find(r => r.id === rubric.id)?.version, 8);
-    const frozenV7 = v7Result.state.sessions[0].rubricSnapshot!;
-    assert.equal(frozenV7.version, 7);
-    assert.equal(getStudentEvaluationBreakdown(frozenV7, session.evaluations.student).effectiveCalc.dualResult?.finalSpeakingScoreOutOf100, 83);
-  } finally { (globalThis as unknown as { window?: unknown }).window = previous; }
+  const rubric: Rubric = { ...structuredClone(INFORMATIVE_BOOK_PRESENTATION_RUBRIC), version: 6 };
+  const direct = [20, 20, 20, 10, 10, 20, 10, 20, 10, 10];
+  const session: EvaluationSession = { id: 'v6', title: 'Eski oturum', classId: 'class', rubricId: rubric.id, date: '2026-10-29', status: 'completed', mode: 'individual', groups: [], generalSessionNote: '', evaluations: { student: { studentId: 'student', criterionScores: {}, directCriterionScores: Object.fromEntries(rubric.criteria.map((c, i) => [c.id, direct[i]])), note: '', tags: [], updatedAt: '2026-10-29' } } };
+  const classroom: Classroom = { id: 'class', name: 'A', gradeLevel: '11. Sınıf', subject: 'Türk Dili ve Edebiyatı', academicYear: '2026-2027' };
+  const student: Student = { id: 'student', classId: 'class', studentNumber: '1', fullName: 'Örnek Öğrenci' };
+  const result = reconcileBuiltInRubricsInState(
+    { classrooms: [classroom], students: [student], rubrics: [rubric], sessions: [session] },
+    INITIAL_RUBRICS
+  ).state;
+  assert.equal(result.rubrics.find(r => r.id === rubric.id)?.version, 8);
+  const frozen = result.sessions[0].rubricSnapshot;
+  assert.equal(frozen?.version, 6);
+  assert.equal(getStudentEvaluationBreakdown(frozen!, session.evaluations.student).effectiveCalc.finalScoreOutOf100, 96);
+  const v7Rubric: Rubric = { ...rubric, version: 7 };
+  const v7Result = reconcileBuiltInRubricsInState(
+    { classrooms: [classroom], students: [student], rubrics: [v7Rubric], sessions: [session] },
+    INITIAL_RUBRICS
+  ).state;
+  assert.equal(v7Result.rubrics.find(r => r.id === rubric.id)?.version, 8);
+  const frozenV7 = v7Result.sessions[0].rubricSnapshot!;
+  assert.equal(frozenV7.version, 7);
+  assert.equal(getStudentEvaluationBreakdown(frozenV7, session.evaluations.student).effectiveCalc.dualResult?.finalSpeakingScoreOutOf100, 83);
 });
 
 test('adding the independent speaking rubric preserves existing combined sessions and scores', () => {
-  const store = new Map<string, string>();
-  const previous = (globalThis as unknown as { window?: unknown }).window;
-  (globalThis as unknown as { window: unknown }).window = { localStorage: {
-    getItem: (key: string) => store.get(key) ?? null,
-    setItem: (key: string, value: string) => store.set(key, value),
-    removeItem: (key: string) => store.delete(key),
-  } };
-  try {
-    const rubric = structuredClone(INFORMATIVE_BOOK_PRESENTATION_RUBRIC);
-    const classroom: Classroom = { id: 'class', name: 'A', gradeLevel: '11. Sınıf', subject: 'Türk Dili ve Edebiyatı', academicYear: '2026-2027' };
-    const student: Student = { id: 'student', classId: 'class', studentNumber: '1', fullName: 'Örnek Öğrenci' };
-    const session: EvaluationSession = { id: 'session', title: 'Kitap sunumu', classId: 'class', rubricId: rubric.id, rubricSnapshot: structuredClone(rubric), date: '2026-10-29', status: 'completed', mode: 'individual', groups: [], generalSessionNote: 'Korunacak not', evaluations: { student: { studentId: 'student', criterionScores: Object.fromEntries(rubric.criteria.map((c, i) => [c.id, i % 2])), note: 'Korunacak öğrenci notu', tags: [], updatedAt: '2026-10-29' } } };
-    const before = getStudentEvaluationBreakdown(rubric, session.evaluations.student).effectiveCalc.dualResult;
-    const initialBackup = JSON.stringify(createVerifiedBackupBundle({ classrooms: [classroom], students: [student], rubrics: [rubric], sessions: [session] }));
-    const initial = verifyAndParseBackupBundle(initialBackup);
-    assert.ok(initial.isValid && initial.state);
-    store.set(STORAGE_KEY, initialBackup);
-    purgeSyntheticSeedDataSync(INITIAL_RUBRICS);
-    const loaded = verifyAndParseBackupBundle(store.get(STORAGE_KEY)!);
-    assert.ok(loaded.isValid && loaded.state);
-    assert.ok(loaded.state.rubrics.some(r => r.id === SPEAKING_EXAM_RUBRIC_ID));
-    assert.ok(loaded.state.rubrics.some(r => r.id === LISTENING_EXAM_RUBRIC_ID));
-    assert.deepEqual(loaded.state.sessions[0], initial.state.sessions[0]);
-    const after = getStudentEvaluationBreakdown(loaded.state.sessions[0].rubricSnapshot!, loaded.state.sessions[0].evaluations.student).effectiveCalc.dualResult;
-    assert.deepEqual(after, before);
-  } finally { (globalThis as unknown as { window?: unknown }).window = previous; }
+  const rubric = structuredClone(INFORMATIVE_BOOK_PRESENTATION_RUBRIC);
+  const classroom: Classroom = { id: 'class', name: 'A', gradeLevel: '11. Sınıf', subject: 'Türk Dili ve Edebiyatı', academicYear: '2026-2027' };
+  const student: Student = { id: 'student', classId: 'class', studentNumber: '1', fullName: 'Örnek Öğrenci' };
+  const session: EvaluationSession = { id: 'session', title: 'Kitap sunumu', classId: 'class', rubricId: rubric.id, rubricSnapshot: structuredClone(rubric), date: '2026-10-29', status: 'completed', mode: 'individual', groups: [], generalSessionNote: 'Korunacak not', evaluations: { student: { studentId: 'student', criterionScores: Object.fromEntries(rubric.criteria.map((c, i) => [c.id, i % 2])), note: 'Korunacak öğrenci notu', tags: [], updatedAt: '2026-10-29' } } };
+  const before = getStudentEvaluationBreakdown(rubric, session.evaluations.student).effectiveCalc.dualResult;
+  const initialBackup = JSON.stringify(createVerifiedBackupBundle({ classrooms: [classroom], students: [student], rubrics: [rubric], sessions: [session] }));
+  const initial = verifyAndParseBackupBundle(initialBackup);
+  assert.ok(initial.isValid && initial.state);
+  const loaded = reconcileBuiltInRubricsInState(initial.state, INITIAL_RUBRICS).state;
+  assert.ok(loaded.rubrics.some(r => r.id === SPEAKING_EXAM_RUBRIC_ID));
+  assert.ok(loaded.rubrics.some(r => r.id === LISTENING_EXAM_RUBRIC_ID));
+  assert.deepEqual(loaded.sessions[0], initial.state.sessions[0]);
+  const after = getStudentEvaluationBreakdown(loaded.sessions[0].rubricSnapshot!, loaded.sessions[0].evaluations.student).effectiveCalc.dualResult;
+  assert.deepEqual(after, before);
 });
 
 test('independent speaking rubric v1 upgrades its catalog without changing existing sessions', () => {
-  const store = new Map<string, string>();
-  const previous = (globalThis as unknown as { window?: unknown }).window;
-  (globalThis as unknown as { window: unknown }).window = { localStorage: {
-    getItem: (key: string) => store.get(key) ?? null,
-    setItem: (key: string, value: string) => store.set(key, value),
-    removeItem: (key: string) => store.delete(key),
-  } };
-  try {
-    const shared = structuredClone(SPEAKING_EXAM_RUBRIC.criteria);
-    const topic = { ...shared[0], id: 'crit-bagimsiz-konusma-1', title: 'Konuyu ve temel düşünceyi doğru ve konuya uygun aktarma', maxPoints: 10, weight: 10 };
-    for (const oldVersion of [1, 3]) {
-    const oldRubric: Rubric = { ...structuredClone(SPEAKING_EXAM_RUBRIC), version: oldVersion, criteria: [topic, ...shared.map((c, i) => ({ ...c, weight: [15,20,20,15,15,5][i], maxPoints: [15,20,20,15,15,5][i] }))] };
+  const shared = structuredClone(SPEAKING_EXAM_RUBRIC.criteria);
+  const topic = { ...shared[0], id: 'crit-bagimsiz-konusma-1', title: 'Konuyu ve temel düşünceyi doğru ve konuya uygun aktarma', maxPoints: 10, weight: 10 };
+  for (const oldVersion of [1, 3]) {
+    const oldRubric: Rubric = { ...structuredClone(SPEAKING_EXAM_RUBRIC), version: oldVersion, criteria: [topic, ...shared.map((c, i) => ({ ...c, weight: [15, 20, 20, 15, 15, 5][i], maxPoints: [15, 20, 20, 15, 15, 5][i] }))] };
     const classroom: Classroom = { id: 'class', name: 'A', gradeLevel: '11. Sınıf', subject: 'Türk Dili ve Edebiyatı', academicYear: '2026-2027' };
     const student: Student = { id: 'student', classId: 'class', studentNumber: '1', fullName: 'Örnek Öğrenci' };
     const evaluation = { studentId: 'student', criterionScores: Object.fromEntries(oldRubric.criteria.map((c, i) => [c.id, i % 2 ? 2 : 1])), note: 'Korunacak not', tags: [], updatedAt: '2026-10-29' };
     const session: EvaluationSession = { id: 'old', title: 'Önceki konuşma', classId: 'class', rubricId: oldRubric.id, date: '2026-10-29', status: 'completed', mode: 'individual', groups: [], generalSessionNote: '', evaluations: { student: evaluation } };
     const previousScore = calculateWeightedScore(oldRubric, evaluation.criterionScores).finalScoreOutOf100;
-    store.set(STORAGE_KEY, JSON.stringify(createVerifiedBackupBundle({ classrooms: [classroom], students: [student], rubrics: [oldRubric, INFORMATIVE_BOOK_PRESENTATION_RUBRIC], sessions: [session] })));
-    purgeSyntheticSeedDataSync(INITIAL_RUBRICS);
-    const restored = verifyAndParseBackupBundle(store.get(STORAGE_KEY)!);
-    assert.ok(restored.isValid && restored.state);
-    const updated = restored.state.rubrics.find(r => r.id === SPEAKING_EXAM_RUBRIC_ID)!;
+    const restored = reconcileBuiltInRubricsInState(
+      { classrooms: [classroom], students: [student], rubrics: [oldRubric, INFORMATIVE_BOOK_PRESENTATION_RUBRIC], sessions: [session] },
+      INITIAL_RUBRICS
+    ).state;
+    const updated = restored.rubrics.find(r => r.id === SPEAKING_EXAM_RUBRIC_ID)!;
     assert.equal(updated.version, 4);
     assert.deepEqual(updated.criteria.map(c => c.maxPoints), [20, 20, 20, 20, 10, 10]);
-    const saved = restored.state.sessions[0];
-    assert.equal(saved.rubricSnapshot?.version, Math.max(oldVersion, 3));
+    const saved = restored.sessions[0];
+    assert.equal(saved.rubricSnapshot?.version, oldVersion);
     assert.equal(saved.rubricSnapshot?.criteria.length, 7);
     assert.equal(calculateWeightedScore(saved.rubricSnapshot!, saved.evaluations.student.criterionScores).finalScoreOutOf100, previousScore);
     assert.equal(saved.evaluations.student.note, 'Korunacak not');
-    assert.deepEqual(restored.state.rubrics.find(r => r.id === INFORMATIVE_BOOK_PRESENTATION_RUBRIC.id), INFORMATIVE_BOOK_PRESENTATION_RUBRIC);
-    }
-  } finally { (globalThis as unknown as { window?: unknown }).window = previous; }
+    assert.deepEqual(restored.rubrics.find(r => r.id === INFORMATIVE_BOOK_PRESENTATION_RUBRIC.id), INFORMATIVE_BOOK_PRESENTATION_RUBRIC);
+  }
 });
 
 test('listening exam rubric v4 upgrades to v5 TYMM rubric without changing existing sessions', () => {
-  const store = new Map<string, string>();
-  const previous = (globalThis as unknown as { window?: unknown }).window;
-  (globalThis as unknown as { window: unknown }).window = { localStorage: {
-    getItem: (key: string) => store.get(key) ?? null,
-    setItem: (key: string, value: string) => store.set(key, value),
-    removeItem: (key: string) => store.delete(key),
-  } };
-  try {
-    const oldRubric: Rubric = {
-      id: LISTENING_EXAM_RUBRIC_ID,
-      title: 'Dinleme/İzleme Sınavı',
-      subject: 'Türk Dili ve Edebiyatı',
-      gradeLevel: 'Genel',
-      description: 'Eski 5 ölçütlü dinleme rubriği',
-      maxLevelPoints: 2,
-      createdAt: '2026-10-29',
-      version: 4,
-      scoringMode: 'standard_100',
-      criteria: [1, 2, 3, 4, 5].map((num) => ({
-        id: `crit-dinleme-izleme-${num}`,
-        title: `Eski Ölçüt ${num}`,
-        category: 'Dinleme/İzleme Sınavı',
-        weight: 20,
-        maxPoints: 20,
-        required: true,
-        levels: [
-          { level: 0, label: 'Hayır', points: 0, description: 'Yetersiz' },
-          { level: 1, label: 'Kısmen', points: 1, description: 'Kısmi' },
-          { level: 2, label: 'Evet', points: 2, description: 'Tam' },
-        ],
-      })),
-    };
-    const classroom: Classroom = { id: 'class', name: 'A', gradeLevel: '11. Sınıf', subject: 'Türk Dili ve Edebiyatı', academicYear: '2026-2027' };
-    const student: Student = { id: 'student', classId: 'class', studentNumber: '1', fullName: 'Örnek Öğrenci' };
-    const evaluation = { studentId: 'student', criterionScores: { 'crit-dinleme-izleme-1': 2, 'crit-dinleme-izleme-2': 1, 'crit-dinleme-izleme-3': 0, 'crit-dinleme-izleme-4': 2, 'crit-dinleme-izleme-5': 1 }, note: 'Korunacak dinleme notu', tags: [], updatedAt: '2026-10-29' };
-    const session: EvaluationSession = { id: 'old-listening', title: 'Önceki dinleme', classId: 'class', rubricId: oldRubric.id, date: '2026-10-29', status: 'completed', mode: 'individual', groups: [], generalSessionNote: '', evaluations: { student: evaluation } };
-    const previousScore = calculateWeightedScore(oldRubric, evaluation.criterionScores).finalScoreOutOf100;
-    assert.equal(previousScore, 60);
-    store.set(STORAGE_KEY, JSON.stringify(createVerifiedBackupBundle({ classrooms: [classroom], students: [student], rubrics: [oldRubric], sessions: [session] })));
-    purgeSyntheticSeedDataSync(INITIAL_RUBRICS);
-    const restored = verifyAndParseBackupBundle(store.get(STORAGE_KEY)!);
-    assert.ok(restored.isValid && restored.state);
-    const updated = restored.state.rubrics.find(r => r.id === LISTENING_EXAM_RUBRIC_ID)!;
-    assert.equal(updated.version, 5);
-    assert.equal(updated.maxLevelPoints, 25);
-    assert.deepEqual(updated.criteria.map(c => c.maxPoints), [25, 25, 25, 25]);
-    assert.deepEqual(updated.criteria[0].levels.map(l => l.points), [0, 10, 18, 25]);
-    const saved = restored.state.sessions[0];
-    assert.equal(saved.rubricSnapshot?.version, 4);
-    assert.equal(saved.rubricSnapshot?.criteria.length, 5);
-    assert.equal(calculateWeightedScore(saved.rubricSnapshot!, saved.evaluations.student.criterionScores).finalScoreOutOf100, 60);
-    assert.equal(saved.evaluations.student.note, 'Korunacak dinleme notu');
-  } finally { (globalThis as unknown as { window?: unknown }).window = previous; }
+  const oldRubric: Rubric = {
+    id: LISTENING_EXAM_RUBRIC_ID,
+    title: 'Dinleme/İzleme Sınavı',
+    subject: 'Türk Dili ve Edebiyatı',
+    gradeLevel: 'Genel',
+    description: 'Eski 5 ölçütlü dinleme rubriği',
+    maxLevelPoints: 2,
+    createdAt: '2026-10-29',
+    version: 4,
+    scoringMode: 'standard_100',
+    criteria: [1, 2, 3, 4, 5].map((num) => ({
+      id: `crit-dinleme-izleme-${num}`,
+      title: `Eski Ölçüt ${num}`,
+      category: 'Dinleme/İzleme Sınavı',
+      weight: 20,
+      maxPoints: 20,
+      required: true,
+      levels: [
+        { level: 0, label: 'Hayır', points: 0, description: 'Yetersiz' },
+        { level: 1, label: 'Kısmen', points: 1, description: 'Kısmi' },
+        { level: 2, label: 'Evet', points: 2, description: 'Tam' },
+      ],
+    })),
+  };
+  const classroom: Classroom = { id: 'class', name: 'A', gradeLevel: '11. Sınıf', subject: 'Türk Dili ve Edebiyatı', academicYear: '2026-2027' };
+  const student: Student = { id: 'student', classId: 'class', studentNumber: '1', fullName: 'Örnek Öğrenci' };
+  const evaluation = { studentId: 'student', criterionScores: { 'crit-dinleme-izleme-1': 2, 'crit-dinleme-izleme-2': 1, 'crit-dinleme-izleme-3': 0, 'crit-dinleme-izleme-4': 2, 'crit-dinleme-izleme-5': 1 }, note: 'Korunacak dinleme notu', tags: [], updatedAt: '2026-10-29' };
+  const session: EvaluationSession = { id: 'old-listening', title: 'Önceki dinleme', classId: 'class', rubricId: oldRubric.id, date: '2026-10-29', status: 'completed', mode: 'individual', groups: [], generalSessionNote: '', evaluations: { student: evaluation } };
+  const previousScore = calculateWeightedScore(oldRubric, evaluation.criterionScores).finalScoreOutOf100;
+  assert.equal(previousScore, 60);
+  const restored = reconcileBuiltInRubricsInState(
+    { classrooms: [classroom], students: [student], rubrics: [oldRubric], sessions: [session] },
+    INITIAL_RUBRICS
+  ).state;
+  const updated = restored.rubrics.find(r => r.id === LISTENING_EXAM_RUBRIC_ID)!;
+  assert.equal(updated.version, 5);
+  assert.equal(updated.maxLevelPoints, 25);
+  assert.deepEqual(updated.criteria.map(c => c.maxPoints), [25, 25, 25, 25]);
+  assert.deepEqual(updated.criteria[0].levels.map(l => l.points), [0, 10, 18, 25]);
+  const saved = restored.sessions[0];
+  assert.equal(saved.rubricSnapshot?.version, 4);
+  assert.equal(saved.rubricSnapshot?.criteria.length, 5);
+  assert.equal(calculateWeightedScore(saved.rubricSnapshot!, saved.evaluations.student.criterionScores).finalScoreOutOf100, 60);
+  assert.equal(saved.evaluations.student.note, 'Korunacak dinleme notu');
 });
 
 test('built-in terminology updates existing rubric snapshots without changing scores or teacher text', () => {
   assert.doesNotMatch(JSON.stringify(INITIAL_RUBRICS), /yaratıc/iu);
-  const store = new Map<string, string>();
-  const previous = (globalThis as unknown as { window?: unknown }).window;
-  (globalThis as unknown as { window: unknown }).window = { localStorage: {
-    getItem: (key: string) => store.get(key) ?? null,
-    setItem: (key: string, value: string) => store.set(key, value),
-    removeItem: (key: string) => store.delete(key),
-  } };
-  try {
-    const rubric = structuredClone(INITIAL_RUBRICS.find(r => r.id === 'rub-tde-iletisim-engelleri')!);
-    const criterion = rubric.criteria.find(c => c.id === 'crit-ie-7')!;
-    criterion.category = 'Yaratıcılık';
-    criterion.levels[4].description = 'Özgün kurgu, yaratıcı bakış açısı ve akılda kalıcı diyaloglarla fark yaratılmıştır.';
-    rubric.criteria[0].levels[1].description = 'Öğretmenin kendi değiştirdiği açıklama';
-    const classroom: Classroom = { id: 'class', name: 'A', gradeLevel: '11. Sınıf', subject: 'Türk Dili ve Edebiyatı', academicYear: '2026-2027' };
-    const student: Student = { id: 'student', classId: 'class', studentNumber: '1', fullName: 'Örnek Öğrenci' };
-    const session: EvaluationSession = { id: 'session', title: 'Korunan oturum', classId: 'class', rubricId: rubric.id, rubricSnapshot: structuredClone(rubric), date: '2026-10-29', status: 'completed', mode: 'individual', groups: [], generalSessionNote: 'Korunan oturum notu', evaluations: { student: { studentId: 'student', criterionScores: Object.fromEntries(rubric.criteria.map((c, i) => [c.id, i % 5])), note: 'Korunan öğrenci notu', tags: [], updatedAt: '2026-10-29' } } };
-    const beforeScore = getStudentEvaluationBreakdown(rubric, session.evaluations.student).effectiveCalc.finalScoreOutOf100;
-    store.set(STORAGE_KEY, JSON.stringify(createVerifiedBackupBundle({ classrooms: [classroom], students: [student], rubrics: [rubric], sessions: [session] })));
-    purgeSyntheticSeedDataSync(INITIAL_RUBRICS);
-    const restored = verifyAndParseBackupBundle(store.get(STORAGE_KEY)!);
-    assert.ok(restored.isValid && restored.state);
-    const updated = restored.state.rubrics.find(r => r.id === rubric.id)!;
-    assert.equal(updated.criteria[6].category, 'Özgünlük');
-    assert.ok(!updated.criteria[6].levels[4].description.includes('yaratıcı'));
-    assert.equal(updated.criteria[0].levels[1].description, 'Öğretmenin kendi değiştirdiği açıklama');
-    const saved = restored.state.sessions[0];
-    assert.equal(saved.rubricSnapshot?.criteria[6].category, 'Özgünlük');
-    assert.equal(saved.evaluations.student.note, 'Korunan öğrenci notu');
-    assert.deepEqual(saved.evaluations.student.criterionScores, session.evaluations.student.criterionScores);
-    assert.equal(getStudentEvaluationBreakdown(saved.rubricSnapshot!, saved.evaluations.student).effectiveCalc.finalScoreOutOf100, beforeScore);
-  } finally { (globalThis as unknown as { window?: unknown }).window = previous; }
+  const rubric = structuredClone(INITIAL_RUBRICS.find(r => r.id === 'rub-tde-iletisim-engelleri')!);
+  const criterion = rubric.criteria.find(c => c.id === 'crit-ie-7')!;
+  criterion.category = 'Yaratıcılık';
+  criterion.levels[4].description = 'Özgün kurgu, yaratıcı bakış açısı ve akılda kalıcı diyaloglarla fark yaratılmıştır.';
+  rubric.criteria[0].levels[1].description = 'Öğretmenin kendi değiştirdiği açıklama';
+  const classroom: Classroom = { id: 'class', name: 'A', gradeLevel: '11. Sınıf', subject: 'Türk Dili ve Edebiyatı', academicYear: '2026-2027' };
+  const student: Student = { id: 'student', classId: 'class', studentNumber: '1', fullName: 'Örnek Öğrenci' };
+  const session: EvaluationSession = { id: 'session', title: 'Korunan oturum', classId: 'class', rubricId: rubric.id, rubricSnapshot: structuredClone(rubric), date: '2026-10-29', status: 'completed', mode: 'individual', groups: [], generalSessionNote: 'Korunan oturum notu', evaluations: { student: { studentId: 'student', criterionScores: Object.fromEntries(rubric.criteria.map((c, i) => [c.id, i % 5])), note: 'Korunan öğrenci notu', tags: [], updatedAt: '2026-10-29' } } };
+  const beforeScore = getStudentEvaluationBreakdown(rubric, session.evaluations.student).effectiveCalc.finalScoreOutOf100;
+  const restored = reconcileBuiltInRubricsInState(
+    { classrooms: [classroom], students: [student], rubrics: [rubric], sessions: [session] },
+    INITIAL_RUBRICS
+  ).state;
+  const updated = restored.rubrics.find(r => r.id === rubric.id)!;
+  assert.equal(updated.criteria[6].category, 'Özgünlük');
+  assert.ok(!updated.criteria[6].levels[4].description.includes('yaratıcı'));
+  assert.equal(updated.criteria[0].levels[1].description, 'Öğretmenin kendi değiştirdiği açıklama');
+  const saved = restored.sessions[0];
+  assert.equal(saved.rubricSnapshot?.criteria[6].category, 'Özgünlük');
+  assert.equal(saved.evaluations.student.note, 'Korunan öğrenci notu');
+  assert.deepEqual(saved.evaluations.student.criterionScores, session.evaluations.student.criterionScores);
+  assert.equal(getStudentEvaluationBreakdown(saved.rubricSnapshot!, saved.evaluations.student).effectiveCalc.finalScoreOutOf100, beforeScore);
 });
 
 test('Settings Night Mode (Gece Modu), Device Setting (Cihaz Ayarı) persistence, and removal of day/night cards and document preview card in SettingsPanel', () => {

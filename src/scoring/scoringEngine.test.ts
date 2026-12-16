@@ -7,18 +7,28 @@ import {
   OUTPUT_ID_PRIMARY,
   OUTPUT_ID_SPEAKING,
   applyScoreSheetEdit,
+  clearGroupScoreSheetOnMemberEvaluation,
   deriveGroupDualCacheFields,
   deriveIndividualDualCacheFields,
+  describeScoringProfile,
+  evaluateGroupScoreSheet,
+  evaluateProgressBreakdownCriteria,
   evaluateRubric,
   evaluateRubricSheet,
+  evaluateSecondaryOutputContribution,
   extractScoreSheet,
   extractStudentScoreSheets,
   getOutputReportCriteria,
+  getOutputReportLegendNotes,
   isCompositeScoringRubric,
   isValidScoreValue,
   resolveRubricScoringProfile,
   seedIndividualSheetFromGroup,
   serializeScoreSheet,
+  validateRubricScoringProfile,
+  writeGroupScoreSheetToMemberEvaluation,
+  writeIndividualScoreSheetToEvaluation,
+  writeScoreSheetToGroup,
 } from './index.ts';
 import type { RubricScoringProfile } from './types.ts';
 import { LITERARY_BOOK_PRESENTATION_RUBRIC } from '../data/bookPresentationRubric.ts';
@@ -459,6 +469,136 @@ describe('Declarative Scoring Profile Engine & Unified CriterionScoreSheet', () 
     assert.equal(
       grpCache.groupContentScoreOutOf70,
       evaluated.dualResult.finalContentScoreOutOf70
+    );
+  });
+
+  it('Faz 2: canonical CriterionScoreSheet writes store zero derived score copies and win over legacy maps', () => {
+    const v8Rubric = LITERARY_BOOK_PRESENTATION_RUBRIC;
+    let sheet = {};
+    for (let i = 0; i < v8Rubric.criteria.length; i++) {
+      sheet = applyScoreSheetEdit(sheet, {
+        type: 'level',
+        criterionId: v8Rubric.criteria[i].id,
+        points: i < 4 ? 2 : 1,
+      });
+    }
+
+    // Write canonical sheet onto an evaluation that previously had stale legacy derived fields
+    const legacyEval: StudentEvaluation = {
+      studentId: 'stu-canonical',
+      criterionScores: { [v8Rubric.criteria[0].id]: 0 },
+      bookPresentationScore: 12,
+      speakingExamScore: 15,
+      contentScoreOutOf70: 10,
+      note: 'Gözlem',
+      tags: [],
+      updatedAt: '2026-10-01T10:00:00Z',
+    };
+
+    const written = writeIndividualScoreSheetToEvaluation(
+      legacyEval,
+      'stu-canonical',
+      sheet,
+      { timestampIso: '2026-10-02T10:00:00Z' }
+    );
+
+    assert.equal(written.bookPresentationScore, undefined);
+    assert.equal(written.speakingExamScore, undefined);
+    assert.equal(written.contentScoreOutOf70, undefined);
+    assert.ok(written.scoreSheet);
+
+    // Even if legacy criterionScores were tampered, canonical scoreSheet takes priority
+    const tampered: StudentEvaluation = {
+      ...written,
+      criterionScores: {},
+      directCriterionScores: {},
+    };
+    const extracted = extractStudentScoreSheets(tampered);
+    const liveResult = evaluateRubricSheet(v8Rubric, extracted.effectiveSheet);
+    assert.equal(liveResult.dualResult?.finalContentScoreOutOf70, 70);
+    assert.equal(liveResult.dualResult?.finalSpeakingScoreOutOf100, 50);
+    assert.equal(liveResult.dualResult?.finalBookPresentationScoreOutOf100, 85);
+
+    // Group canonical write + member write + clear leave zero derived score copies
+    const group = writeScoreSheetToGroup(
+      {
+        id: 'g-1',
+        name: 'Grup 1',
+        studentIds: ['stu-canonical'],
+        criterionScores: {},
+        groupNote: 'İyi',
+        groupBookPresentationScore: 99,
+      },
+      sheet
+    );
+    assert.equal(group.groupBookPresentationScore, undefined);
+    assert.equal(evaluateGroupScoreSheet(v8Rubric, group).dualResult?.finalBookPresentationScoreOutOf100, 85);
+
+    const memberWithGroup = writeGroupScoreSheetToMemberEvaluation(
+      written,
+      'stu-canonical',
+      group,
+      sheet,
+      { timestampIso: '2026-10-02T10:05:00Z' }
+    );
+    assert.equal(memberWithGroup.groupBookPresentationScore, undefined);
+    assert.ok(memberWithGroup.groupScoreSheet);
+
+    const clearedMember = clearGroupScoreSheetOnMemberEvaluation(
+      memberWithGroup,
+      undefined,
+      '2026-10-02T10:10:00Z'
+    );
+    assert.deepEqual(clearedMember.groupScoreSheet, {});
+    assert.equal(clearedMember.activeScoreSource, 'individual');
+  });
+
+  it('Faz 2: declarative profile helpers replace scoringMode/version branches in UI, PDF, and validation', () => {
+    const v8Rubric = LITERARY_BOOK_PRESENTATION_RUBRIC;
+    const v7Rubric: Rubric = { ...v8Rubric, version: 7 };
+
+    assert.deepEqual(validateRubricScoringProfile(v8Rubric), []);
+    const invalidDual = {
+      ...v8Rubric,
+      criteria: v8Rubric.criteria.slice(0, 9),
+    };
+    assert.ok(validateRubricScoringProfile(invalidDual).length > 0);
+
+    const v8Desc = describeScoringProfile(v8Rubric);
+    assert.ok(v8Desc?.summary.includes('20, 20, 20, 20, 10, 10'));
+    assert.equal(v8Desc?.badges.length, 2);
+
+    const v7Desc = describeScoringProfile(v7Rubric);
+    assert.ok(v7Desc?.summary.includes('15, 20, 20, 15, 15, 5'));
+
+    // v8 speaking weights match criterion rawMaximum -> zero extra legend notes / secondary overrides
+    assert.deepEqual(getOutputReportLegendNotes(v8Rubric, OUTPUT_ID_SPEAKING), []);
+    assert.equal(
+      evaluateSecondaryOutputContribution(v8Rubric, 0, {
+        [v8Rubric.criteria[0].id]: { kind: 'level', levelPoints: 2 },
+      }),
+      null
+    );
+
+    // v7 speaking weights re-weight K1 (20P -> 10P) and K5..K10 -> declarative legend notes & secondary contribution
+    const v7Notes = getOutputReportLegendNotes(v7Rubric, OUTPUT_ID_SPEAKING);
+    assert.equal(v7Notes.length, 2);
+    assert.ok(v7Notes[0].includes('K1 10'));
+    const v7K1Secondary = evaluateSecondaryOutputContribution(v7Rubric, 0, {
+      [v7Rubric.criteria[0].id]: { kind: 'level', levelPoints: 2 },
+    });
+    assert.equal(v7K1Secondary?.maximum, 10);
+    assert.equal(v7K1Secondary?.earned, 10);
+
+    // Progress breakdown criteria for v8 uses primary output subset (7 criteria: K1..K4 + K5..K7)
+    const fullSheet = Object.fromEntries(
+      v8Rubric.criteria.map((c) => [c.id, { kind: 'level' as const, levelPoints: 2 }])
+    );
+    const breakdown = evaluateProgressBreakdownCriteria(v8Rubric, fullSheet);
+    assert.equal(breakdown.length, 7);
+    assert.equal(
+      breakdown.reduce((sum, item) => sum + item.selectedPoints, 0),
+      100
     );
   });
 });

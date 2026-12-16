@@ -16,12 +16,32 @@ export {
   extractScoreSheet,
   serializeScoreSheet,
   applyScoreSheetEdit,
+  mergeIndividualWithGroupSheet,
+  areScoreSheetsEqualForRubric,
   seedIndividualSheetFromGroup,
   extractStudentScoreSheets,
+  extractGroupScoreSheet,
   deriveIndividualDualCacheFields,
   deriveGroupDualCacheFields,
   getSheetEntry,
 } from './scoreSheet.ts';
+
+export {
+  sanitizeScoreSheet,
+  hydrateScoreSheetFromLegacy,
+  serializeScoreSheetToLegacyMaps,
+  readIndividualScoreSheet,
+  readMemberGroupScoreSheet,
+  readGroupScoreSheet,
+  writeIndividualScoreSheetToEvaluation,
+  writeScoreSheetToGroup,
+  writeGroupScoreSheetToMemberEvaluation,
+  clearGroupScoreSheetOnMemberEvaluation,
+  resetEvaluationScoreSheets,
+  hydrateEvaluationRecordAtBoundary,
+  hydrateGroupRecordAtBoundary,
+  getLegacyCriterionValuesFromSheet,
+} from './legacyAdapter.ts';
 
 export {
   OUTPUT_ID_PRIMARY,
@@ -34,6 +54,10 @@ export {
   getCriterionRawMaximum,
   resolveRubricScoringProfile,
   getOutputReportCriteria,
+  validateRubricScoringProfile,
+  describeScoringProfile,
+  getOutputReportLegendNotes,
+  getSecondaryOutputReweightedMeta,
 } from './profileResolver.ts';
 
 export {
@@ -47,4 +71,7 @@ export {
   evaluateRubricSheet,
   evaluateRubric,
   evaluateSingleCriterionPoints,
+  evaluateGroupScoreSheet,
+  evaluateSecondaryOutputContribution,
+  evaluateProgressBreakdownCriteria,
 } from './scoringEngine.ts';

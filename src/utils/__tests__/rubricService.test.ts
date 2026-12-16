@@ -556,7 +556,7 @@ test('both Edebî Eser and Bilgilendirici Kitap rubrics implement Tek Değerlend
       null
     );
 
-    // 6. Persisting both scores separately on StudentEvaluation via applyIndividualCriterionEdit:
+    // 6. Persisting canonical scoreSheet on StudentEvaluation via applyIndividualCriterionEdit (zero derived cache copies):
     let persistedEval = undefined;
     for (const [critId, val] of Object.entries(mixedScores)) {
       const editResult = applyIndividualCriterionEdit(
@@ -569,9 +569,18 @@ test('both Edebî Eser and Bilgilendirici Kitap rubrics implement Tek Değerlend
       persistedEval = editResult.updatedEvaluation;
     }
     assert.ok(persistedEval);
-    assert.equal(persistedEval.contentScoreOutOf70, 50);
-    assert.equal(persistedEval.speakingExamScore, 80);
-    assert.equal(persistedEval.bookPresentationScore, 75);
+    assert.ok(persistedEval.scoreSheet);
+    assert.equal(persistedEval.contentScoreOutOf70, undefined);
+    assert.equal(persistedEval.speakingExamScore, undefined);
+    assert.equal(persistedEval.bookPresentationScore, undefined);
+    const livePersistedDual = calculateDualBookSpeakingScore(
+      rubric,
+      persistedEval.criterionScores,
+      persistedEval.directCriterionScores
+    );
+    assert.equal(livePersistedDual.finalContentScoreOutOf70, 50);
+    assert.equal(livePersistedDual.finalSpeakingScoreOutOf100, 80);
+    assert.equal(livePersistedDual.finalBookPresentationScoreOutOf100, 75);
 
     // 7. CSV export contains separate columns for Content (70), %30 Speaking (30), Book Presentation (100), and Speaking Exam (100)
     const dualSession: EvaluationSession = {

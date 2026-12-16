@@ -4,13 +4,13 @@ import type {
   Rubric,
   Student,
 } from '../types.ts';
-import type { AppDataState } from '../utils/storageLayer.ts';
+import type { AppDataState } from '../storage/types.ts';
 import {
   appendStudentAuditLog,
   checkClassroomDeletionImpact,
   checkStudentDeletionImpact,
   freezeRubricSnapshot,
-} from '../utils/rubricLogic.ts';
+} from '../domain/rubricMigration.ts';
 import { RubrikService } from '../services/RubrikService.ts';
 
 export interface AppDomainState extends AppDataState {

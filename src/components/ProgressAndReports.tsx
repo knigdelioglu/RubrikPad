@@ -1,7 +1,7 @@
 import React, { useMemo, useState, useEffect } from 'react';
 import { Archive, Download, FileSpreadsheet, Users } from 'lucide-react';
 import type { Classroom, Student, Rubric, EvaluationSession, InstitutionSettings } from '../types.ts';
-import { getEffectiveSessionRubric, getGroupProgressHistory, getSessionProgressStats, getStudentEvaluationBreakdown, getStudentProgressHistory, generateSessionCsv, sanitizeExportFilename, isDualBookSpeakingRubric } from '../utils/rubricLogic.ts';
+import { getEffectiveSessionRubric, getGroupProgressHistory, getSessionProgressStats, getStudentEvaluationBreakdown, getStudentProgressHistory, generateSessionCsv, sanitizeExportFilename, isDualBookSpeakingRubric } from '../domain/index.ts';
 import type { DualReportMode, PdfColumnPreset } from '../utils/pdfGenerator.ts';
 import { ALL_ACADEMIC_TERMS, DEFAULT_ACADEMIC_TERM_OPTIONS, MANAGED_ACADEMIC_TERMS_STORAGE_KEY, addAcademicTerm, deleteAcademicTerm, ensureAutoAcademicTerms, filterSessionsByAcademicTerm, getAcademicTermOptions, computeStudentTermPercentageComparison } from '../utils/academicTermLogic.ts';
 

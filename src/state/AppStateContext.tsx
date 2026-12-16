@@ -23,6 +23,7 @@ import {
   INITIAL_SESSIONS,
   INITIAL_STUDENTS,
 } from '../data/seedData.ts';
+import type { AppDataState } from '../storage/types.ts';
 import {
   INSTITUTION_SETTINGS_STORAGE_KEY,
   THEME_MODE_STORAGE_KEY,
@@ -33,13 +34,12 @@ import {
   sanitizeThemeMode,
   saveInstitutionSettings,
   saveThemeMode,
-  type AppDataState,
-} from '../utils/storageLayer.ts';
+} from '../storage/preferences.ts';
 import { appStorageEngine } from '../storage/index.ts';
 import {
   migrateSpeakingScoringSession,
   partitionSessionsByArchiveStatus,
-} from '../utils/rubricLogic.ts';
+} from '../domain/index.ts';
 import { RubrikService } from '../services/RubrikService.ts';
 import {
   appDomainReducer,

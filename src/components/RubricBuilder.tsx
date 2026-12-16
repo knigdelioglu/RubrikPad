@@ -25,7 +25,8 @@ import {
   isDualBookSpeakingRubric,
   getCriterionSection,
   sanitizeExportFilename,
-} from '../utils/rubricLogic.ts';
+} from '../domain/rubricMigration.ts';
+import { describeScoringProfile } from '../scoring/index.ts';
 import {
   RubrikService,
   STANDARD_GRADE_LEVELS,
@@ -1186,27 +1187,37 @@ export const RubricBuilder: React.FC<RubricBuilderProps> = ({
                   </div>
                 )}
 
-                {isDualBookSpeakingRubric(activeRubric) && (
-                  <div
-                    data-testid="rubric-dual-scoring-banner"
-                    className="bg-blue-50/80 border border-blue-200 rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-slate-800"
-                  >
-                    <div>
-                      <span className="font-bold text-blue-950">
-                        Tek Değerlendirme, İki Sonuç Sistemi:
-                      </span>{' '}
-                      {activeRubric.scoringMode === 'dual_weighted_book_and_speaking' ? (activeRubric.version ?? 0) >= 8 ? 'Kitap notunda K1–K4 70, K5–K7 onar puandır. Konuşma notunda K5–K10 sırasıyla 20, 20, 20, 20, 10, 10 puandır.' : (activeRubric.version ?? 0) >= 7 ? 'Kitap notunda K1–K4 70, K5–K7 onar puandır. K8–K10 yalnızca konuşma sınavında kullanılır. Konuşma notunda K1 10, K5–K10 sırasıyla 15, 20, 20, 15, 15, 5 puandır.' : 'Kitap notunda K5–K10 beşer puandır; konuşma notunda K1 10, K5–K10 sırasıyla 15, 20, 20, 15, 15, 5 puandır.' : 'Dört içerik ve altı konuşma ölçütü birer kez puanlanır.'}
+                {(() => {
+                  const profileDescription = describeScoringProfile(activeRubric);
+                  if (!profileDescription) return null;
+                  return (
+                    <div
+                      data-testid="rubric-dual-scoring-banner"
+                      className="bg-blue-50/80 border border-blue-200 rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-slate-800"
+                    >
+                      <div>
+                        <span className="font-bold text-blue-950">
+                          {profileDescription.title}
+                        </span>{' '}
+                        {profileDescription.summary}
+                      </div>
+                      <div className="flex flex-wrap items-center gap-1.5 shrink-0 font-mono-num font-bold">
+                        {profileDescription.badges.map((badge) => (
+                          <span
+                            key={badge.label}
+                            className={`px-2 py-0.5 rounded text-white ${
+                              badge.tone === 'primary'
+                                ? 'bg-blue-900'
+                                : 'bg-emerald-800'
+                            }`}
+                          >
+                            {badge.label}
+                          </span>
+                        ))}
+                      </div>
                     </div>
-                    <div className="flex flex-wrap items-center gap-1.5 shrink-0 font-mono-num font-bold">
-                      <span className="px-2 py-0.5 rounded bg-blue-900 text-white">
-                        {activeRubric.scoringMode === 'dual_weighted_book_and_speaking' ? 'Kitap: İçerik 70 + Sunum 30' : 'Kitap: İçerik 70 + Konuşmanın %30’u'}
-                      </span>
-                      <span className="px-2 py-0.5 rounded bg-emerald-800 text-white">
-                        {activeRubric.scoringMode === 'dual_weighted_book_and_speaking' && (activeRubric.version ?? 0) < 8 ? 'Konuşma: K1 10 + Konuşma 90' : 'Konuşma: 6 ölçüt 100'}
-                      </span>
-                    </div>
-                  </div>
-                )}
+                  );
+                })()}
 
                 {/* Rubric Matrix Table */}
                 <div className="border border-slate-200 rounded-xl overflow-x-auto">

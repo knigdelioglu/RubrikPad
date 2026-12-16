@@ -10,7 +10,8 @@ import {
 import { SPEAKING_EXAM_RUBRIC_ID } from '../data/speakingExamRubric.ts';
 import { LISTENING_EXAM_RUBRIC_ID } from '../data/listeningExamRubric.ts';
 import { updateBuiltInRubricTerminology } from '../data/rubricTerminology.ts';
-import { freezeRubricSnapshot } from '../utils/rubricLogic.ts';
+import { freezeRubricSnapshot } from '../domain/rubricMigration.ts';
+import type { AppDataState } from './types.ts';
 import {
   INDEXEDDB_QUARANTINE_KEY,
   LEGACY_V2_BUNDLE_KEY,
@@ -23,8 +24,7 @@ import {
   loadInitialStateWithRecovery,
   normalizeAndMigrateState,
   stripSyntheticSeedEntities,
-  type AppDataState,
-} from '../utils/storageLayer.ts';
+} from './stateNormalizer.ts';
 import type { RubrikDbBackend } from './rubrikDb.ts';
 
 export interface ReconcileResult {

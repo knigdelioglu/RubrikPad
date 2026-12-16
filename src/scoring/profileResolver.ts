@@ -384,3 +384,265 @@ export function getOutputReportCriteria(
 
   return result;
 }
+
+/**
+ * Declarative profile validation — enforces structural & point-total invariants purely
+ * from the compiled RubricScoringProfile so `validateRubric` contains zero rubric-specific
+ * mode/version branches.
+ */
+export function validateRubricScoringProfile(rubric: Rubric): string[] {
+  const errors: string[] = [];
+  const profile = resolveRubricScoringProfile(rubric);
+
+  if (profile.kind === 'standard') {
+    const totalWeight = rubric.criteria.reduce((sum, c) => {
+      const w = Number(c.weight);
+      return Number.isFinite(w) && w > 0 ? sum + w : sum;
+    }, 0);
+    const totalPoints = rubric.criteria.reduce((sum, c) => {
+      const p = Number(c.maxPoints ?? c.weight);
+      return Number.isFinite(p) && p > 0 ? sum + p : sum;
+    }, 0);
+
+    if (Math.round(totalWeight * 100) / 100 !== 100) {
+      errors.push(`Toplam ağırlık %100 olmalıdır (Şu an: %${totalWeight}).`);
+    }
+    if (Math.round(totalPoints * 100) / 100 !== 100) {
+      errors.push(`Toplam kriter puanı 100 olmalıdır (Şu an: ${totalPoints} Puan).`);
+    }
+    return errors;
+  }
+
+  // Composite / dual profile structural validation
+  const proj = profile.dualProjection;
+  if (proj) {
+    if (proj.mode !== 'legacy_v4_proportional') {
+      const contentCount = rubric.criteria.filter(
+        (c, i) => resolveCriterionSection(c, i, rubric) === 'content'
+      ).length;
+      const speakingCount = rubric.criteria.filter(
+        (c, i) => resolveCriterionSection(c, i, rubric) === 'speaking'
+      ).length;
+      const orderedCorrectly = rubric.criteria.every(
+        (c, i) =>
+          resolveCriterionSection(c, i, rubric) === (i < 4 ? 'content' : 'speaking')
+      );
+      if (
+        rubric.criteria.length !== 10 ||
+        resolveCriterionSection(rubric.criteria[0], 0, rubric) !== 'content' ||
+        contentCount !== 4 ||
+        speakingCount !== 6 ||
+        !orderedCorrectly
+      ) {
+        errors.push(
+          'Bu puanlama modeli K1 ilk ölçüt olmak üzere dört içerik ve altı konuşma ölçütü gerektirir.'
+        );
+      }
+    }
+
+    let contentWeight = 0;
+    let contentPoints = 0;
+    let speakingWeight = 0;
+    let speakingPoints = 0;
+    rubric.criteria.forEach((crit, idx) => {
+      const w = Number(crit.weight);
+      const p = Number(crit.maxPoints ?? crit.weight);
+      const sec = resolveCriterionSection(crit, idx, rubric);
+      if (Number.isFinite(w) && w > 0) {
+        if (sec === 'content') contentWeight += w;
+        if (sec === 'speaking') speakingWeight += w;
+      }
+      if (Number.isFinite(p) && p > 0) {
+        if (sec === 'content') contentPoints += p;
+        if (sec === 'speaking') speakingPoints += p;
+      }
+    });
+
+    if (
+      Math.round(contentPoints * 100) / 100 !== 70 ||
+      Math.round(contentWeight * 100) / 100 !== 70
+    ) {
+      errors.push(
+        `Kitap içeriği bölümü toplam 70 puan olmalıdır (Şu an: ${contentPoints} Puan).`
+      );
+    }
+    if (
+      Math.round(speakingPoints * 100) / 100 !== 100 ||
+      Math.round(speakingWeight * 100) / 100 !== 100
+    ) {
+      errors.push(
+        `Ortak konuşma değerlendirmesi bölümü toplam 100 puan olmalıdır (Şu an: ${speakingPoints} Puan).`
+      );
+    }
+    return errors;
+  }
+
+  // Generic custom composite profile: verify each declared output's contributions sum to maxScore
+  for (const outputId of profile.outputOrder) {
+    const spec = profile.outputs[outputId];
+    if (!spec) continue;
+    const sum = spec.contributions.reduce((acc, c) => acc + c.maximum, 0);
+    if (Math.round(sum * 100) / 100 !== spec.maxScore) {
+      errors.push(
+        `${spec.label} çıktısı toplam ${spec.maxScore} puan olmalıdır (Şu an: ${sum} Puan).`
+      );
+    }
+  }
+  return errors;
+}
+
+/**
+ * Declarative summary for UI banners (e.g. RubricBuilder) derived purely from
+ * `RubricScoringProfile`, avoiding version/mode conditionals in React components.
+ */
+export function describeScoringProfile(rubric: Rubric): {
+  title: string;
+  summary: string;
+  badges: Array<{ label: string; tone: 'primary' | 'secondary' }>;
+} | null {
+  const profile = resolveRubricScoringProfile(rubric);
+  if (profile.kind !== 'composite') return null;
+
+  const proj = profile.dualProjection;
+  if (!proj) {
+    const badges = profile.outputOrder
+      .map((id, idx) => {
+        const spec = profile.outputs[id];
+        if (!spec) return null;
+        return {
+          label: `${spec.label}: ${spec.maxScore} Puan`,
+          tone: (idx === 0 ? 'primary' : 'secondary') as 'primary' | 'secondary',
+        };
+      })
+      .filter((b): b is { label: string; tone: 'primary' | 'secondary' } => b !== null);
+    return {
+      title: 'Çok Çıktılı Puanlama Profili:',
+      summary: `${badges.length} farklı sonuç tek değerlendirmeden hesaplanır.`,
+      badges,
+    };
+  }
+
+  const speakingSpec = profile.outputs[proj.speakingOutputId];
+  const speakingWeightsText = speakingSpec
+    ? speakingSpec.contributions.map((c) => c.maximum).join(', ')
+    : '';
+
+  if (proj.mode === 'weighted_v8') {
+    return {
+      title: 'Tek Değerlendirme, İki Sonuç Sistemi:',
+      summary: `Kitap notunda K1–K4 70, K5–K7 onar puandır. Konuşma notunda K5–K10 sırasıyla ${speakingWeightsText} puandır.`,
+      badges: [
+        { label: 'Kitap: İçerik 70 + Sunum 30', tone: 'primary' },
+        { label: `Konuşma: ${speakingSpec?.contributions.length ?? 6} ölçüt 100`, tone: 'secondary' },
+      ],
+    };
+  }
+
+  if (proj.mode === 'weighted_v7') {
+    const nonK1Weights = speakingSpec
+      ? speakingSpec.contributions.slice(1).map((c) => c.maximum).join(', ')
+      : '15, 20, 20, 15, 15, 5';
+    return {
+      title: 'Tek Değerlendirme, İki Sonuç Sistemi:',
+      summary: `Kitap notunda K1–K4 70, K5–K7 onar puandır. K8–K10 yalnızca konuşma sınavında kullanılır. Konuşma notunda K1 10, K5–K10 sırasıyla ${nonK1Weights} puandır.`,
+      badges: [
+        { label: 'Kitap: İçerik 70 + Sunum 30', tone: 'primary' },
+        { label: 'Konuşma: K1 10 + Konuşma 90', tone: 'secondary' },
+      ],
+    };
+  }
+
+  if (proj.mode === 'weighted_v6' || proj.mode === 'weighted_v5') {
+    const nonK1Weights = speakingSpec
+      ? speakingSpec.contributions.slice(1).map((c) => c.maximum).join(', ')
+      : '15, 20, 20, 15, 15, 5';
+    return {
+      title: 'Tek Değerlendirme, İki Sonuç Sistemi:',
+      summary: `Kitap notunda K5–K10 beşer puandır; konuşma notunda K1 10, K5–K10 sırasıyla ${nonK1Weights} puandır.`,
+      badges: [
+        { label: 'Kitap: İçerik 70 + Sunum 30', tone: 'primary' },
+        { label: 'Konuşma: K1 10 + Konuşma 90', tone: 'secondary' },
+      ],
+    };
+  }
+
+  return {
+    title: 'Tek Değerlendirme, İki Sonuç Sistemi:',
+    summary: 'Dört içerik ve altı konuşma ölçütü birer kez puanlanır.',
+    badges: [
+      { label: 'Kitap: İçerik 70 + Konuşmanın %30’u', tone: 'primary' },
+      { label: `Konuşma: ${speakingSpec?.contributions.length ?? 6} ölçüt 100`, tone: 'secondary' },
+    ],
+  };
+}
+
+/**
+ * Declarative legend note lines for PDF/printed reports of any output — isolates
+ * re-weighted output explanations strictly inside the profile resolver.
+ */
+export function getOutputReportLegendNotes(
+  rubric: Rubric,
+  outputId: string
+): string[] {
+  const profile = resolveRubricScoringProfile(rubric);
+  const spec = profile.outputs[outputId];
+  if (!spec) return [];
+
+  const hasReweightedContributions = spec.contributions.some(
+    (c) => !c.proportionalScale && c.maximum !== c.rawMaximum
+  );
+  if (!hasReweightedContributions) return [];
+
+  const notes: string[] = [];
+  const weightsSummary = spec.contributions
+    .map((c) => `${c.reportCode || `K${c.criterionIndex + 1}`} ${c.maximum}`)
+    .join(', ');
+  notes.push(`${spec.label.replace(/\s+Notu$/i, '')} notu ağırlıkları: ${weightsSummary}.`);
+
+  const hasWholeRounding = spec.contributions.some(
+    (c) => c.perCriterionRounding === 'ceil'
+  );
+  if (hasWholeRounding) {
+    notes.push('Kısmen düzeyi: 5 puanlık ölçütte 3, 15 puanlık ölçütte 8 puan.');
+  }
+
+  return notes;
+}
+
+/**
+ * Returns metadata when a criterion contributes to a secondary output with a re-weighted
+ * schedule (so the UI can display the secondary contribution breakdown declaratively).
+ */
+export function getSecondaryOutputReweightedMeta(
+  rubric: Rubric | null | undefined,
+  criterionIndex: number
+): { outputId: string; outputLabel: string; maximum: number } | null {
+  if (!rubric) return null;
+  const profile = resolveRubricScoringProfile(rubric);
+  if (profile.kind !== 'composite') return null;
+
+  for (const outputId of profile.outputOrder) {
+    if (outputId === profile.primaryOutputId) continue;
+    const spec = profile.outputs[outputId];
+    if (!spec) continue;
+    if (profile.dualProjection && outputId === profile.dualProjection.contentOutputId) {
+      continue;
+    }
+    const hasReweightedSchedule = spec.contributions.some(
+      (c) => !c.proportionalScale && c.maximum !== c.rawMaximum
+    );
+    if (!hasReweightedSchedule) continue;
+    const contrib = spec.contributions.find(
+      (c) => c.criterionIndex === criterionIndex
+    );
+    if (contrib) {
+      return {
+        outputId,
+        outputLabel: spec.label,
+        maximum: contrib.maximum,
+      };
+    }
+  }
+  return null;
+}
+

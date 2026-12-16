@@ -9,7 +9,7 @@ import type {
   UncertaintyCode,
   VerifiedOcrRosterRow,
 } from './ocrTypes.ts';
-import { splitTurkishFullName } from '../rubricLogic.ts';
+import { splitTurkishFullName } from '../../domain/rubricMigration.ts';
 
 export interface SurnameCandidateBlock {
   candidateIndex: number;

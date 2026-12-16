@@ -6,74 +6,44 @@ import {
   MessageSquare,
   Zap,
 } from 'lucide-react';
-import type {
-  Classroom,
-  EvaluationSession,
-  Rubric,
-  Student,
-} from '../../types.ts';
-import {
-  getStudentConsecutiveLowScoreReminder,
-  getStudentEvaluationBreakdown,
-  hasStudentObservationData,
-  isDualBookSpeakingRubric,
-  isScoreAssigned,
-} from '../../utils/rubricLogic.ts';
+import { hasStudentObservationData } from '../../domain/index.ts';
 import { getScoreLevelVisualTheme } from './RubricCriterionCard.tsx';
+import type { EvaluationController } from './useEvaluationController.ts';
 
 interface MatrixEvaluationViewProps {
-  activeSession: EvaluationSession;
-  activeRubric: Rubric;
-  classStudents: Student[];
-  sessionClassrooms?: Classroom[];
-  activeClassroom?: Classroom;
-  onSelectClassroom?: (classId: string) => void;
-  selectedStudentId: string;
-  activeCriterionIndex: number;
-  onSelectCell: (studentId: string, criterionIndex: number) => void;
-  onBackToFastCards: () => void;
-  onSetStudentCriterionScore: (
-    studentId: string,
-    criterionId: string,
-    points: number
-  ) => void;
-  onBulkAssignCriterion: (
-    criterionId: string,
-    points: number,
-    onlyUnscored: boolean
-  ) => void;
+  controller: EvaluationController;
   distributeControl?: React.ReactNode;
   downloadControl?: React.ReactNode;
-  onOpenQuickNoteModal?: (studentId: string) => void;
-  allSessions?: EvaluationSession[];
-  rubricsById?: Record<string, Rubric>;
 }
 
 export const MatrixEvaluationView: React.FC<MatrixEvaluationViewProps> = ({
-  activeSession,
-  activeRubric,
-  classStudents,
-  sessionClassrooms = [],
-  activeClassroom,
-  onSelectClassroom,
-  selectedStudentId,
-  activeCriterionIndex,
-  onSelectCell,
-  onBackToFastCards,
-  onSetStudentCriterionScore,
-  onBulkAssignCriterion,
+  controller,
   distributeControl,
   downloadControl,
-  onOpenQuickNoteModal,
-  allSessions,
-  rubricsById,
 }) => {
-  const effectiveSessions =
-    allSessions && allSessions.length > 0 ? allSessions : [activeSession];
-  const effectiveRubricsMap =
-    rubricsById && Object.keys(rubricsById).length > 0
-      ? rubricsById
-      : { [activeRubric.id]: activeRubric };
+  const {
+    activeSession,
+    activeRubric,
+    isDualRubric,
+    classStudents,
+    sessionClassrooms,
+    activeClassroom,
+    selectSessionClassroom,
+    selectedStudentId,
+    activeCriterionIndex,
+    selectCell,
+    exitFastMode,
+    setStudentCriterionLevel,
+    bulkAssignCriterion,
+    openQuickNoteModal,
+    getStudentBreakdown,
+    getStudentEffectiveSheet,
+    getCriterionValuesFromSheet,
+    getLowScoreReminder,
+  } = controller;
+
+  if (!activeSession || !activeRubric) return null;
+
   const safeCriterionIdx = Math.min(
     activeCriterionIndex,
     Math.max(0, activeRubric.criteria.length - 1)
@@ -87,7 +57,7 @@ export const MatrixEvaluationView: React.FC<MatrixEvaluationViewProps> = ({
           <div className="flex flex-wrap items-center gap-2.5">
             <button
               type="button"
-              onClick={onBackToFastCards}
+              onClick={exitFastMode}
               className="px-3 py-1.5 rounded-lg text-xs font-bold bg-blue-900 text-white hover:bg-blue-950 flex items-center gap-1.5 cursor-pointer shadow-2xs"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
@@ -100,7 +70,7 @@ export const MatrixEvaluationView: React.FC<MatrixEvaluationViewProps> = ({
                 {activeRubric.title}
               </h2>
             </div>
-            {sessionClassrooms.length > 1 && onSelectClassroom && (
+            {sessionClassrooms.length > 1 && (
               <div
                 data-testid="matrix-view-class-switcher"
                 className="flex items-center gap-1 bg-white border border-slate-300 rounded-lg p-0.5"
@@ -112,7 +82,7 @@ export const MatrixEvaluationView: React.FC<MatrixEvaluationViewProps> = ({
                       key={cls.id}
                       type="button"
                       data-testid={`matrix-class-tab-${cls.id}`}
-                      onClick={() => onSelectClassroom(cls.id)}
+                      onClick={() => selectSessionClassroom(cls.id)}
                       className={`px-2.5 py-1 rounded-md text-xs font-bold transition-colors cursor-pointer ${
                         isSelectedCls
                           ? 'bg-blue-900 text-white'
@@ -148,7 +118,7 @@ export const MatrixEvaluationView: React.FC<MatrixEvaluationViewProps> = ({
                       key={lvl.level}
                       type="button"
                       onClick={() =>
-                        onBulkAssignCriterion(
+                        bulkAssignCriterion(
                           currentCriterion.id,
                           lvl.points,
                           true
@@ -165,7 +135,6 @@ export const MatrixEvaluationView: React.FC<MatrixEvaluationViewProps> = ({
               </div>
             )}
 
-
             {downloadControl}
           </div>
         </div>
@@ -180,7 +149,7 @@ export const MatrixEvaluationView: React.FC<MatrixEvaluationViewProps> = ({
                 {activeRubric.criteria.map((c, idx) => (
                   <th
                     key={c.id}
-                    onClick={() => onSelectCell(selectedStudentId, idx)}
+                    onClick={() => selectCell(selectedStudentId, idx)}
                     className={`py-2 px-2.5 border-r border-slate-200 cursor-pointer transition-colors ${
                       idx === safeCriterionIdx
                         ? 'bg-blue-50 text-blue-950 border-b-2 border-b-blue-900'
@@ -198,7 +167,7 @@ export const MatrixEvaluationView: React.FC<MatrixEvaluationViewProps> = ({
                     </div>
                   </th>
                 ))}
-                {isDualBookSpeakingRubric(activeRubric) ? (
+                {isDualRubric ? (
                   <>
                     <th className="py-2.5 px-3 w-32 text-right bg-slate-100 border-r border-slate-200">
                       Kitap Sunumu (100)
@@ -217,13 +186,12 @@ export const MatrixEvaluationView: React.FC<MatrixEvaluationViewProps> = ({
             <tbody className="divide-y divide-slate-200 text-xs">
               {classStudents.map((stu) => {
                 const ev = activeSession.evaluations[stu.id];
-                const breakdown = getStudentEvaluationBreakdown(
-                  activeRubric,
-                  ev
-                );
+                const breakdown = getStudentBreakdown(stu.id);
                 const calc = breakdown.effectiveCalc;
                 const activeSource = breakdown.activeSource;
+                const sheet = getStudentEffectiveSheet(stu.id);
                 const isActiveRow = stu.id === selectedStudentId;
+                const lowScoreRem = getLowScoreReminder(stu.id);
 
                 return (
                   <tr
@@ -237,7 +205,7 @@ export const MatrixEvaluationView: React.FC<MatrixEvaluationViewProps> = ({
                     }`}
                   >
                     <td
-                      onClick={() => onSelectCell(stu.id, safeCriterionIdx)}
+                      onClick={() => selectCell(stu.id, safeCriterionIdx)}
                       className={`py-2 px-3 sticky left-0 z-10 border-r border-slate-200 cursor-pointer ${
                         isActiveRow ? 'bg-blue-50/80' : 'bg-white'
                       }`}
@@ -252,21 +220,11 @@ export const MatrixEvaluationView: React.FC<MatrixEvaluationViewProps> = ({
                           </span>
                         </div>
                         <div className="flex items-center gap-1 shrink-0">
-                          {getStudentConsecutiveLowScoreReminder(
-                            stu.id,
-                            activeSession,
-                            effectiveSessions,
-                            effectiveRubricsMap
-                          ).shouldRemind && (
+                          {lowScoreRem.shouldRemind && (
                             <span
                               onClick={(e) => {
                                 e.stopPropagation();
-                                if (onOpenQuickNoteModal) {
-                                  onOpenQuickNoteModal(stu.id);
-                                } else {
-                                  onSelectCell(stu.id, safeCriterionIdx);
-                                  onBackToFastCards();
-                                }
+                                openQuickNoteModal(stu.id);
                               }}
                               data-testid="low-score-observation-reminder"
                               className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-950 border border-amber-300 cursor-pointer"
@@ -287,47 +245,37 @@ export const MatrixEvaluationView: React.FC<MatrixEvaluationViewProps> = ({
                               <Check className="w-2.5 h-2.5" />
                             </span>
                           )}
-                          {onOpenQuickNoteModal && (
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                onOpenQuickNoteModal(stu.id);
-                              }}
-                              data-testid={`matrix-quick-note-icon-${stu.id}`}
-                              aria-label={`${stu.fullName} için Hızlı Gözlem Notu`}
-                              title={
-                                hasStudentObservationData(ev)
-                                  ? `Hızlı Gözlem Notunu Düzenle (${stu.fullName})${
-                                      ev?.note ? `: "${ev.note}"` : ''
-                                    }`
-                                  : `${stu.fullName} için Hızlı Gözlem Notu Ekle`
-                              }
-                              className={`p-1 rounded border transition-colors cursor-pointer relative ${
-                                hasStudentObservationData(ev)
-                                  ? 'bg-slate-800 text-white border-slate-900 hover:bg-slate-900'
-                                  : 'bg-white text-slate-500 border-slate-200 hover:border-blue-900 hover:text-blue-900'
-                              }`}
-                            >
-                              <MessageSquare className="w-3 h-3" />
-                            </button>
-                          )}
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              openQuickNoteModal(stu.id);
+                            }}
+                            data-testid={`matrix-quick-note-icon-${stu.id}`}
+                            aria-label={`${stu.fullName} için Hızlı Gözlem Notu`}
+                            title={
+                              hasStudentObservationData(ev)
+                                ? `Hızlı Gözlem Notunu Düzenle (${stu.fullName})${
+                                    ev?.note ? `: "${ev.note}"` : ''
+                                  }`
+                                : `${stu.fullName} için Hızlı Gözlem Notu Ekle`
+                            }
+                            className={`p-1 rounded border transition-colors cursor-pointer relative ${
+                              hasStudentObservationData(ev)
+                                ? 'bg-slate-800 text-white border-slate-900 hover:bg-slate-900'
+                                : 'bg-white text-slate-500 border-slate-200 hover:border-blue-900 hover:text-blue-900'
+                            }`}
+                          >
+                            <MessageSquare className="w-3 h-3" />
+                          </button>
                         </div>
                       </div>
                     </td>
 
                     {activeRubric.criteria.map((c, colIdx) => {
-                      const selectedPts =
-                        activeSource === 'group'
-                          ? ev?.groupCriterionScores?.[c.id]
-                          : ev?.criterionScores?.[c.id];
-                      const directPts =
-                        activeSource === 'group'
-                          ? ev?.groupDirectScores?.[c.id]
-                          : ev?.directCriterionScores?.[c.id];
-                      const hasDirect = isScoreAssigned(directPts);
-                      const hasAnyScore =
-                        hasDirect || isScoreAssigned(selectedPts);
+                      const { selectedPoints, directPoints, hasScore } =
+                        getCriterionValuesFromSheet(sheet, c.id);
+                      const hasDirect = directPoints !== undefined;
                       const isTargetCell =
                         isActiveRow && colIdx === safeCriterionIdx;
                       const maxLvlPts = Math.max(
@@ -340,25 +288,27 @@ export const MatrixEvaluationView: React.FC<MatrixEvaluationViewProps> = ({
                       return (
                         <td
                           key={c.id}
-                          onClick={() => onSelectCell(stu.id, colIdx)}
+                          onClick={() => selectCell(stu.id, colIdx)}
                           className={`py-1.5 px-2 border-r border-slate-100 ${
                             isTargetCell
                               ? 'ring-2 ring-inset ring-blue-900 bg-blue-50/40'
-                              : hasAnyScore ? 'bg-emerald-50' : ''
+                              : hasScore
+                              ? 'bg-emerald-50'
+                              : ''
                           }`}
                         >
                           <div className="flex items-center gap-1">
                             {hasDirect && (
                               <span
-                                title={`Hassas doğrudan puan: ${directPts}/${c.maxPoints ?? c.weight}`}
+                                title={`Hassas doğrudan puan: ${directPoints}/${c.maxPoints ?? c.weight}`}
                                 className="px-1.5 py-1 rounded bg-blue-900 text-white font-mono-num text-[11px] font-bold shrink-0"
                               >
-                                {directPts}P
+                                {directPoints}P
                               </span>
                             )}
                             {c.levels.map((lvl) => {
                               const active =
-                                !hasDirect && selectedPts === lvl.points;
+                                !hasDirect && selectedPoints === lvl.points;
                               const lvlTheme = getScoreLevelVisualTheme(
                                 lvl.points,
                                 maxLvlPts
@@ -372,8 +322,8 @@ export const MatrixEvaluationView: React.FC<MatrixEvaluationViewProps> = ({
                                   type="button"
                                   onClick={(e) => {
                                     e.stopPropagation();
-                                    onSelectCell(stu.id, colIdx);
-                                    onSetStudentCriterionScore(
+                                    selectCell(stu.id, colIdx);
+                                    setStudentCriterionLevel(
                                       stu.id,
                                       c.id,
                                       lvl.points

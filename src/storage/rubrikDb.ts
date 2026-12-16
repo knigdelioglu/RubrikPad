@@ -4,7 +4,7 @@ import type {
   Rubric,
   Student,
 } from '../types.ts';
-import type { AppDataState } from '../utils/storageLayer.ts';
+import type { AppDataState } from './types.ts';
 
 export const RUBRIK_DB_NAME = 'RubrikPadDB';
 export const RUBRIK_DB_VERSION = 1;

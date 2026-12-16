@@ -1,13 +1,13 @@
 import { Capacitor, registerPlugin } from '@capacitor/core';
 import type { VerifiedBackupBundle } from '../types.ts';
+import type { AppDataState } from '../storage/types.ts';
 import {
   MAX_BACKUP_JSON_BYTES,
   computePayloadChecksum,
   createVerifiedBackupBundle,
   importLegacyBackupBundle,
   verifyAndParseBackupBundle,
-  type AppDataState,
-} from './storageLayer.ts';
+} from '../storage/backupChecksum.ts';
 
 export interface SafSaveDocumentResponse {
   saved: boolean;

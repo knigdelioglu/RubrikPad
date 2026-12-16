@@ -14,12 +14,18 @@ import type {
   RubricScoringProfile,
   ScoreOutputSpec,
 } from './types.ts';
-import { extractScoreSheet, isValidScoreValue } from './scoreSheet.ts';
+import {
+  extractGroupScoreSheet,
+  extractScoreSheet,
+  isValidScoreValue,
+} from './scoreSheet.ts';
 import {
   OUTPUT_ID_BOOK,
   OUTPUT_ID_CONTENT,
   OUTPUT_ID_SPEAKING,
   getCriterionRawMaximum,
+  getSecondaryOutputReweightedMeta,
+  resolveCriterionSection,
   resolveRubricScoringProfile,
 } from './profileResolver.ts';
 
@@ -534,4 +540,110 @@ export function evaluateSingleCriterionPoints(
   return evaluateCriterionEntry(criterion, entry).earnedPoints;
 }
 
+/**
+ * Evaluates a StudentGroup directly from its canonical CriterionScoreSheet.
+ */
+export function evaluateGroupScoreSheet(
+  rubric: Rubric,
+  group: import('../types.ts').StudentGroup | null | undefined
+): RubricEvaluationResult {
+  const sheet = extractGroupScoreSheet(group);
+  return evaluateRubricSheet(rubric, sheet);
+}
+
+/**
+ * Declarative helper for UI criterion cards: returns the secondary output's evaluated
+ * contribution ONLY when the rubric profile assigns a re-weighted schedule to that output.
+ */
+export function evaluateSecondaryOutputContribution(
+  rubric: Rubric | null | undefined,
+  criterionIndex: number,
+  sheet: CriterionScoreSheet
+): {
+  outputId: string;
+  outputLabel: string;
+  maximum: number;
+  earned: number | null;
+} | null {
+  if (!rubric) return null;
+  const meta = getSecondaryOutputReweightedMeta(rubric, criterionIndex);
+  if (!meta) return null;
+  const evaluated = evaluateOutputCriterion(
+    rubric,
+    criterionIndex,
+    meta.outputId,
+    sheet
+  );
+  if (!evaluated) return null;
+  return {
+    outputId: meta.outputId,
+    outputLabel: meta.outputLabel,
+    maximum: evaluated.maximum,
+    earned: evaluated.earned,
+  };
+}
+
+/**
+ * Declarative progress-history criterion breakdown builder driven purely by the rubric's
+ * compiled scoring profile (eliminates version/mode conditionals in analytics).
+ */
+export function evaluateProgressBreakdownCriteria(
+  rubric: Rubric,
+  sheet: CriterionScoreSheet
+): Array<{
+  criterionTitle: string;
+  scorePercent: number;
+  selectedPoints: number;
+  maxPoints: number;
+  section: import('../types.ts').RubricCriterionSection | null;
+}> {
+  const profile = resolveRubricScoringProfile(rubric);
+  const usePrimaryOutputSubset =
+    profile.kind === 'composite' &&
+    Boolean(profile.dualProjection?.bookUsesThreeSpeakingCriteria);
+
+  return rubric.criteria.flatMap((c, idx) => {
+    const section = resolveCriterionSection(c, idx, rubric);
+    if (usePrimaryOutputSubset) {
+      const reportCriterion = evaluateOutputCriterion(
+        rubric,
+        idx,
+        profile.primaryOutputId,
+        sheet
+      );
+      if (!reportCriterion) return [];
+      const maxPoints = reportCriterion.maximum;
+      const selectedPoints =
+        reportCriterion.earned !== null ? reportCriterion.earned : 0;
+      const scorePercent =
+        maxPoints > 0 ? Math.round((selectedPoints / maxPoints) * 100) : 0;
+      return [
+        {
+          criterionTitle: c.title,
+          scorePercent,
+          selectedPoints,
+          maxPoints,
+          section,
+        },
+      ];
+    }
+
+    const maxPoints = getCriterionRawMaximum(c);
+    const earned = evaluateCriterionEntry(c, sheet[c.id]).earnedPoints;
+    const selectedPoints = earned !== null ? earned : 0;
+    const scorePercent =
+      maxPoints > 0 ? Math.round((selectedPoints / maxPoints) * 100) : 0;
+    return [
+      {
+        criterionTitle: c.title,
+        scorePercent,
+        selectedPoints,
+        maxPoints,
+        section,
+      },
+    ];
+  });
+}
+
 export { OUTPUT_ID_BOOK, OUTPUT_ID_CONTENT, OUTPUT_ID_SPEAKING };
+

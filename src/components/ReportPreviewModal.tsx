@@ -23,14 +23,14 @@ import {
   getStudentProgressHistory,
   isScoreAssigned,
   isDualBookSpeakingRubric,
-} from '../utils/rubricLogic.ts';
+} from '../domain/index.ts';
 import {
   resolvePdfColumnOptions,
   type PdfColumnOptions,
   type PdfColumnPreset,
   type DualReportMode,
 } from '../utils/pdfGenerator.ts';
-import { loadInstitutionSettings } from '../utils/storageLayer.ts';
+import { loadInstitutionSettings } from '../storage/preferences.ts';
 
 type StudentProgressItem = ReturnType<typeof getStudentProgressHistory>[number];
 

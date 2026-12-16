@@ -8,7 +8,7 @@ import type {
   VerifiedOcrRosterRow,
 } from './ocrTypes.ts';
 import { computeRowApprovalSignature } from './geometricTableParser.ts';
-import { createUniqueEntityId } from '../rubricLogic.ts';
+import { createUniqueEntityId } from '../../domain/rubricMigration.ts';
 
 const TURKISH_DIACRITIC_SUGGESTION_MAP: Record<string, string> = {
   AYSE: 'AYŞE',

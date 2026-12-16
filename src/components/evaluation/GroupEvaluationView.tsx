@@ -18,129 +18,88 @@ import {
   Users,
   X,
 } from 'lucide-react';
-import type {
-  Classroom,
-  EvaluationSession,
-  Rubric,
-  Student,
-  StudentGroup,
-} from '../../types.ts';
+import type { Student, StudentGroup } from '../../types.ts';
 import {
-  calculateWeightedScore,
   canApplyGroupScoresToMembers,
   createUniqueEntityId,
   findDuplicateGroupMemberships,
-  getCriterionSection,
-  getFocusModeStepSummary,
-  getGroupLifecycleStatus,
   getGroupProgressHistory,
-  getNextFocusedCriterionIndexAfterScore,
-  getNextPendingGroup,
   getSessionGroupsForClassroom,
   getSessionStudentsForClassroom,
-  getStudentEvaluationBreakdown,
   hasGroupEvaluationData,
-  isDualBookSpeakingRubric,
-  isScoreAssigned,
   redistributeGroupsSafely,
-  resolveFocusedCriterionIndex,
-  type CriterionFocusDisplayMode,
-} from '../../utils/rubricLogic.ts';
+} from '../../domain/index.ts';
+import { CriterionFocusToolbar } from './RubricCriterionCard.tsx';
 import {
-  CriterionFocusToolbar,
-  FocusModeStepperBar,
-  RubricCriterionCard,
-  type RubricCardViewMode,
-} from './RubricCriterionCard.tsx';
+  DualResultsStrip,
+  EvaluationCriterionDeck,
+  getPersonInitials,
+} from './EvaluationSharedBlocks.tsx';
+import type { EvaluationController } from './useEvaluationController.ts';
 
 interface GroupEvaluationViewProps {
-  activeSession: EvaluationSession;
-  activeRubric: Rubric;
-  allSessions: EvaluationSession[];
-  rubricsById: Record<string, Rubric>;
-  classStudents: Student[];
-  classGroups?: StudentGroup[];
-  sessionClassrooms?: Classroom[];
-  activeClassroom?: Classroom;
-  onSelectClassroom?: (classId: string) => void;
-  allStudents?: Student[];
-  selectedGroupId: string;
-  onSelectGroup: (groupId: string) => void;
-  cardViewMode: RubricCardViewMode;
-  onChangeCardViewMode: (mode: RubricCardViewMode) => void;
-  precisionScoringMode: boolean;
-  onTogglePrecisionScoring: () => void;
-  onAddGroup: (group: StudentGroup) => void;
-  onReplaceAllGroups: (groups: StudentGroup[]) => void;
-  onDeleteGroup: (groupId: string) => void;
-  onToggleGroupMember: (groupId: string, studentId: string) => void;
-  onSelectGroupCriterionLevel: (criterionId: string, points: number) => void;
-  onSetGroupDirectCriterionScore: (
-    criterionId: string,
-    directPoints: number | null
-  ) => void;
-  onClearGroupCriterionScore: (criterionId: string) => void;
-  onResetGroupScores: (groupId: string) => void;
-  onUpdateGroupNote: (note: string) => void;
-  onApplyGroupScoresToMembers: (
-    group: StudentGroup,
-    options?: { advanceToNextGroup?: boolean }
-  ) => void;
-  onTransferAllCompletedGroups?: () => void;
-  autoTransferToMembers?: boolean;
-  onToggleAutoTransferToMembers?: () => void;
-  onInspectStudentInIndividualMode?: (studentId: string) => void;
-  groupAppliedFeedback: string | null;
-  lastAppliedGroupBanner?: {
-    previousGroupId: string;
-    previousGroupName: string;
-    appliedScoreOutOf100: number | null;
-    memberCount: number;
-    nextGroupName: string | null;
-  } | null;
-  onDismissGroupBanner?: () => void;
+  controller: EvaluationController;
 }
 
 export const GroupEvaluationView: React.FC<GroupEvaluationViewProps> = ({
-  activeSession,
-  activeRubric,
-  allSessions,
-  rubricsById,
-  classStudents,
-  classGroups,
-  sessionClassrooms = [],
-  activeClassroom,
-  onSelectClassroom,
-  allStudents = [],
-  selectedGroupId,
-  onSelectGroup,
-  cardViewMode,
-  precisionScoringMode,
-  onTogglePrecisionScoring,
-  onAddGroup,
-  onReplaceAllGroups,
-  onDeleteGroup,
-  onToggleGroupMember,
-  onSelectGroupCriterionLevel,
-  onSetGroupDirectCriterionScore,
-  onClearGroupCriterionScore,
-  onResetGroupScores,
-  onUpdateGroupNote,
-  onApplyGroupScoresToMembers,
-  onTransferAllCompletedGroups,
-  autoTransferToMembers = true,
-  onToggleAutoTransferToMembers,
-  onInspectStudentInIndividualMode,
-  groupAppliedFeedback,
-  lastAppliedGroupBanner,
-  onDismissGroupBanner,
+  controller,
 }) => {
+  const {
+    activeSession,
+    activeRubric,
+    isDualRubric,
+    sessions,
+    rubricsById,
+    students: allStudents,
+    classStudents,
+    classGroups,
+    sessionClassrooms,
+    activeClassroom,
+    selectSessionClassroom,
+    selectedGroup,
+    selectGroup,
+    cardViewMode,
+    precisionScoringMode,
+    togglePrecisionScoringMode,
+    focusModeEnabled,
+    setFocusModeEnabled,
+    focusDisplayMode,
+    setFocusDisplayMode,
+    setFocusedCriterionIndex,
+    toggleFocusModeForSheet,
+    syncFocusToFirstUnscored,
+    getFocusStepSummaryForSheet,
+    advanceFocusAfterEdit,
+    addGroup,
+    replaceAllGroups,
+    deleteGroup,
+    toggleGroupMember,
+    selectGroupCriterionLevel,
+    setGroupDirectCriterionScore,
+    clearGroupCriterionScore,
+    resetGroupScores,
+    updateGroupNote,
+    applyGroupScoresToMembers,
+    transferAllCompletedGroups,
+    autoTransferGroupScores,
+    toggleAutoTransferGroupScores,
+    inspectStudentInIndividualMode,
+    groupAppliedFeedback,
+    lastAppliedGroupBanner,
+    dismissLastAppliedGroupBanner,
+    getStudentBreakdown,
+    getStudentGroupSheet,
+    getGroupSheet,
+    getGroupLifecycle,
+    getGroupEvaluationCalc,
+    getCriterionValuesFromSheet,
+  } = controller;
+
   const [showNewGroupForm, setShowNewGroupForm] = useState(false);
   const [newGroupName, setNewGroupName] = useState('');
   const [newGroupMemberIds, setNewGroupMemberIds] = useState<string[]>([]);
   const [groupFormError, setGroupFormError] = useState<string | null>(null);
 
-  // Balanced Random Group Generator state with safe redistribution protection (Issue #5)
   const [showRandomModal, setShowRandomModal] = useState(false);
   const [randomTargetSize, setRandomTargetSize] = useState(3);
   const [preserveScoredGroups, setPreserveScoredGroups] = useState(true);
@@ -150,68 +109,24 @@ export const GroupEvaluationView: React.FC<GroupEvaluationViewProps> = ({
     string | null
   >(null);
 
-  // Longitudinal Group History toggle (P1 #6)
   const [showGroupHistory, setShowGroupHistory] = useState(false);
-
-  // Member selector drawer & portrait group switcher
   const [showMemberPicker, setShowMemberPicker] = useState(false);
   const [memberSearchQuery, setMemberSearchQuery] = useState('');
   const [showPortraitGroupDrawer, setShowPortraitGroupDrawer] = useState(false);
-  const isDualRubric = useMemo(
-    () => isDualBookSpeakingRubric(activeRubric),
-    [activeRubric]
-  );
-  const [focusModeEnabled, setFocusModeEnabled] = useState(false);
-  const [focusDisplayMode, setFocusDisplayMode] =
-    useState<CriterionFocusDisplayMode>('hide_others');
-  const [focusedCriterionIndex, setFocusedCriterionIndex] = useState(0);
 
-  const effectiveClassId = activeClassroom?.id || activeSession.classId;
-  const effectiveGroups = useMemo(
-    () => classGroups ?? activeSession.groups,
-    [classGroups, activeSession.groups]
-  );
+  const effectiveClassId =
+    activeClassroom?.id || activeSession?.classId || '';
+  const effectiveGroups = classGroups;
 
-  const selectedGroup = useMemo(
-    () =>
-      effectiveGroups.find((g) => g.id === selectedGroupId) ||
-      effectiveGroups[0],
-    [effectiveGroups, selectedGroupId]
+  const selectedGroupSheet = useMemo(
+    () => getGroupSheet(selectedGroup),
+    [selectedGroup, getGroupSheet]
   );
 
   useEffect(() => {
-    if (isDualBookSpeakingRubric(activeRubric)) {
-      setFocusModeEnabled(false);
-    }
-  }, [activeRubric.id]);
-
-  useEffect(() => {
-    setFocusedCriterionIndex(
-      resolveFocusedCriterionIndex(
-        activeRubric.criteria,
-        0,
-        selectedGroup?.criterionScores,
-        selectedGroup?.directCriterionScores,
-        true
-      )
-    );
-  }, [selectedGroup?.id, activeRubric.id]);
-
-  const focusStepSummary = useMemo(
-    () =>
-      getFocusModeStepSummary(
-        activeRubric.criteria,
-        focusedCriterionIndex,
-        selectedGroup?.criterionScores,
-        selectedGroup?.directCriterionScores
-      ),
-    [
-      activeRubric.criteria,
-      focusedCriterionIndex,
-      selectedGroup?.criterionScores,
-      selectedGroup?.directCriterionScores,
-    ]
-  );
+    syncFocusToFirstUnscored(selectedGroupSheet);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedGroup?.id, activeRubric?.id]);
 
   const selectedGroupIndex = useMemo(
     () => effectiveGroups.findIndex((g) => g.id === selectedGroup?.id),
@@ -219,52 +134,45 @@ export const GroupEvaluationView: React.FC<GroupEvaluationViewProps> = ({
   );
 
   const prevGroup =
-    selectedGroupIndex > 0
-      ? effectiveGroups[selectedGroupIndex - 1]
-      : null;
+    selectedGroupIndex > 0 ? effectiveGroups[selectedGroupIndex - 1] : null;
   const nextGroup =
-    selectedGroupIndex >= 0 &&
-    selectedGroupIndex < effectiveGroups.length - 1
+    selectedGroupIndex >= 0 && selectedGroupIndex < effectiveGroups.length - 1
       ? effectiveGroups[selectedGroupIndex + 1]
       : null;
 
   const evaluatedGroupsCount = useMemo(
-    () =>
-      (effectiveGroups || []).filter((g) => hasGroupEvaluationData(g))
-        .length,
+    () => effectiveGroups.filter((g) => hasGroupEvaluationData(g)).length,
     [effectiveGroups]
   );
 
   const completedGroupsCount = useMemo(
     () =>
-      (effectiveGroups || []).filter(
-        (g) => canApplyGroupScoresToMembers(g, activeRubric).allowed
-      ).length,
+      activeRubric
+        ? effectiveGroups.filter(
+            (g) => canApplyGroupScoresToMembers(g, activeRubric).allowed
+          ).length
+        : 0,
     [effectiveGroups, activeRubric]
   );
 
   const unappliedCompletedGroupsCount = useMemo(
     () =>
-      (effectiveGroups || []).filter((g) => {
-        const st = getGroupLifecycleStatus(
-          activeRubric,
-          g,
-          activeSession.evaluations
-        );
+      effectiveGroups.filter((g) => {
+        const st = getGroupLifecycle(g);
         return st.state === 'completed_unapplied' && g.studentIds.length > 0;
       }).length,
-    [effectiveGroups, activeRubric, activeSession.evaluations]
+    [effectiveGroups, getGroupLifecycle]
   );
 
   const groupHistory = useMemo(
     () =>
       getGroupProgressHistory(
-        allSessions,
+        sessions,
         rubricsById,
         effectiveClassId,
         allStudents.length > 0 ? allStudents : classStudents
       ),
-    [allSessions, rubricsById, effectiveClassId, allStudents, classStudents]
+    [sessions, rubricsById, effectiveClassId, allStudents, classStudents]
   );
 
   const studentsById = useMemo(() => {
@@ -273,7 +181,6 @@ export const GroupEvaluationView: React.FC<GroupEvaluationViewProps> = ({
     return map;
   }, [classStudents]);
 
-  // Map studentId -> groupName for membership conflict prevention (P1 #5)
   const assignedGroupByStudentId = useMemo(() => {
     const map: Record<string, { groupId: string; groupName: string }> = {};
     for (const g of effectiveGroups) {
@@ -283,25 +190,6 @@ export const GroupEvaluationView: React.FC<GroupEvaluationViewProps> = ({
     }
     return map;
   }, [effectiveGroups]);
-
-  const activeGroupLifecycle = useMemo(() => {
-    if (!selectedGroup) return null;
-    return getGroupLifecycleStatus(
-      activeRubric,
-      selectedGroup,
-      activeSession.evaluations
-    );
-  }, [activeRubric, selectedGroup, activeSession.evaluations]);
-
-  const nextPendingGroup = useMemo(() => {
-    if (!selectedGroup) return null;
-    return getNextPendingGroup(
-      effectiveGroups,
-      activeSession.evaluations,
-      activeRubric,
-      selectedGroup.id
-    );
-  }, [effectiveGroups, activeSession.evaluations, activeRubric, selectedGroup]);
 
   const filteredMemberCandidates = useMemo(() => {
     const q = memberSearchQuery.trim().toLocaleLowerCase('tr-TR');
@@ -313,12 +201,15 @@ export const GroupEvaluationView: React.FC<GroupEvaluationViewProps> = ({
     );
   }, [classStudents, memberSearchQuery]);
 
-  const getInitials = (fullName: string) => {
-    const parts = fullName.trim().split(/\s+/);
-    if (parts.length === 0) return '?';
-    if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-    return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
-  };
+  if (!activeSession || !activeRubric) return null;
+
+  const activeGroupLifecycle = selectedGroup
+    ? getGroupLifecycle(selectedGroup)
+    : null;
+  const activeGroupCalc = selectedGroup
+    ? getGroupEvaluationCalc(selectedGroup)
+    : null;
+  const focusStepSummary = getFocusStepSummaryForSheet(selectedGroupSheet);
 
   const handleCreateGroup = (e: React.FormEvent) => {
     e.preventDefault();
@@ -345,10 +236,11 @@ export const GroupEvaluationView: React.FC<GroupEvaluationViewProps> = ({
       classId: effectiveClassId,
       studentIds: newGroupMemberIds,
       criterionScores: {},
+      scoreSheet: {},
       groupNote: '',
     };
-    onAddGroup(newGroup);
-    onSelectGroup(newGroup.id);
+    addGroup(newGroup);
+    selectGroup(newGroup.id);
     setNewGroupName('');
     setNewGroupMemberIds([]);
     setShowNewGroupForm(false);
@@ -356,16 +248,12 @@ export const GroupEvaluationView: React.FC<GroupEvaluationViewProps> = ({
 
   const handleGenerateBalancedRandom = () => {
     setRandomRedistributeWarning(null);
-    const result = redistributeGroupsSafely(
-      effectiveGroups,
-      classStudents,
-      {
-        targetGroupSize: randomTargetSize,
-        preserveEvaluatedGroups: preserveScoredGroups,
-        allowOverwriteEvaluated: confirmOverwriteScoredGroups,
-        classId: effectiveClassId,
-      }
-    );
+    const result = redistributeGroupsSafely(effectiveGroups, classStudents, {
+      targetGroupSize: randomTargetSize,
+      preserveEvaluatedGroups: preserveScoredGroups,
+      allowOverwriteEvaluated: confirmOverwriteScoredGroups,
+      classId: effectiveClassId,
+    });
 
     if (result.blocked) {
       setRandomRedistributeWarning(
@@ -376,8 +264,8 @@ export const GroupEvaluationView: React.FC<GroupEvaluationViewProps> = ({
     }
 
     if (result.groups.length > 0) {
-      onReplaceAllGroups(result.groups);
-      onSelectGroup(result.groups[result.groups.length - 1].id);
+      replaceAllGroups(result.groups);
+      selectGroup(result.groups[result.groups.length - 1].id);
       setShowRandomModal(false);
       setConfirmOverwriteScoredGroups(false);
     }
@@ -404,75 +292,73 @@ export const GroupEvaluationView: React.FC<GroupEvaluationViewProps> = ({
             )}
           </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          {onToggleAutoTransferToMembers && (
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
-              onClick={onToggleAutoTransferToMembers}
-              aria-pressed={autoTransferToMembers}
+              onClick={toggleAutoTransferGroupScores}
+              aria-pressed={autoTransferGroupScores}
               title="Grup değerlendirmesinin tüm ölçütleri tamamlandığında puan ve gözlem notunu gruptaki öğrencilere otomatik aktarır"
               className={`px-3 py-1.5 text-xs font-bold rounded-xl border flex items-center gap-1.5 cursor-pointer min-h-[38px] transition-colors ${
-                autoTransferToMembers
+                autoTransferGroupScores
                   ? 'bg-slate-800 text-white border-slate-900'
                   : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
               }`}
             >
               <CheckCircle2
                 className={`w-3.5 h-3.5 ${
-                  autoTransferToMembers ? 'text-blue-300' : 'text-slate-400'
+                  autoTransferGroupScores ? 'text-blue-300' : 'text-slate-400'
                 }`}
               />
               Otomatik Öğrenciye Aktarım:{' '}
-              {autoTransferToMembers ? 'Açık' : 'Kapalı'}
+              {autoTransferGroupScores ? 'Açık' : 'Kapalı'}
             </button>
-          )}
 
-          {onTransferAllCompletedGroups && completedGroupsCount > 0 && (
+            {completedGroupsCount > 0 && (
+              <button
+                type="button"
+                onClick={transferAllCompletedGroups}
+                className={`px-3 py-1.5 text-xs font-bold rounded-xl border flex items-center gap-1.5 cursor-pointer min-h-[38px] transition-colors ${
+                  unappliedCompletedGroupsCount > 0
+                    ? 'bg-blue-900 text-white border-blue-950 hover:bg-blue-950 shadow-xs'
+                    : 'bg-slate-100 text-slate-900 border-slate-300 hover:bg-slate-200'
+                }`}
+              >
+                <Send className="w-3.5 h-3.5" />
+                {unappliedCompletedGroupsCount > 0
+                  ? `Tamamlanan ${unappliedCompletedGroupsCount} Grubu Öğrencilere Aktar`
+                  : `Tüm Tamamlanan Grupları Öğrencilere Eşitle (${completedGroupsCount})`}
+              </button>
+            )}
+
             <button
               type="button"
-              onClick={onTransferAllCompletedGroups}
-              className={`px-3 py-1.5 text-xs font-bold rounded-xl border flex items-center gap-1.5 cursor-pointer min-h-[38px] transition-colors ${
-                unappliedCompletedGroupsCount > 0
-                  ? 'bg-blue-900 text-white border-blue-950 hover:bg-blue-950 shadow-xs'
-                  : 'bg-slate-100 text-slate-900 border-slate-300 hover:bg-slate-200'
+              onClick={() => {
+                setRandomRedistributeWarning(null);
+                setShowRandomModal(!showRandomModal);
+              }}
+              className="px-3 py-1.5 text-xs font-bold text-slate-800 bg-slate-100 hover:bg-slate-200 border border-slate-300 rounded-xl flex items-center gap-1.5 cursor-pointer min-h-[38px]"
+            >
+              <Shuffle className="w-3.5 h-3.5" />
+              Dengeli Rastgele Grup Oluştur
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setShowGroupHistory(!showGroupHistory)}
+              className={`px-3 py-1.5 text-xs font-bold rounded-xl border flex items-center gap-1.5 cursor-pointer min-h-[38px] ${
+                showGroupHistory
+                  ? 'bg-blue-900 text-white border-blue-950'
+                  : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
               }`}
             >
-              <Send className="w-3.5 h-3.5" />
-              {unappliedCompletedGroupsCount > 0
-                ? `Tamamlanan ${unappliedCompletedGroupsCount} Grubu Öğrencilere Aktar`
-                : `Tüm Tamamlanan Grupları Öğrencilere Eşitle (${completedGroupsCount})`}
+              <History className="w-3.5 h-3.5" />
+              Grup Dönemsel Geçmişi ({groupHistory.length})
             </button>
-          )}
-
-          <button
-            type="button"
-            onClick={() => {
-              setRandomRedistributeWarning(null);
-              setShowRandomModal(!showRandomModal);
-            }}
-            className="px-3 py-1.5 text-xs font-bold text-slate-800 bg-slate-100 hover:bg-slate-200 border border-slate-300 rounded-xl flex items-center gap-1.5 cursor-pointer min-h-[38px]"
-          >
-            <Shuffle className="w-3.5 h-3.5" />
-            Dengeli Rastgele Grup Oluştur
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setShowGroupHistory(!showGroupHistory)}
-            className={`px-3 py-1.5 text-xs font-bold rounded-xl border flex items-center gap-1.5 cursor-pointer min-h-[38px] ${
-              showGroupHistory
-                ? 'bg-blue-900 text-white border-blue-950'
-                : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
-            }`}
-          >
-            <History className="w-3.5 h-3.5" />
-            Grup Dönemsel Geçmişi ({groupHistory.length})
-          </button>
-        </div>
+          </div>
         </div>
 
         {/* Multi-Classroom Session Switcher inside Group Mode */}
-        {sessionClassrooms.length > 1 && onSelectClassroom && (
+        {sessionClassrooms.length > 1 && (
           <div
             data-testid="group-view-class-switcher"
             className="pt-2.5 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2"
@@ -483,14 +369,16 @@ export const GroupEvaluationView: React.FC<GroupEvaluationViewProps> = ({
             <div className="flex flex-wrap items-center gap-1.5">
               {sessionClassrooms.map((cls) => {
                 const isSelectedCls = activeClassroom?.id === cls.id;
+                const pool =
+                  allStudents.length > 0 ? allStudents : classStudents;
                 const clsGroups = getSessionGroupsForClassroom(
                   activeSession.groups,
-                  allStudents.length > 0 ? allStudents : classStudents,
+                  pool,
                   cls.id,
                   activeSession.classId
                 );
                 const clsStudents = getSessionStudentsForClassroom(
-                  allStudents.length > 0 ? allStudents : classStudents,
+                  pool,
                   activeSession,
                   cls.id
                 );
@@ -499,7 +387,7 @@ export const GroupEvaluationView: React.FC<GroupEvaluationViewProps> = ({
                     key={cls.id}
                     type="button"
                     data-testid={`group-class-tab-${cls.id}`}
-                    onClick={() => onSelectClassroom(cls.id)}
+                    onClick={() => selectSessionClassroom(cls.id)}
                     className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition-all flex items-center gap-1.5 cursor-pointer ${
                       isSelectedCls
                         ? 'bg-blue-900 text-white border-blue-950 shadow-2xs'
@@ -528,10 +416,8 @@ export const GroupEvaluationView: React.FC<GroupEvaluationViewProps> = ({
       {showRandomModal && (
         <div className="bg-slate-100 border border-slate-300 rounded-2xl p-4 space-y-3">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div>
-              <div className="text-sm font-bold text-slate-900">
-                Dengeli Rastgele Grup Dağıtımı ({classStudents.length} Öğrenci)
-              </div>
+            <div className="text-sm font-bold text-slate-900">
+              Dengeli Rastgele Grup Dağıtımı ({classStudents.length} Öğrenci)
             </div>
             <div className="flex flex-wrap items-center gap-2 shrink-0">
               <label
@@ -623,7 +509,7 @@ export const GroupEvaluationView: React.FC<GroupEvaluationViewProps> = ({
         </div>
       )}
 
-      {/* Longitudinal Group Evaluation History (P1 #6) */}
+      {/* Longitudinal Group Evaluation History */}
       {showGroupHistory && (
         <div className="bg-white border border-slate-300 rounded-2xl p-4 space-y-3 shadow-xs">
           <div className="flex items-center justify-between border-b border-slate-200 pb-2">
@@ -674,7 +560,7 @@ export const GroupEvaluationView: React.FC<GroupEvaluationViewProps> = ({
         <button
           type="button"
           disabled={!prevGroup}
-          onClick={() => prevGroup && onSelectGroup(prevGroup.id)}
+          onClick={() => prevGroup && selectGroup(prevGroup.id)}
           className="min-h-[42px] px-3 rounded-lg border border-slate-200 bg-slate-50 text-xs font-bold text-slate-700 disabled:opacity-40 flex items-center gap-1 cursor-pointer shrink-0"
         >
           <ChevronLeft className="w-4 h-4" />
@@ -688,7 +574,8 @@ export const GroupEvaluationView: React.FC<GroupEvaluationViewProps> = ({
         >
           <div className="min-w-0">
             <div className="text-[11px] font-bold text-blue-900">
-              Takım Seçici ({effectiveGroups.length > 0 ? selectedGroupIndex + 1 : 0}/
+              Takım Seçici (
+              {effectiveGroups.length > 0 ? selectedGroupIndex + 1 : 0}/
               {effectiveGroups.length})
             </div>
             <div className="text-xs font-bold text-slate-900 truncate">
@@ -703,7 +590,7 @@ export const GroupEvaluationView: React.FC<GroupEvaluationViewProps> = ({
         <button
           type="button"
           disabled={!nextGroup}
-          onClick={() => nextGroup && onSelectGroup(nextGroup.id)}
+          onClick={() => nextGroup && selectGroup(nextGroup.id)}
           className="min-h-[42px] px-3 rounded-lg border border-slate-200 bg-slate-50 text-xs font-bold text-slate-700 disabled:opacity-40 flex items-center gap-1 cursor-pointer shrink-0"
         >
           Sıradaki
@@ -712,19 +599,17 @@ export const GroupEvaluationView: React.FC<GroupEvaluationViewProps> = ({
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-        {/* Left: Visual Team Cards Deck (4/3 cols on lg/xl) */}
+        {/* Left: Visual Team Cards Deck */}
         <aside
           className={`${
             showPortraitGroupDrawer ? 'block' : 'hidden'
           } lg:block lg:col-span-4 xl:col-span-3 bg-white border border-slate-300 rounded-2xl p-4 space-y-4 shadow-xs lg:sticky lg:top-4`}
         >
           <div className="flex items-center justify-between border-b border-slate-200 pb-3">
-            <div>
-              <h3 className="text-sm font-bold text-slate-900">
-                Çalışma Takımları ({effectiveGroups.length})
-                {activeClassroom ? ` · ${activeClassroom.name}` : ''}
-              </h3>
-            </div>
+            <h3 className="text-sm font-bold text-slate-900">
+              Çalışma Takımları ({effectiveGroups.length})
+              {activeClassroom ? ` · ${activeClassroom.name}` : ''}
+            </h3>
             <button
               type="button"
               onClick={() => setShowNewGroupForm(!showNewGroupForm)}
@@ -851,11 +736,7 @@ export const GroupEvaluationView: React.FC<GroupEvaluationViewProps> = ({
             ) : null}
             {effectiveGroups.map((grp) => {
               const isSelected = selectedGroup?.id === grp.id;
-              const lifecycle = getGroupLifecycleStatus(
-                activeRubric,
-                grp,
-                activeSession.evaluations
-              );
+              const lifecycle = getGroupLifecycle(grp);
               const memberStudents = grp.studentIds
                 .map((id) => studentsById[id])
                 .filter(Boolean);
@@ -864,7 +745,7 @@ export const GroupEvaluationView: React.FC<GroupEvaluationViewProps> = ({
                 <div
                   key={grp.id}
                   onClick={() => {
-                    onSelectGroup(grp.id);
+                    selectGroup(grp.id);
                     setShowPortraitGroupDrawer(false);
                   }}
                   className={`p-3.5 rounded-2xl border transition-all cursor-pointer space-y-2.5 ${
@@ -890,7 +771,6 @@ export const GroupEvaluationView: React.FC<GroupEvaluationViewProps> = ({
                     </div>
 
                     <div className="flex items-center gap-1.5 shrink-0">
-                      {/* Definitive Score Rule: Only show score when isComplete === true */}
                       {lifecycle.isComplete &&
                       lifecycle.finalScoreOutOf100 !== null ? (
                         <span
@@ -908,7 +788,7 @@ export const GroupEvaluationView: React.FC<GroupEvaluationViewProps> = ({
                         type="button"
                         onClick={(e) => {
                           e.stopPropagation();
-                          onDeleteGroup(grp.id);
+                          deleteGroup(grp.id);
                         }}
                         aria-label={`${grp.name} grubunu sil`}
                         className="p-1.5 text-slate-400 hover:text-red-600 rounded-lg hover:bg-red-50 cursor-pointer"
@@ -918,7 +798,6 @@ export const GroupEvaluationView: React.FC<GroupEvaluationViewProps> = ({
                     </div>
                   </div>
 
-                  {/* Member Avatar Chips */}
                   {memberStudents.length > 0 ? (
                     <div className="flex flex-wrap items-center gap-1.5">
                       {memberStudents.map((stu) => (
@@ -927,7 +806,7 @@ export const GroupEvaluationView: React.FC<GroupEvaluationViewProps> = ({
                           className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-white border border-slate-200 text-[11px] font-medium text-slate-700"
                         >
                           <span className="w-4 h-4 rounded-full bg-slate-800 text-white text-[9px] font-bold flex items-center justify-center shrink-0">
-                            {getInitials(stu.fullName)}
+                            {getPersonInitials(stu.fullName)}
                           </span>
                           <span className="truncate max-w-[115px]">
                             {stu.fullName}
@@ -941,7 +820,6 @@ export const GroupEvaluationView: React.FC<GroupEvaluationViewProps> = ({
                     </div>
                   )}
 
-                  {/* Explicit 3-Stage Lifecycle Status Badge */}
                   <div className="pt-1 border-t border-slate-200/70 flex items-center justify-between gap-2">
                     {lifecycle.state === 'applied' ? (
                       <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-slate-800 bg-slate-200/80 px-2.5 py-1 rounded-lg border border-slate-300">
@@ -968,9 +846,8 @@ export const GroupEvaluationView: React.FC<GroupEvaluationViewProps> = ({
           </div>
         </aside>
 
-        {/* Right: Active Group Rubric Deck & 3-Stage Lifecycle Controls (8/9 cols) */}
+        {/* Right: Active Group Rubric Deck & Lifecycle Controls */}
         <div className="lg:col-span-8 xl:col-span-9 space-y-4">
-          {/* Easy Return Banner after Applying & Advancing to Next Group */}
           {lastAppliedGroupBanner && (
             <div
               role="status"
@@ -1002,8 +879,8 @@ export const GroupEvaluationView: React.FC<GroupEvaluationViewProps> = ({
                   <button
                     type="button"
                     onClick={() => {
-                      onSelectGroup(lastAppliedGroupBanner.previousGroupId);
-                      onDismissGroupBanner?.();
+                      selectGroup(lastAppliedGroupBanner.previousGroupId);
+                      dismissLastAppliedGroupBanner();
                     }}
                     className="px-3.5 py-2 rounded-xl bg-white text-slate-900 text-xs font-bold hover:bg-slate-100 flex items-center gap-1.5 cursor-pointer shadow-xs"
                   >
@@ -1011,26 +888,22 @@ export const GroupEvaluationView: React.FC<GroupEvaluationViewProps> = ({
                     {lastAppliedGroupBanner.previousGroupName} Grubuna Dön
                   </button>
                 )}
-                {onDismissGroupBanner && (
-                  <button
-                    type="button"
-                    onClick={onDismissGroupBanner}
-                    aria-label="Grup bildirimini kapat"
-                    className="p-1.5 text-slate-400 hover:text-white cursor-pointer"
-                  >
-                    <X className="w-4 h-4" />
-                  </button>
-                )}
+                <button
+                  type="button"
+                  onClick={dismissLastAppliedGroupBanner}
+                  aria-label="Grup bildirimini kapat"
+                  className="p-1.5 text-slate-400 hover:text-white cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
               </div>
             </div>
           )}
 
-          {selectedGroup && activeGroupLifecycle ? (
+          {selectedGroup && activeGroupLifecycle && activeGroupCalc ? (
             <div className="bg-white border border-slate-200/90 rounded-2xl p-5 sm:p-7 space-y-5 shadow-xs">
-              {/* Top Header & Progress Bar (Matches Reference Design & IndividualEvaluationView) */}
               <div className="space-y-3.5">
                 <div className="flex flex-wrap items-center justify-between gap-4">
-                  {/* Left: Group Name • X Öğrenci + Session Badge */}
                   <div className="flex flex-wrap items-center gap-3 min-w-0">
                     <h2
                       className="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight truncate max-w-[260px] sm:max-w-[380px] md:max-w-[480px]"
@@ -1046,18 +919,13 @@ export const GroupEvaluationView: React.FC<GroupEvaluationViewProps> = ({
                     </span>
                   </div>
 
-                  {/* Right: Toplam Puan: XX / 100 */}
                   <div className="flex items-baseline gap-2 shrink-0 ml-auto">
                     <span className="text-xs sm:text-sm font-medium text-slate-500">
                       Toplam Puan:
                     </span>
                     <span className="font-mono-num text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
                       {activeGroupLifecycle.finalScoreOutOf100 ??
-                        calculateWeightedScore(
-                          activeRubric,
-                          selectedGroup.criterionScores,
-                          selectedGroup.directCriterionScores
-                        ).provisionalScoreOutOf100 ??
+                        activeGroupCalc.provisionalScoreOutOf100 ??
                         0}
                     </span>
                     <span className="font-mono-num text-sm font-medium text-slate-400">
@@ -1066,7 +934,6 @@ export const GroupEvaluationView: React.FC<GroupEvaluationViewProps> = ({
                   </div>
                 </div>
 
-                {/* Full-Width Slim Dark Progress Bar */}
                 <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
                   <div
                     className="h-full bg-slate-900 rounded-full transition-all duration-300"
@@ -1078,11 +945,7 @@ export const GroupEvaluationView: React.FC<GroupEvaluationViewProps> = ({
                           activeGroupLifecycle.completedCriteriaCount === 0
                             ? 0
                             : activeGroupLifecycle.finalScoreOutOf100 ??
-                                calculateWeightedScore(
-                                  activeRubric,
-                                  selectedGroup.criterionScores,
-                                  selectedGroup.directCriterionScores
-                                ).provisionalScoreOutOf100 ??
+                                activeGroupCalc.provisionalScoreOutOf100 ??
                                 0
                         )
                       )}%`,
@@ -1090,7 +953,6 @@ export const GroupEvaluationView: React.FC<GroupEvaluationViewProps> = ({
                   />
                 </div>
 
-                {/* Compact Secondary Controls Bar */}
                 <div
                   data-testid="group-evaluation-controls-toolbar"
                   className="flex flex-wrap items-center justify-between gap-2 pt-0.5"
@@ -1098,21 +960,9 @@ export const GroupEvaluationView: React.FC<GroupEvaluationViewProps> = ({
                   <div className="flex flex-wrap items-center gap-2 shrink-0">
                     <CriterionFocusToolbar
                       focusModeEnabled={focusModeEnabled}
-                      onToggleFocusMode={() => {
-                        const nextEnabled = !focusModeEnabled;
-                        setFocusModeEnabled(nextEnabled);
-                        if (nextEnabled) {
-                          setFocusedCriterionIndex(
-                            resolveFocusedCriterionIndex(
-                              activeRubric.criteria,
-                              focusedCriterionIndex,
-                              selectedGroup.criterionScores,
-                              selectedGroup.directCriterionScores,
-                              true
-                            )
-                          );
-                        }
-                      }}
+                      onToggleFocusMode={() =>
+                        toggleFocusModeForSheet(selectedGroupSheet)
+                      }
                       focusDisplayMode={focusDisplayMode}
                       onChangeFocusDisplayMode={setFocusDisplayMode}
                     />
@@ -1141,7 +991,7 @@ export const GroupEvaluationView: React.FC<GroupEvaluationViewProps> = ({
                         !activeGroupLifecycle.isComplete
                       }
                       onClick={() =>
-                        onApplyGroupScoresToMembers(selectedGroup, {
+                        applyGroupScoresToMembers(selectedGroup, {
                           advanceToNextGroup: false,
                         })
                       }
@@ -1155,7 +1005,7 @@ export const GroupEvaluationView: React.FC<GroupEvaluationViewProps> = ({
 
                     <button
                       type="button"
-                      onClick={onTogglePrecisionScoring}
+                      onClick={togglePrecisionScoringMode}
                       aria-pressed={precisionScoringMode}
                       className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 border cursor-pointer min-h-[34px] ${
                         precisionScoringMode
@@ -1169,7 +1019,7 @@ export const GroupEvaluationView: React.FC<GroupEvaluationViewProps> = ({
 
                     <button
                       type="button"
-                      onClick={() => onResetGroupScores(selectedGroup.id)}
+                      onClick={() => resetGroupScores(selectedGroup.id)}
                       title="Grup Puanlarını Sıfırla"
                       className="px-2.5 py-1.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 hover:text-rose-700 hover:bg-rose-50 flex items-center gap-1 cursor-pointer min-h-[34px]"
                     >
@@ -1179,153 +1029,14 @@ export const GroupEvaluationView: React.FC<GroupEvaluationViewProps> = ({
                   </div>
                 </div>
 
-                {/* Dual Results Strip when Book + Speaking Rubric is active */}
                 {activeGroupLifecycle.dualResult && (
-                  <div
-                    data-testid="dual-evaluation-results-strip"
-                    className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1"
-                  >
-                    <div
-                      data-testid="dual-book-presentation-score"
-                      className={`p-3.5 rounded-xl border flex flex-col justify-between gap-1.5 ${
-                        activeGroupLifecycle.dualResult
-                          .isBookPresentationComplete &&
-                        activeGroupLifecycle.dualResult
-                          .finalBookPresentationScoreOutOf100 !== null
-                          ? 'bg-slate-50 border-slate-900 text-slate-900'
-                          : 'bg-slate-50/70 border-slate-200 text-slate-800'
-                      }`}
-                    >
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-xs font-bold text-slate-900">
-                          1. Kitap Sunumu Notu (100 Üzerinden)
-                        </span>
-                        {activeGroupLifecycle.dualResult
-                          .isBookPresentationComplete &&
-                        activeGroupLifecycle.dualResult
-                          .finalBookPresentationScoreOutOf100 !== null ? (
-                          <span className="font-mono-num text-xs font-bold px-2.5 py-0.5 rounded-lg bg-slate-900 text-white flex items-center gap-1">
-                            <Check className="w-3 h-3 stroke-[2.5]" />
-                            Kesin:{' '}
-                            {
-                              activeGroupLifecycle.dualResult
-                                .finalBookPresentationScoreOutOf100
-                            }{' '}
-                            / 100
-                          </span>
-                        ) : (
-                          <span className="font-mono-num text-[11px] font-bold px-2 py-0.5 rounded-lg bg-slate-200/80 text-slate-800">
-                            Anlık Taslak:{' '}
-                            {
-                              activeGroupLifecycle.dualResult
-                                .provisionalBookPresentationScoreOutOf100
-                            }{' '}
-                            / 100 (
-                            {activeGroupLifecycle.completedCriteriaCount}/
-                            {activeGroupLifecycle.totalCriteriaCount} ölçüt)
-                          </span>
-                        )}
-                      </div>
-                      <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500 font-mono-num">
-                        <span>
-                          İçerik:{' '}
-                          {activeGroupLifecycle.dualResult.contentScoreOutOf70}
-                          /70 + Sunum:{' '}
-                          {
-                            activeGroupLifecycle.dualResult
-                              .speakingContributionOutOf30
-                          }
-                          /30
-                        </span>
-                        <span className="font-sans font-semibold text-slate-700">
-                          {
-                            activeGroupLifecycle.dualResult
-                              .bookPresentationPerformanceLabel
-                          }
-                        </span>
-                      </div>
-                    </div>
-
-                    <div
-                      data-testid="dual-speaking-exam-score"
-                      className={`p-3.5 rounded-xl border flex flex-col justify-between gap-1.5 ${
-                        activeGroupLifecycle.dualResult.isSpeakingComplete &&
-                        activeGroupLifecycle.dualResult
-                          .finalSpeakingScoreOutOf100 !== null
-                          ? 'bg-slate-900 border-slate-950 text-white'
-                          : 'bg-slate-50/70 border-slate-200 text-slate-800'
-                      }`}
-                    >
-                      <div className="flex items-center justify-between gap-2">
-                        <span
-                          className={`text-xs font-bold ${
-                            activeGroupLifecycle.dualResult.isSpeakingComplete
-                              ? 'text-white'
-                              : 'text-slate-900'
-                          }`}
-                        >
-                          2. Konuşma Sınavı Notu (100 Üzerinden)
-                        </span>
-                        {activeGroupLifecycle.dualResult.isSpeakingComplete &&
-                        activeGroupLifecycle.dualResult
-                          .finalSpeakingScoreOutOf100 !== null ? (
-                          <span className="font-mono-num text-xs font-bold px-2.5 py-0.5 rounded-lg bg-white text-slate-950 flex items-center gap-1">
-                            <Check className="w-3 h-3 stroke-[2.5]" />
-                            Kesin:{' '}
-                            {
-                              activeGroupLifecycle.dualResult
-                                .finalSpeakingScoreOutOf100
-                            }{' '}
-                            / 100
-                          </span>
-                        ) : (
-                          <span className="font-mono-num text-[11px] font-bold px-2 py-0.5 rounded-lg bg-slate-200/80 text-slate-800">
-                            Anlık Taslak:{' '}
-                            {
-                              activeGroupLifecycle.dualResult
-                                .provisionalSpeakingScoreOutOf100
-                            }{' '}
-                            / 100 (
-                            {
-                              activeGroupLifecycle.dualResult
-                                .completedSpeakingCount
-                            }
-                            /
-                            {activeGroupLifecycle.dualResult.totalSpeakingCount}{' '}
-                            ölçüt)
-                          </span>
-                        )}
-                      </div>
-                      <div
-                        className={`flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono-num ${
-                          activeGroupLifecycle.dualResult.isSpeakingComplete
-                            ? 'text-slate-300'
-                            : 'text-slate-500'
-                        }`}
-                      >
-                        <span>
-                          Konuşma sınavı ölçütleri (
-                          {
-                            activeGroupLifecycle.dualResult
-                              .completedSpeakingCount
-                          }
-                          /{activeGroupLifecycle.dualResult.totalSpeakingCount})
-                        </span>
-                        <span
-                          className={`font-sans font-semibold ${
-                            activeGroupLifecycle.dualResult.isSpeakingComplete
-                              ? 'text-slate-200'
-                              : 'text-slate-700'
-                          }`}
-                        >
-                          {
-                            activeGroupLifecycle.dualResult
-                              .speakingPerformanceLabel
-                          }
-                        </span>
-                      </div>
-                    </div>
-                  </div>
+                  <DualResultsStrip
+                    dualResult={activeGroupLifecycle.dualResult}
+                    completedCriteriaCount={
+                      activeGroupLifecycle.completedCriteriaCount
+                    }
+                    totalCriteriaCount={activeGroupLifecycle.totalCriteriaCount}
+                  />
                 )}
               </div>
 
@@ -1345,13 +1056,13 @@ export const GroupEvaluationView: React.FC<GroupEvaluationViewProps> = ({
                             key={stu.id}
                             type="button"
                             onClick={() =>
-                              onToggleGroupMember(selectedGroup.id, stu.id)
+                              toggleGroupMember(selectedGroup.id, stu.id)
                             }
                             title="Gruptan çıkarmak için dokunun"
                             className="px-2.5 py-1 rounded-xl bg-white border border-slate-200 text-slate-800 text-xs font-semibold flex items-center gap-1.5 hover:border-slate-400 cursor-pointer"
                           >
                             <span className="w-4 h-4 rounded-full bg-slate-900 text-white text-[9px] font-bold flex items-center justify-center">
-                              {getInitials(stu.fullName)}
+                              {getPersonInitials(stu.fullName)}
                             </span>
                             <span>
                               #{stu.studentNumber} {stu.fullName}
@@ -1364,66 +1075,66 @@ export const GroupEvaluationView: React.FC<GroupEvaluationViewProps> = ({
                   )}
 
                   {showMemberPicker && (
-                  <div className="pt-2 border-t border-slate-200 space-y-2">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-[11px] font-bold text-slate-600">
-                        Sınıf Listesinden Üye Seçin (Başka grupta olanlar
-                        kilitlidir):
-                      </span>
-                      <input
-                        type="search"
-                        placeholder="Öğrenci ara..."
-                        value={memberSearchQuery}
-                        onChange={(e) => setMemberSearchQuery(e.target.value)}
-                        className="px-2.5 py-1 text-xs bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900 w-44"
-                      />
-                    </div>
-                    <div className="flex flex-wrap gap-1.5 max-h-48 overflow-y-auto p-1">
-                      {filteredMemberCandidates.map((stu) => {
-                        const isMember = selectedGroup.studentIds.includes(
-                          stu.id
-                        );
-                        const assignedOther =
-                          assignedGroupByStudentId[stu.id] &&
-                          assignedGroupByStudentId[stu.id].groupId !==
-                            selectedGroup.id;
+                    <div className="pt-2 border-t border-slate-200 space-y-2">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[11px] font-bold text-slate-600">
+                          Sınıf Listesinden Üye Seçin (Başka grupta olanlar
+                          kilitlidir):
+                        </span>
+                        <input
+                          type="search"
+                          placeholder="Öğrenci ara..."
+                          value={memberSearchQuery}
+                          onChange={(e) => setMemberSearchQuery(e.target.value)}
+                          className="px-2.5 py-1 text-xs bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900 w-44"
+                        />
+                      </div>
+                      <div className="flex flex-wrap gap-1.5 max-h-48 overflow-y-auto p-1">
+                        {filteredMemberCandidates.map((stu) => {
+                          const isMember = selectedGroup.studentIds.includes(
+                            stu.id
+                          );
+                          const assignedOther =
+                            assignedGroupByStudentId[stu.id] &&
+                            assignedGroupByStudentId[stu.id].groupId !==
+                              selectedGroup.id;
 
-                        return (
-                          <button
-                            key={stu.id}
-                            type="button"
-                            disabled={Boolean(assignedOther)}
-                            onClick={() =>
-                              onToggleGroupMember(selectedGroup.id, stu.id)
-                            }
-                            title={
-                              assignedOther
-                                ? `Zaten ${assignedGroupByStudentId[stu.id].groupName} üyesi`
-                                : undefined
-                            }
-                            className={`px-3 py-1.5 rounded-xl text-xs font-semibold border transition-colors min-h-[36px] flex items-center gap-1.5 ${
-                              isMember
-                                ? 'bg-slate-900 text-white border-slate-950 cursor-pointer'
-                                : assignedOther
-                                ? 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed'
-                                : 'bg-white text-slate-700 border-slate-200 hover:border-slate-900 hover:bg-slate-50 cursor-pointer'
-                            }`}
-                          >
-                            <span>
-                              {isMember ? '✓ ' : '+ '}#{stu.studentNumber}{' '}
-                              {stu.fullName}
-                            </span>
-                            {assignedOther && (
-                              <span className="text-[10px] opacity-75">
-                                ({assignedGroupByStudentId[stu.id].groupName})
+                          return (
+                            <button
+                              key={stu.id}
+                              type="button"
+                              disabled={Boolean(assignedOther)}
+                              onClick={() =>
+                                toggleGroupMember(selectedGroup.id, stu.id)
+                              }
+                              title={
+                                assignedOther
+                                  ? `Zaten ${assignedGroupByStudentId[stu.id].groupName} üyesi`
+                                  : undefined
+                              }
+                              className={`px-3 py-1.5 rounded-xl text-xs font-semibold border transition-colors min-h-[36px] flex items-center gap-1.5 ${
+                                isMember
+                                  ? 'bg-slate-900 text-white border-slate-950 cursor-pointer'
+                                  : assignedOther
+                                  ? 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed'
+                                  : 'bg-white text-slate-700 border-slate-200 hover:border-slate-900 hover:bg-slate-50 cursor-pointer'
+                              }`}
+                            >
+                              <span>
+                                {isMember ? '✓ ' : '+ '}#{stu.studentNumber}{' '}
+                                {stu.fullName}
                               </span>
-                            )}
-                          </button>
-                        );
-                      })}
+                              {assignedOther && (
+                                <span className="text-[10px] opacity-75">
+                                  ({assignedGroupByStudentId[stu.id].groupName})
+                                </span>
+                              )}
+                            </button>
+                          );
+                        })}
+                      </div>
                     </div>
-                  </div>
-                )}
+                  )}
                 </div>
               )}
 
@@ -1438,211 +1149,36 @@ export const GroupEvaluationView: React.FC<GroupEvaluationViewProps> = ({
                 </div>
               )}
 
-              {/* Single-Criterion Focus Mode Stepper Bar */}
-              {focusModeEnabled && (
-                <FocusModeStepperBar
-                  steps={focusStepSummary.steps}
-                  activeIndex={focusStepSummary.activeIndex}
-                  totalCount={focusStepSummary.totalCount}
-                  completedCount={focusStepSummary.completedCount}
-                  canGoPrev={focusStepSummary.canGoPrev}
-                  canGoNext={focusStepSummary.canGoNext}
-                  focusDisplayMode={focusDisplayMode}
-                  onSelectStep={(idx) => setFocusedCriterionIndex(idx)}
-                  onPrevStep={() =>
-                    setFocusedCriterionIndex(
-                      Math.max(0, focusStepSummary.activeIndex - 1)
-                    )
-                  }
-                  onNextStep={() =>
-                    setFocusedCriterionIndex(
-                      Math.min(
-                        focusStepSummary.totalCount - 1,
-                        focusStepSummary.activeIndex + 1
-                      )
-                    )
-                  }
-                  onExitFocusMode={() => setFocusModeEnabled(false)}
-                />
-              )}
+              <EvaluationCriterionDeck
+                rubric={activeRubric}
+                sheet={selectedGroupSheet}
+                isDualRubric={isDualRubric}
+                viewMode={cardViewMode}
+                precisionScoringMode={precisionScoringMode}
+                focusModeEnabled={focusModeEnabled}
+                focusDisplayMode={focusDisplayMode}
+                focusStepSummary={focusStepSummary}
+                onSelectFocusStep={setFocusedCriterionIndex}
+                onExitFocusMode={() => setFocusModeEnabled(false)}
+                getCriterionValues={getCriterionValuesFromSheet}
+                onSelectLevel={(critId, pts, cIdx) => {
+                  selectGroupCriterionLevel(critId, pts);
+                  advanceFocusAfterEdit(selectedGroupSheet, cIdx, critId, {
+                    type: 'level',
+                    points: pts,
+                  });
+                }}
+                onSetDirectScore={(critId, dPts, cIdx) => {
+                  setGroupDirectCriterionScore(critId, dPts);
+                  advanceFocusAfterEdit(selectedGroupSheet, cIdx, critId, {
+                    type: 'direct',
+                    directPoints: dPts,
+                  });
+                }}
+                onClearScore={clearGroupCriterionScore}
+              />
 
-              {/* Unified Criteria Evaluation Table Card (Matches Reference Design & IndividualEvaluationView) */}
-              <div className="bg-white border border-slate-200/90 rounded-2xl overflow-hidden shadow-2xs">
-                {/* Table Header Row */}
-                <div className="bg-slate-50/70 border-b border-slate-200/90 px-5 sm:px-6 py-3.5 flex items-center justify-between gap-4">
-                  <span className="text-[11px] font-bold tracking-wider uppercase text-slate-500">
-                    DEĞERLENDİRME KRİTERİ
-                  </span>
-                  <div className="hidden sm:flex items-center gap-6 shrink-0">
-                    <span className="text-[11px] font-bold tracking-wider uppercase text-slate-500 text-center min-w-[260px]">
-                      SEVİYE SEÇİMİ
-                    </span>
-                    <span className="text-[11px] font-bold tracking-wider uppercase text-slate-500 text-right min-w-[64px]">
-                      PUAN
-                    </span>
-                  </div>
-                </div>
-
-                {/* Criteria Rows */}
-                <div className="divide-y divide-slate-200/80">
-                  {(() => {
-                    const firstUnscoredCrit = activeRubric.criteria.find(
-                      (crit) =>
-                        !isScoreAssigned(
-                          selectedGroup.directCriterionScores?.[crit.id]
-                        ) &&
-                        !isScoreAssigned(selectedGroup.criterionScores[crit.id])
-                    );
-                    return activeRubric.criteria.map((criterion, cIdx) => {
-                      const isFocused = cIdx === focusStepSummary.activeIndex;
-
-                      if (
-                        focusModeEnabled &&
-                        focusDisplayMode === 'hide_others' &&
-                        !isFocused
-                      ) {
-                        return null;
-                      }
-
-                      const selectedPts =
-                        selectedGroup.criterionScores[criterion.id];
-                      const directPts =
-                        selectedGroup.directCriterionScores?.[criterion.id];
-
-                      const currentSection = getCriterionSection(
-                        criterion,
-                        cIdx,
-                        activeRubric
-                      );
-                      const prevSection =
-                        cIdx > 0
-                          ? getCriterionSection(
-                              activeRubric.criteria[cIdx - 1],
-                              cIdx - 1,
-                              activeRubric
-                            )
-                          : null;
-                      const showSectionBanner =
-                        isDualRubric &&
-                        !focusModeEnabled &&
-                        currentSection !== null &&
-                        currentSection !== prevSection;
-
-                      return (
-                        <React.Fragment key={criterion.id}>
-                          {showSectionBanner && (
-                            <div className="bg-slate-50 px-5 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-2">
-                              <div className="flex items-center gap-2">
-                                <span className="px-2 py-0.5 rounded-md bg-slate-900 text-white text-[11px] font-bold font-mono-num">
-                                  {currentSection === 'content'
-                                    ? 'BÖLÜM 1'
-                                    : 'BÖLÜM 2'}
-                                </span>
-                                <span className="text-xs sm:text-sm font-bold text-slate-900">
-                                  {currentSection === 'content'
-                                    ? '1. Kitap İçeriği — 70 Puan (Kitap Türüne Özgü 4 Ölçüt)'
-                                    : '2. Ortak Konuşma Değerlendirmesi — 100 Puan (Ortak 6 Ölçüt)'}
-                                </span>
-                              </div>
-                            </div>
-                          )}
-                          <RubricCriterionCard
-                            criterion={criterion}
-                            criterionIndex={cIdx}
-                            rubric={activeRubric}
-                            selectedPoints={selectedPts}
-                            directPoints={directPts}
-                            viewMode={cardViewMode}
-                            precisionScoringMode={precisionScoringMode}
-                            isNextUnscored={
-                              !focusModeEnabled &&
-                              firstUnscoredCrit?.id === criterion.id
-                            }
-                            adhdFocusMode={!focusModeEnabled}
-                            isFocusedStage={focusModeEnabled && isFocused}
-                            isDimmedByFocus={
-                              focusModeEnabled &&
-                              focusDisplayMode === 'dim_others' &&
-                              !isFocused
-                            }
-                            onFocusSelect={() => setFocusedCriterionIndex(cIdx)}
-                            focusStageNav={
-                              focusModeEnabled && isFocused
-                                ? {
-                                    currentStep:
-                                      focusStepSummary.activeIndex + 1,
-                                    totalSteps: focusStepSummary.totalCount,
-                                    canGoPrev: focusStepSummary.canGoPrev,
-                                    canGoNext: focusStepSummary.canGoNext,
-                                    onPrev: () =>
-                                      setFocusedCriterionIndex(
-                                        Math.max(
-                                          0,
-                                          focusStepSummary.activeIndex - 1
-                                        )
-                                      ),
-                                    onNext: () =>
-                                      setFocusedCriterionIndex(
-                                        Math.min(
-                                          focusStepSummary.totalCount - 1,
-                                          focusStepSummary.activeIndex + 1
-                                        )
-                                      ),
-                                  }
-                                : undefined
-                            }
-                            onSelectLevel={(critId, pts) => {
-                              onSelectGroupCriterionLevel(critId, pts);
-                              if (focusModeEnabled) {
-                                const nextScores = {
-                                  ...(selectedGroup.criterionScores || {}),
-                                  [critId]: pts,
-                                };
-                                const nextDirect = {
-                                  ...(selectedGroup.directCriterionScores || {}),
-                                };
-                                delete nextDirect[critId];
-                                const nextFocus =
-                                  getNextFocusedCriterionIndexAfterScore(
-                                    activeRubric.criteria,
-                                    cIdx,
-                                    nextScores,
-                                    nextDirect
-                                  );
-                                if (!nextFocus.allCompleted) {
-                                  setFocusedCriterionIndex(nextFocus.nextIndex);
-                                }
-                              }
-                            }}
-                            onSetDirectScore={(critId, dPts) => {
-                              onSetGroupDirectCriterionScore(critId, dPts);
-                              if (focusModeEnabled && dPts !== null) {
-                                const nextDirect = {
-                                  ...(selectedGroup.directCriterionScores || {}),
-                                  [critId]: dPts,
-                                };
-                                const nextFocus =
-                                  getNextFocusedCriterionIndexAfterScore(
-                                    activeRubric.criteria,
-                                    cIdx,
-                                    selectedGroup.criterionScores || {},
-                                    nextDirect
-                                  );
-                                if (!nextFocus.allCompleted) {
-                                  setFocusedCriterionIndex(nextFocus.nextIndex);
-                                }
-                              }
-                            }}
-                            onClearScore={onClearGroupCriterionScore}
-                          />
-                        </React.Fragment>
-                      );
-                    });
-                  })()}
-                </div>
-              </div>
-
-              {/* Inline Group Observation Note Input Bar (Matches Reference Design) */}
+              {/* Inline Group Observation Note Input Bar */}
               <div className="bg-white border border-slate-200/90 rounded-2xl px-4 py-3 flex items-center gap-3 shadow-2xs">
                 <label htmlFor="group-obs-note" className="sr-only">
                   Grup Gözlem Notu
@@ -1652,7 +1188,7 @@ export const GroupEvaluationView: React.FC<GroupEvaluationViewProps> = ({
                   id="group-obs-note"
                   type="text"
                   value={selectedGroup.groupNote}
-                  onChange={(e) => onUpdateGroupNote(e.target.value)}
+                  onChange={(e) => updateGroupNote(e.target.value)}
                   placeholder="Gözlem notu ekleyin..."
                   className="flex-1 px-3.5 py-2 text-xs sm:text-sm text-slate-800 bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900"
                 />
@@ -1676,7 +1212,7 @@ export const GroupEvaluationView: React.FC<GroupEvaluationViewProps> = ({
                         <button
                           type="button"
                           onClick={() =>
-                            onApplyGroupScoresToMembers(selectedGroup, {
+                            applyGroupScoresToMembers(selectedGroup, {
                               advanceToNextGroup: false,
                             })
                           }
@@ -1706,9 +1242,7 @@ export const GroupEvaluationView: React.FC<GroupEvaluationViewProps> = ({
                             Aktarılan Grup Notu
                           </th>
                           <th className="py-2.5 px-3">Aktarım Durumu</th>
-                          {onInspectStudentInIndividualMode && (
-                            <th className="py-2.5 px-3 text-right">İşlem</th>
-                          )}
+                          <th className="py-2.5 px-3 text-right">İşlem</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-200 bg-white">
@@ -1716,11 +1250,9 @@ export const GroupEvaluationView: React.FC<GroupEvaluationViewProps> = ({
                           const stu = studentsById[stuId];
                           if (!stu) return null;
                           const ev = activeSession.evaluations[stu.id];
-                          const stuBreakdown = getStudentEvaluationBreakdown(
-                            activeRubric,
-                            ev
-                          );
+                          const stuBreakdown = getStudentBreakdown(stu.id);
                           const grpCalc = stuBreakdown.groupCalc;
+                          const memberGroupSheet = getStudentGroupSheet(stu.id);
                           const isTransferred =
                             grpCalc.isComplete &&
                             grpCalc.finalScoreOutOf100 !== null &&
@@ -1749,15 +1281,17 @@ export const GroupEvaluationView: React.FC<GroupEvaluationViewProps> = ({
                               </td>
 
                               {activeRubric.criteria.map((c) => {
-                                const directVal =
-                                  ev?.groupDirectScores?.[c.id];
-                                const lvlVal =
-                                  ev?.groupCriterionScores?.[c.id];
-                                const shownVal = isScoreAssigned(directVal)
-                                  ? `${directVal}/${c.maxPoints ?? c.weight}`
-                                  : isScoreAssigned(lvlVal)
-                                  ? `${lvlVal}P`
-                                  : '—';
+                                const { selectedPoints, directPoints } =
+                                  getCriterionValuesFromSheet(
+                                    memberGroupSheet,
+                                    c.id
+                                  );
+                                const shownVal =
+                                  directPoints !== undefined
+                                    ? `${directPoints}/${c.maxPoints ?? c.weight}`
+                                    : selectedPoints !== undefined
+                                    ? `${selectedPoints}P`
+                                    : '—';
                                 return (
                                   <td
                                     key={c.id}
@@ -1821,19 +1355,17 @@ export const GroupEvaluationView: React.FC<GroupEvaluationViewProps> = ({
                                 )}
                               </td>
 
-                              {onInspectStudentInIndividualMode && (
-                                <td className="py-2.5 px-3 text-right">
-                                  <button
-                                    type="button"
-                                    onClick={() =>
-                                      onInspectStudentInIndividualMode(stu.id)
-                                    }
-                                    className="px-2.5 py-1 rounded-lg bg-white border border-slate-300 hover:border-slate-900 hover:text-slate-900 text-[11px] font-bold text-slate-700 cursor-pointer"
-                                  >
-                                    Öğrenci Kartı →
-                                  </button>
-                                </td>
-                              )}
+                              <td className="py-2.5 px-3 text-right">
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    inspectStudentInIndividualMode(stu.id)
+                                  }
+                                  className="px-2.5 py-1 rounded-lg bg-white border border-slate-300 hover:border-slate-900 hover:text-slate-900 text-[11px] font-bold text-slate-700 cursor-pointer"
+                                >
+                                  Öğrenci Kartı →
+                                </button>
+                              </td>
                             </tr>
                           );
                         })}
@@ -1843,74 +1375,47 @@ export const GroupEvaluationView: React.FC<GroupEvaluationViewProps> = ({
                 </div>
               )}
 
-              {/* Bottom Navigation Footer Bar (Matches Reference Design: < Önceki Grup | • Otomatik Kaydedildi | Sonraki Grup ->) */}
-              {(() => {
-                const currentGrpIdx = effectiveGroups.findIndex(
-                  (g) => g.id === selectedGroup.id
-                );
-                const prevGrp =
-                  currentGrpIdx > 0 ? effectiveGroups[currentGrpIdx - 1] : null;
-                const nextGrp =
-                  currentGrpIdx >= 0 &&
-                  currentGrpIdx < effectiveGroups.length - 1
-                    ? effectiveGroups[currentGrpIdx + 1]
-                    : null;
+              {/* Bottom Navigation Footer Bar */}
+              <div className="pt-4 border-t border-slate-200/80 flex items-center justify-between gap-4">
+                <button
+                  type="button"
+                  disabled={!prevGroup}
+                  onClick={() => {
+                    if (prevGroup) {
+                      selectGroup(prevGroup.id);
+                      dismissLastAppliedGroupBanner();
+                    }
+                  }}
+                  className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-slate-600 hover:text-slate-900 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer py-2 px-1 transition-colors"
+                >
+                  <ChevronLeft className="w-4 h-4" />
+                  <span>Önceki Grup</span>
+                </button>
 
-                return (
-                  <div className="pt-4 border-t border-slate-200/80 flex items-center justify-between gap-4">
-                    <button
-                      type="button"
-                      disabled={!prevGrp}
-                      onClick={() => {
-                        if (prevGrp) {
-                          onSelectGroup(prevGrp.id);
-                          onDismissGroupBanner?.();
-                        }
-                      }}
-                      className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-slate-600 hover:text-slate-900 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer py-2 px-1 transition-colors"
-                    >
-                      <ChevronLeft className="w-4 h-4" />
-                      <span>Önceki Grup</span>
-                    </button>
+                <div className="inline-flex items-center gap-2 text-xs font-medium text-slate-500">
+                  <span className="w-2 h-2 rounded-full bg-emerald-500" />
+                  <span>Otomatik Kaydedildi</span>
+                </div>
 
-                    <div className="inline-flex items-center gap-2 text-xs font-medium text-slate-500">
-                      <span className="w-2 h-2 rounded-full bg-emerald-500" />
-                      <span>Otomatik Kaydedildi</span>
-                    </div>
-
-                    <button
-                      type="button"
-                      disabled={!nextGrp}
-                      onClick={() => {
-                        if (nextGrp) {
-                          onSelectGroup(nextGrp.id);
-                          onDismissGroupBanner?.();
-                        }
-                      }}
-                      className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-950 text-white text-xs sm:text-sm font-bold shadow-xs disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors"
-                    >
-                      <span>Sonraki Grup</span>
-                      <ChevronRight className="w-4 h-4" />
-                    </button>
-                  </div>
-                );
-              })()}
-            </div>
-          ) : (
-            <div className="bg-white border border-slate-300 rounded-2xl p-6 text-center space-y-3 shadow-xs">
-              <div className="text-sm font-bold text-slate-900">
-                {activeClassroom?.name || 'Seçili Şube'} İçin Henüz Grup Bulunmuyor
+                <button
+                  type="button"
+                  disabled={!nextGroup}
+                  onClick={() => {
+                    if (nextGroup) {
+                      selectGroup(nextGroup.id);
+                      dismissLastAppliedGroupBanner();
+                    }
+                  }}
+                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-950 text-white text-xs sm:text-sm font-bold shadow-xs disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors"
+                >
+                  <span>Sonraki Grup</span>
+                  <ChevronRight className="w-4 h-4" />
+                </button>
               </div>
-              <p className="text-xs text-slate-600">
-                Soldaki &ldquo;Yeni Grup&rdquo; butonunu veya üstteki &ldquo;Dengeli
-                Rastgele Grup Oluştur&rdquo; aracını kullanarak bu şube öğrencileri
-                için grup oluşturabilirsiniz.
-              </p>
             </div>
-          )}
+          ) : null}
         </div>
       </div>
     </div>
   );
 };
-

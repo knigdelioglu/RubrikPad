@@ -12,11 +12,15 @@ import {
 } from 'lucide-react';
 import type { Rubric, RubricCriterion } from '../../types.ts';
 import {
-  getWeightedDualReportCriterion,
   isScoreAssigned,
   type CriterionFocusDisplayMode,
   type FocusModeCriterionStep,
-} from '../../utils/rubricLogic.ts';
+} from '../../domain/index.ts';
+import {
+  evaluateSecondaryOutputContribution,
+  extractScoreSheet,
+  isCompositeScoringRubric,
+} from '../../scoring/index.ts';
 
 export type RubricCardViewMode = 'detailed' | 'compact';
 
@@ -446,8 +450,7 @@ export const RubricCriterionCard: React.FC<RubricCriterionCardProps> = ({
   const maxLevelPoints = Math.max(...criterion.levels.map((l) => l.points), 1);
   const isThreeLevelScale =
     criterion.levels.length === 3 && maxLevelPoints === 2;
-  const isDualRubric =
-    rubric?.scoringMode === 'dual_weighted_book_and_speaking';
+  const isCompositeRubric = isCompositeScoringRubric(rubric);
   const formatLevelPercentage = (pts: number) =>
     Math.round((pts / maxLevelPoints) * 100);
   const formatLevelEarnedPts = (pts: number) => {
@@ -467,15 +470,14 @@ export const RubricCriterionCard: React.FC<RubricCriterionCardProps> = ({
     : selectedLevelObj
     ? formatLevelEarnedPts(selectedLevelObj.points)
     : null;
-  const speakingContribution = rubric?.scoringMode === 'dual_weighted_book_and_speaking' && (rubric.version ?? 0) < 8
-    ? getWeightedDualReportCriterion(
-        rubric,
-        criterionIndex,
-        'speaking',
-        { [criterion.id]: selectedPoints },
-        { [criterion.id]: directPoints }
-      )
-    : null;
+  const secondaryContribution = evaluateSecondaryOutputContribution(
+    rubric,
+    criterionIndex,
+    extractScoreSheet(
+      { [criterion.id]: selectedPoints },
+      { [criterion.id]: directPoints }
+    )
+  );
 
   const topLevelObj = React.useMemo(() => {
     if (criterion.levels.length === 0) return undefined;
@@ -502,7 +504,7 @@ export const RubricCriterionCard: React.FC<RubricCriterionCardProps> = ({
             {criterion.title}
           </span>
           <span className="font-mono-num text-xs font-semibold text-slate-400 shrink-0">
-            {isDualRubric ? `(${critMaxPts}P)` : `(%${critMaxPts})`}
+            {isCompositeRubric ? `(${critMaxPts}P)` : `(%${critMaxPts})`}
           </span>
         </div>
 
@@ -552,7 +554,7 @@ export const RubricCriterionCard: React.FC<RubricCriterionCardProps> = ({
               {criterion.title}
             </span>
             <span className="font-mono-num text-xs font-semibold text-slate-400 ml-2">
-              {isDualRubric ? `(${critMaxPts}P)` : `(%${critMaxPts})`}
+              {isCompositeRubric ? `(${critMaxPts}P)` : `(%${critMaxPts})`}
             </span>
             {isAnswered && (
               <span className="ml-2 inline-flex items-center gap-1 rounded-md bg-emerald-100 px-2 py-0.5 text-[11px] font-semibold text-emerald-800">
@@ -574,9 +576,9 @@ export const RubricCriterionCard: React.FC<RubricCriterionCardProps> = ({
               {criterionSubtitle}
             </p>
           )}
-          {speakingContribution && (
+          {secondaryContribution && (
             <p className="text-xs text-slate-600">
-              Rubrik puanı: {earnedPoints ?? '—'}/{critMaxPts} · Konuşma sınavına katkısı: {speakingContribution.earned ?? '—'}/{speakingContribution.maximum} puan
+              Rubrik puanı: {earnedPoints ?? '—'}/{critMaxPts} · {secondaryContribution.outputLabel.replace(/\s+Notu$/i, '')} katkısı: {secondaryContribution.earned ?? '—'}/{secondaryContribution.maximum} puan
             </p>
           )}
         </div>

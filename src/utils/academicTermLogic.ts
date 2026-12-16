@@ -3,7 +3,7 @@ import {
   getEffectiveSessionRubric,
   getStudentEvaluationBreakdown,
   getStudentProgressHistory,
-} from './rubricLogic.ts';
+} from '../domain/index.ts';
 
 export const ALL_ACADEMIC_TERMS = 'ALL';
 

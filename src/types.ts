@@ -1,4 +1,7 @@
-import type { RubricScoringProfile } from './scoring/types.ts';
+import type {
+  CriterionScoreSheet,
+  RubricScoringProfile,
+} from './scoring/types.ts';
 
 export interface StudentAuditEntry {
   timestamp: string;
@@ -103,21 +106,36 @@ export interface StudentGroup {
   name: string;
   classId?: string; // classroom ID for class-scoped group evaluation in multi-class sessions
   studentIds: string[];
-  criterionScores: Record<string, number | null>; // criterionId -> level points (0 valid, null unscored)
-  directCriterionScores?: Record<string, number | null>; // criterionId -> exact integer points (0..maxPoints)
+  /** Canonical single source of truth for group criterion scores. */
+  scoreSheet?: CriterionScoreSheet;
+  /** @deprecated Legacy persistence mirror synchronized only at the scoring/legacyAdapter boundary. */
+  criterionScores: Record<string, number | null>;
+  /** @deprecated Legacy persistence mirror synchronized only at the scoring/legacyAdapter boundary. */
+  directCriterionScores?: Record<string, number | null>;
   groupNote: string;
   lastAppliedAt?: string;
+  /** @deprecated Derived score — compute on demand via scoringEngine; never synced into live state. */
   groupBookPresentationScore?: number | null;
+  /** @deprecated Derived score — compute on demand via scoringEngine; never synced into live state. */
   groupSpeakingExamScore?: number | null;
+  /** @deprecated Derived score — compute on demand via scoringEngine; never synced into live state. */
   groupContentScoreOutOf70?: number | null;
 }
 
 export interface StudentEvaluation {
   studentId: string;
-  criterionScores: Record<string, number | null>; // individual level points (0 valid, null unscored)
-  directCriterionScores?: Record<string, number | null>; // individual exact points (0..maxPoints)
-  groupCriterionScores?: Record<string, number | null>; // separate group level points (never overwrites individual)
-  groupDirectScores?: Record<string, number | null>; // separate group exact points
+  /** Canonical single source of truth for individual criterion scores. */
+  scoreSheet?: CriterionScoreSheet;
+  /** Canonical single source of truth for reflected group criterion scores. */
+  groupScoreSheet?: CriterionScoreSheet;
+  /** @deprecated Legacy persistence mirror synchronized only at the scoring/legacyAdapter boundary. */
+  criterionScores: Record<string, number | null>;
+  /** @deprecated Legacy persistence mirror synchronized only at the scoring/legacyAdapter boundary. */
+  directCriterionScores?: Record<string, number | null>;
+  /** @deprecated Legacy persistence mirror synchronized only at the scoring/legacyAdapter boundary. */
+  groupCriterionScores?: Record<string, number | null>;
+  /** @deprecated Legacy persistence mirror synchronized only at the scoring/legacyAdapter boundary. */
+  groupDirectScores?: Record<string, number | null>;
   groupNote?: string;
   groupId?: string;
   activeScoreSource?: 'individual' | 'group';
@@ -125,11 +143,17 @@ export interface StudentEvaluation {
   tags: string[];
   updatedAt: string;
   evaluatedViaGroup?: string; // group name if group evaluation was also recorded
-  bookPresentationScore?: number | null; // Kitap sunumu notu (100 üzerinden: İçerik 70 + %30 Konuşma)
-  speakingExamScore?: number | null; // Konuşma sınavı notu (100 üzerinden: 6 konuşma ölçütü toplamı)
-  contentScoreOutOf70?: number | null; // Kitap içeriği puanı (70 üzerinden)
+  /** @deprecated Derived score — compute on demand via scoringEngine; never synced into live state. */
+  bookPresentationScore?: number | null;
+  /** @deprecated Derived score — compute on demand via scoringEngine; never synced into live state. */
+  speakingExamScore?: number | null;
+  /** @deprecated Derived score — compute on demand via scoringEngine; never synced into live state. */
+  contentScoreOutOf70?: number | null;
+  /** @deprecated Derived score — compute on demand via scoringEngine; never synced into live state. */
   groupBookPresentationScore?: number | null;
+  /** @deprecated Derived score — compute on demand via scoringEngine; never synced into live state. */
   groupSpeakingExamScore?: number | null;
+  /** @deprecated Derived score — compute on demand via scoringEngine; never synced into live state. */
   groupContentScoreOutOf70?: number | null;
 }
 

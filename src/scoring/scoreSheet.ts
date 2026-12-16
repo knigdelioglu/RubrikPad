@@ -1,70 +1,47 @@
-import type {
-  DualEvaluationResult,
-  Rubric,
-  StudentEvaluation,
-} from '../types.ts';
+import type { Rubric, StudentEvaluation, StudentGroup } from '../types.ts';
 import type {
   CriterionScoreEntry,
   CriterionScoreSheet,
   ScoreSheetEditAction,
 } from './types.ts';
+import {
+  deriveGroupDualCacheFields,
+  deriveIndividualDualCacheFields,
+  hydrateScoreSheetFromLegacy,
+  isValidLegacyScoreValue,
+  readGroupScoreSheet,
+  readIndividualScoreSheet,
+  readMemberGroupScoreSheet,
+  serializeScoreSheetToLegacyMaps,
+} from './legacyAdapter.ts';
 
 /**
  * Checks whether a score value is a valid assigned number (0 is valid; null/undefined/NaN/Infinity is unscored).
  */
 export function isValidScoreValue(val: unknown): val is number {
-  return typeof val === 'number' && Number.isFinite(val) && val >= 0;
+  return isValidLegacyScoreValue(val);
 }
 
 /**
  * Builds a canonical single-source-of-truth CriterionScoreSheet from legacy paired maps.
- * Direct point overrides deterministically take precedence over rubric level points.
+ * Delegates to the boundary adapter (`legacyAdapter.ts`).
  */
 export function extractScoreSheet(
   criterionScores?: Record<string, number | null | undefined>,
   directCriterionScores?: Record<string, number | null | undefined>
 ): CriterionScoreSheet {
-  const sheet: CriterionScoreSheet = {};
-
-  if (criterionScores) {
-    for (const [criterionId, val] of Object.entries(criterionScores)) {
-      if (isValidScoreValue(val)) {
-        sheet[criterionId] = { kind: 'level', levelPoints: val };
-      }
-    }
-  }
-
-  if (directCriterionScores) {
-    for (const [criterionId, val] of Object.entries(directCriterionScores)) {
-      if (isValidScoreValue(val)) {
-        sheet[criterionId] = { kind: 'direct', points: val };
-      }
-    }
-  }
-
-  return sheet;
+  return hydrateScoreSheetFromLegacy(criterionScores, directCriterionScores);
 }
 
 /**
- * Serializes a canonical CriterionScoreSheet back into the paired persistence shape
- * so backups and existing record contracts remain 100% lossless and unambiguous.
+ * Serializes a canonical CriterionScoreSheet back into the paired persistence shape.
+ * Delegates to the boundary adapter (`legacyAdapter.ts`).
  */
 export function serializeScoreSheet(sheet: CriterionScoreSheet): {
   criterionScores: Record<string, number | null>;
   directCriterionScores: Record<string, number | null>;
 } {
-  const criterionScores: Record<string, number | null> = {};
-  const directCriterionScores: Record<string, number | null> = {};
-
-  for (const [criterionId, entry] of Object.entries(sheet)) {
-    if (entry.kind === 'direct') {
-      directCriterionScores[criterionId] = entry.points;
-    } else {
-      criterionScores[criterionId] = entry.levelPoints;
-    }
-  }
-
-  return { criterionScores, directCriterionScores };
+  return serializeScoreSheetToLegacyMaps(sheet);
 }
 
 /**
@@ -98,8 +75,44 @@ export function applyScoreSheetEdit(
 }
 
 /**
- * Merges a student's individual and group sheets cleanly when transitioning from group
- * authority to an individual edit (group scores take authority per criterion).
+ * Merges an individual sheet with a group sheet when transitioning from group
+ * authority to an individual edit (group entries take authority per criterion).
+ */
+export function mergeIndividualWithGroupSheet(
+  individualSheet: CriterionScoreSheet,
+  groupSheet: CriterionScoreSheet
+): CriterionScoreSheet {
+  return {
+    ...individualSheet,
+    ...groupSheet,
+  };
+}
+
+/**
+ * Compares two canonical CriterionScoreSheets across a rubric's criteria.
+ */
+export function areScoreSheetsEqualForRubric(
+  rubric: Rubric,
+  a: CriterionScoreSheet,
+  b: CriterionScoreSheet
+): boolean {
+  for (const crit of rubric.criteria) {
+    const entryA = a[crit.id];
+    const entryB = b[crit.id];
+    if (!entryA && !entryB) continue;
+    if (!entryA || !entryB) return false;
+    if (entryA.kind !== entryB.kind) return false;
+    if (entryA.kind === 'direct' && entryB.kind === 'direct') {
+      if (entryA.points !== entryB.points) return false;
+    } else if (entryA.kind === 'level' && entryB.kind === 'level') {
+      if (entryA.levelPoints !== entryB.levelPoints) return false;
+    }
+  }
+  return true;
+}
+
+/**
+ * @deprecated Prefer `mergeIndividualWithGroupSheet` operating directly on CriterionScoreSheet.
  */
 export function seedIndividualSheetFromGroup(
   rubric: Rubric,
@@ -134,6 +147,8 @@ export function seedIndividualSheetFromGroup(
 
 /**
  * Extracts individual and group canonical score sheets for a student evaluation.
+ * Always prefers canonical `scoreSheet` / `groupScoreSheet`, falling back to legacy maps
+ * solely via `legacyAdapter.ts`.
  */
 export function extractStudentScoreSheets(
   evaluation: StudentEvaluation | undefined
@@ -145,14 +160,8 @@ export function extractStudentScoreSheets(
   activeSource: 'individual' | 'group';
   effectiveSheet: CriterionScoreSheet;
 } {
-  const individualSheet = extractScoreSheet(
-    evaluation?.criterionScores,
-    evaluation?.directCriterionScores
-  );
-  const groupSheet = extractScoreSheet(
-    evaluation?.groupCriterionScores,
-    evaluation?.groupDirectScores
-  );
+  const individualSheet = readIndividualScoreSheet(evaluation);
+  const groupSheet = readMemberGroupScoreSheet(evaluation);
   const individualHasScores = Object.keys(individualSheet).length > 0;
   const groupHasScores = Object.keys(groupSheet).length > 0;
 
@@ -171,50 +180,12 @@ export function extractStudentScoreSheets(
 }
 
 /**
- * Single authoritative builder for legacy persisted dual-score cache fields on StudentEvaluation.
+ * Extracts a group's canonical CriterionScoreSheet.
  */
-export function deriveIndividualDualCacheFields(
-  dualResult: DualEvaluationResult | undefined
-): Pick<
-  StudentEvaluation,
-  'bookPresentationScore' | 'speakingExamScore' | 'contentScoreOutOf70'
-> {
-  if (!dualResult) {
-    return {
-      bookPresentationScore: undefined,
-      speakingExamScore: undefined,
-      contentScoreOutOf70: undefined,
-    };
-  }
-  return {
-    bookPresentationScore: dualResult.finalBookPresentationScoreOutOf100,
-    speakingExamScore: dualResult.finalSpeakingScoreOutOf100,
-    contentScoreOutOf70: dualResult.finalContentScoreOutOf70,
-  };
-}
-
-/**
- * Single authoritative builder for legacy persisted group dual-score cache fields.
- */
-export function deriveGroupDualCacheFields(
-  dualResult: DualEvaluationResult | undefined
-): {
-  groupBookPresentationScore: number | null | undefined;
-  groupSpeakingExamScore: number | null | undefined;
-  groupContentScoreOutOf70: number | null | undefined;
-} {
-  if (!dualResult) {
-    return {
-      groupBookPresentationScore: undefined,
-      groupSpeakingExamScore: undefined,
-      groupContentScoreOutOf70: undefined,
-    };
-  }
-  return {
-    groupBookPresentationScore: dualResult.finalBookPresentationScoreOutOf100,
-    groupSpeakingExamScore: dualResult.finalSpeakingScoreOutOf100,
-    groupContentScoreOutOf70: dualResult.finalContentScoreOutOf70,
-  };
+export function extractGroupScoreSheet(
+  group: StudentGroup | null | undefined
+): CriterionScoreSheet {
+  return readGroupScoreSheet(group);
 }
 
 export function getSheetEntry(
@@ -223,3 +194,5 @@ export function getSheetEntry(
 ): CriterionScoreEntry | undefined {
   return sheet[criterionId];
 }
+
+export { deriveIndividualDualCacheFields, deriveGroupDualCacheFields };

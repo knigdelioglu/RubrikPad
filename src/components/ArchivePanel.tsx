@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import type { Classroom, Student, Rubric, EvaluationSession } from '../types.ts';
 import { compareAcademicTerms, resolveSessionAcademicTerm } from '../utils/academicTermLogic.ts';
-import { generateSessionCsv, getCriterionEarnedPoints, getEffectiveSessionRubric, getStudentEvaluationBreakdown, isDualBookSpeakingRubric, sanitizeExportFilename } from '../utils/rubricLogic.ts';
+import { generateSessionCsv, getCriterionEarnedPoints, getEffectiveSessionRubric, getStudentEvaluationBreakdown, isDualBookSpeakingRubric, sanitizeExportFilename } from '../domain/index.ts';
 import { formatClassroomLabel } from '../utils/classroomLabel.ts';
 
 interface Props {

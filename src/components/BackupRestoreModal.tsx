@@ -10,8 +10,8 @@ import {
 import {
   MAX_BACKUP_JSON_BYTES,
   createVerifiedBackupBundle,
-  type AppDataState,
-} from '../utils/storageLayer.ts';
+} from '../storage/backupChecksum.ts';
+import type { AppDataState } from '../storage/types.ts';
 import {
   detectNativeAndroidEnvironment,
   parseAndVerifyRestoredBackupText,

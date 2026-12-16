@@ -17,7 +17,7 @@ import {
   MAX_NOTE_LENGTH,
   sanitizeObservationText,
   type ConsecutiveLowScoreReminder,
-} from '../../utils/rubricLogic.ts';
+} from '../../domain/index.ts';
 
 interface QuickObservationNoteModalProps {
   student: Student;

@@ -12,10 +12,8 @@ import type {
   Rubric,
   Student,
 } from '../types.ts';
-import {
-  computePayloadChecksum,
-  type AppDataState,
-} from './storageLayer.ts';
+import type { AppDataState } from '../storage/types.ts';
+import { computePayloadChecksum } from '../storage/backupChecksum.ts';
 import {
   buildSuggestedBackupFileName,
   parseAndVerifyRestoredBackupText,

@@ -196,7 +196,7 @@ test('normalizeClassroomBranchInput strips numbers/symbols and converts Turkish 
 
 test('archiving survives backup and excludes scores from active reports until restored', async () => {
   const { archiveEvaluationSession, partitionSessionsByArchiveStatus, getStudentProgressHistory } = await import('./rubricLogic.ts');
-  const { createVerifiedBackupBundle, verifyAndParseBackupBundle } = await import('./storageLayer.ts');
+  const { createVerifiedBackupBundle, verifyAndParseBackupBundle } = await import('../storage/backupChecksum.ts');
   const first = session('2026-10-01', 40);
   const second = session('2026-10-02', 80);
   const archived = archiveEvaluationSession(second);

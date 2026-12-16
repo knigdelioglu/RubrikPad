@@ -1,8 +1,5 @@
-import {
-  normalizeAndMigrateState,
-  unlockStorageWriteLock,
-  type AppDataState,
-} from '../utils/storageLayer.ts';
+import type { AppDataState } from './types.ts';
+import { normalizeAndMigrateState } from './stateNormalizer.ts';
 import {
   computeStateDelta,
   createDefaultDbBackend,
@@ -111,6 +108,10 @@ export class RubrikStorageEngine {
 
   isWriteLocked(): boolean {
     return this.writeLocked;
+  }
+
+  unlockWriteLock(): void {
+    this.writeLocked = false;
   }
 
   private enqueue<T>(task: () => Promise<T>): Promise<T> {
@@ -277,10 +278,9 @@ export class RubrikStorageEngine {
       try {
         const normalized = normalizeAndMigrateState(restoredState);
         const result = await this.backend.replaceAll(normalized);
-        unlockStorageWriteLock();
+        this.unlockWriteLock();
         retireLegacyLocalStorageBlobs();
 
-        this.writeLocked = false;
         this.lastCommittedState = normalized;
         this.currentRevision = result.revision;
 

@@ -15,7 +15,7 @@ import {
   getStudentEvaluationBreakdown,
   resolveDistributeScopeTarget,
   type DistributeScopeMode,
-} from '../../utils/rubricLogic.ts';
+} from '../../domain/index.ts';
 
 export type { DistributeScopeMode };
 

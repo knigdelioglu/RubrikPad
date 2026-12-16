@@ -33,7 +33,7 @@ import {
   splitTurkishFullName,
   validateClassroomRecord,
   validateStudentRecord,
-} from '../utils/rubricLogic.ts';
+} from '../domain/rubricMigration.ts';
 import {
   STANDARD_GRADE_LEVELS,
   STANDARD_SUBJECTS,

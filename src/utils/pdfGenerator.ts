@@ -16,11 +16,12 @@ import {
   getStudentProgressHistory,
   isDualBookSpeakingRubric,
   isScoreAssigned,
-} from './rubricLogic.ts';
+} from '../domain/index.ts';
 import {
   OUTPUT_ID_BOOK,
   OUTPUT_ID_SPEAKING,
   getOutputReportCriteria,
+  getOutputReportLegendNotes,
 } from '../scoring/index.ts';
 import {
   LIBERATION_MONO_REGULAR_TTF_BASE64,
@@ -29,7 +30,7 @@ import {
 import {
   loadInstitutionSettings,
   sanitizeInstitutionSettings,
-} from './storageLayer.ts';
+} from '../storage/preferences.ts';
 
 /**
  * Decodes a base64 string into a Uint8Array in both browser and Node environments.
@@ -474,10 +475,18 @@ export function generatePaginatedSessionPdfBytes(
     ? getOutputReportCriteria(effectiveRubric, OUTPUT_ID_SPEAKING)
     : [];
   const speakingCriteria = speakingReportEntries.map((entry) => entry.criterion);
-  const weightedDual = effectiveRubric.scoringMode === 'dual_weighted_book_and_speaking';
+  const speakingLegendNotes = isDualRubric
+    ? getOutputReportLegendNotes(effectiveRubric, OUTPUT_ID_SPEAKING)
+    : [];
   const speakingCodes = speakingReportEntries.map((entry) => entry.reportCode);
   const speakingStudentPages = includeSpeakingSection
-    ? chunkArray(sessionStudents, Math.min(rowsPerPage, maxRowsForLegend(speakingCriteria.length + (weightedDual ? 4 : 0))))
+    ? chunkArray(
+        sessionStudents,
+        Math.min(
+          rowsPerPage,
+          maxRowsForLegend(speakingCriteria.length + speakingLegendNotes.length * 2)
+        )
+      )
     : [];
   const bookStudentPages = includeBookSection ? studentPages : [];
   const totalPages = bookStudentPages.length + speakingStudentPages.length;
@@ -751,13 +760,9 @@ export function generatePaginatedSessionPdfBytes(
       legendY -= 10;
     });
 
-    if (weightedDual && (effectiveRubric.version ?? 0) < 8) {
-      pushTextOp(ops, '/F1', 7, 36, legendY, 'Konuşma notu ağırlıkları: K1 10, K5 15, K6 20, K7 20, K8 15, K9 15, K10 5.');
+    for (const noteLine of speakingLegendNotes) {
+      pushTextOp(ops, '/F1', 7, 36, legendY, noteLine);
       legendY -= 10;
-      if ((effectiveRubric.version ?? 0) >= 6) {
-        pushTextOp(ops, '/F1', 7, 36, legendY, 'Kısmen düzeyi: 5 puanlık ölçütte 3, 15 puanlık ölçütte 8 puan.');
-        legendY -= 10;
-      }
     }
     const headerDividerY = legendY - 2;
     ops.push(`0.75 w 36 ${headerDividerY} m 806 ${headerDividerY} l S`);

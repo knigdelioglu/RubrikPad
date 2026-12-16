@@ -16,7 +16,7 @@ import {
   saveThemeMode,
   getSystemPrefersDark,
   resolveEffectiveTheme,
-} from '../utils/storageLayer.ts';
+} from '../storage/preferences.ts';
 
 interface SettingsPanelProps {
   institutionSettings: InstitutionSettings;
