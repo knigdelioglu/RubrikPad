@@ -75,6 +75,7 @@ const AppShell: React.FC = () => {
     selectedSubject,
     institutionSettings,
     themeMode,
+    swipeGradingEnabled,
     isStorageHydrated,
     recoveryBanner,
     storageSaveError,
@@ -99,6 +100,7 @@ const AppShell: React.FC = () => {
     archiveSession,
     updateInstitutionSettings,
     updateThemeMode,
+    updateSwipeGradingEnabled,
     migrateExistingSpeakingScores,
   } = useAppState();
 
@@ -320,6 +322,8 @@ const AppShell: React.FC = () => {
             onDeleteSession={deleteSession}
             onArchiveSession={archiveSession}
             onNavigateTab={setActiveTab}
+            swipeGradingEnabled={swipeGradingEnabled}
+            onUpdateSwipeGradingEnabled={updateSwipeGradingEnabled}
           />
         )}
 
@@ -390,6 +394,8 @@ const AppShell: React.FC = () => {
               onUpdateSettings={updateInstitutionSettings}
               themeMode={themeMode}
               onUpdateThemeMode={updateThemeMode}
+              swipeGradingEnabled={swipeGradingEnabled}
+              onUpdateSwipeGradingEnabled={updateSwipeGradingEnabled}
               onMigrateSpeakingScores={migrateExistingSpeakingScores}
             />
           )}

@@ -220,3 +220,62 @@ export function __clearScoringEntryModeForTests(): void {
   }
 }
 
+export const SWIPE_GRADING_ENABLED_STORAGE_KEY =
+  'rubrikpad_swipe_grading_enabled_v1';
+
+let memorySwipeGradingEnabled = false;
+
+export function sanitizeSwipeGradingEnabled(raw: unknown): boolean {
+  return raw === true || raw === 'true' || raw === 1 || raw === '1';
+}
+
+export function loadSwipeGradingEnabled(): boolean {
+  if (typeof localStorage !== 'undefined') {
+    try {
+      const raw = localStorage.getItem(SWIPE_GRADING_ENABLED_STORAGE_KEY);
+      if (raw !== null) {
+        if (raw === 'true' || raw === 'false') {
+          const parsedBool = raw === 'true';
+          memorySwipeGradingEnabled = parsedBool;
+          return parsedBool;
+        }
+        const parsed = parseJsonSafelyWithoutPrototypePollution(raw);
+        const sanitized = sanitizeSwipeGradingEnabled(parsed);
+        memorySwipeGradingEnabled = sanitized;
+        return sanitized;
+      }
+    } catch {
+      // fall through to memory fallback
+    }
+  }
+  return memorySwipeGradingEnabled;
+}
+
+export function saveSwipeGradingEnabled(enabled: boolean): boolean {
+  const sanitized = sanitizeSwipeGradingEnabled(enabled);
+  memorySwipeGradingEnabled = sanitized;
+  if (typeof localStorage !== 'undefined') {
+    try {
+      localStorage.setItem(
+        SWIPE_GRADING_ENABLED_STORAGE_KEY,
+        sanitized ? 'true' : 'false'
+      );
+    } catch {
+      // ignore localStorage write errors
+    }
+  }
+  return sanitized;
+}
+
+export function __clearSwipeGradingEnabledForTests(): void {
+  memorySwipeGradingEnabled = false;
+  if (typeof localStorage !== 'undefined') {
+    try {
+      localStorage.removeItem(SWIPE_GRADING_ENABLED_STORAGE_KEY);
+    } catch {
+      // ignore
+    }
+  }
+}
+
+

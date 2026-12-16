@@ -105,6 +105,8 @@ export interface EvaluationWorkspaceProps {
   onNavigateTab?: (
     tab: 'evaluate' | 'classes' | 'rubrics' | 'reports' | 'settings'
   ) => void;
+  swipeGradingEnabled?: boolean;
+  onUpdateSwipeGradingEnabled?: (enabled: boolean) => void;
 }
 
 export interface PendingRubricChangeState {

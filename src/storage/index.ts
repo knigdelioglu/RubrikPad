@@ -27,6 +27,11 @@ export {
   saveScoringEntryMode,
   __clearScoringEntryModeForTests,
   type ScoringEntryMode,
+  SWIPE_GRADING_ENABLED_STORAGE_KEY,
+  sanitizeSwipeGradingEnabled,
+  loadSwipeGradingEnabled,
+  saveSwipeGradingEnabled,
+  __clearSwipeGradingEnabledForTests,
 } from './preferences.ts';
 
 export {

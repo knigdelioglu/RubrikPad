@@ -26,13 +26,17 @@ import {
 import type { AppDataState } from '../storage/types.ts';
 import {
   INSTITUTION_SETTINGS_STORAGE_KEY,
+  SWIPE_GRADING_ENABLED_STORAGE_KEY,
   THEME_MODE_STORAGE_KEY,
   getSystemPrefersDark,
   loadInstitutionSettings,
+  loadSwipeGradingEnabled,
   loadThemeMode,
   resolveEffectiveTheme,
+  sanitizeSwipeGradingEnabled,
   sanitizeThemeMode,
   saveInstitutionSettings,
+  saveSwipeGradingEnabled,
   saveThemeMode,
 } from '../storage/preferences.ts';
 import { appStorageEngine } from '../storage/index.ts';
@@ -73,6 +77,7 @@ export interface AppStateContextValue {
   // Settings & theme
   institutionSettings: InstitutionSettings;
   themeMode: ThemeMode;
+  swipeGradingEnabled: boolean;
 
   // Persistence status
   isStorageHydrated: boolean;
@@ -105,6 +110,7 @@ export interface AppStateContextValue {
   // Settings, migrations, and backup replacement
   updateInstitutionSettings: (nextSettings: InstitutionSettings) => void;
   updateThemeMode: (nextMode: ThemeMode) => void;
+  updateSwipeGradingEnabled: (enabled: boolean) => void;
   migrateExistingSpeakingScores: () => Promise<string>;
   replaceAllAppStateFromBackup: (
     restoredState: AppDataState
@@ -134,6 +140,9 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({
   const [institutionSettings, setInstitutionSettings] =
     useState<InstitutionSettings>(() => loadInstitutionSettings());
   const [themeMode, setThemeMode] = useState<ThemeMode>(() => loadThemeMode());
+  const [swipeGradingEnabled, setSwipeGradingEnabled] = useState<boolean>(() =>
+    loadSwipeGradingEnabled()
+  );
   const [systemPrefersDark, setSystemPrefersDark] = useState<boolean>(() =>
     getSystemPrefersDark()
   );
@@ -259,6 +268,10 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({
       }
       if (e.key === INSTITUTION_SETTINGS_STORAGE_KEY) {
         setInstitutionSettings(loadInstitutionSettings());
+        return;
+      }
+      if (e.key === SWIPE_GRADING_ENABLED_STORAGE_KEY) {
+        setSwipeGradingEnabled(sanitizeSwipeGradingEnabled(e.newValue));
       }
     };
 
@@ -336,6 +349,10 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({
 
   const updateThemeMode = useCallback((nextMode: ThemeMode) => {
     setThemeMode(saveThemeMode(nextMode));
+  }, []);
+
+  const updateSwipeGradingEnabled = useCallback((enabled: boolean) => {
+    setSwipeGradingEnabled(saveSwipeGradingEnabled(enabled));
   }, []);
 
   const migrateExistingSpeakingScores = useCallback(async (): Promise<string> => {
@@ -485,6 +502,7 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({
       selectedSubject: domainState.selectedSubject,
       institutionSettings,
       themeMode,
+      swipeGradingEnabled,
       isStorageHydrated,
       recoveryBanner,
       storageSaveError,
@@ -509,6 +527,7 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({
       archiveSession,
       updateInstitutionSettings,
       updateThemeMode,
+      updateSwipeGradingEnabled,
       migrateExistingSpeakingScores,
       replaceAllAppStateFromBackup,
     }),
@@ -519,6 +538,7 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({
       rubricCatalogSummaries,
       institutionSettings,
       themeMode,
+      swipeGradingEnabled,
       isStorageHydrated,
       recoveryBanner,
       storageSaveError,
@@ -543,6 +563,7 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({
       archiveSession,
       updateInstitutionSettings,
       updateThemeMode,
+      updateSwipeGradingEnabled,
       migrateExistingSpeakingScores,
       replaceAllAppStateFromBackup,
     ]

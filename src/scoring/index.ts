@@ -89,3 +89,23 @@ export {
   type DeductStepAction,
   type DeductDraftEvaluationSummary,
 } from './deductMode.ts';
+
+export {
+  SWIPE_HORIZONTAL_THRESHOLD_PX,
+  SWIPE_UP_THRESHOLD_PX,
+  SWIPE_VELOCITY_THRESHOLD_PX_PER_MS,
+  SWIPE_VELOCITY_MIN_DISTANCE_PX,
+  SWIPE_MAX_ROTATION_DEG,
+  resolveSwipeDirectionMapping,
+  classifySwipeGesture,
+  resolveActiveSwipeCriterionIndex,
+  classifyEntryToSwipeSegment,
+  getSwipeDeckProgress,
+  type SwipeDirection,
+  type SwipeDirectionTarget,
+  type SwipeCriterionMapping,
+  type SwipeGestureResult,
+  type SwipeSegmentState,
+  type SwipeDeckProgress,
+} from './swipeMode.ts';
+

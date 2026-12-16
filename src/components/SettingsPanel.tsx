@@ -8,12 +8,15 @@ import {
   Moon,
   Sun,
   Monitor,
+  Layers,
 } from 'lucide-react';
 import type { InstitutionSettings, ThemeMode } from '../types.ts';
 import {
   sanitizeInstitutionSettings,
   loadThemeMode,
   saveThemeMode,
+  loadSwipeGradingEnabled,
+  saveSwipeGradingEnabled,
   getSystemPrefersDark,
   resolveEffectiveTheme,
 } from '../storage/preferences.ts';
@@ -23,6 +26,8 @@ interface SettingsPanelProps {
   onUpdateSettings: (nextSettings: InstitutionSettings) => void;
   themeMode?: ThemeMode;
   onUpdateThemeMode?: (nextMode: ThemeMode) => void;
+  swipeGradingEnabled?: boolean;
+  onUpdateSwipeGradingEnabled?: (enabled: boolean) => void;
   onMigrateSpeakingScores?: () => Promise<string>;
 }
 
@@ -31,6 +36,8 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
   onUpdateSettings,
   themeMode: controlledThemeMode,
   onUpdateThemeMode,
+  swipeGradingEnabled: controlledSwipeGradingEnabled,
+  onUpdateSwipeGradingEnabled,
   onMigrateSpeakingScores,
 }) => {
   const [schoolName, setSchoolName] = useState<string>(
@@ -45,6 +52,8 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
   const [localThemeMode, setLocalThemeMode] = useState<ThemeMode>(() =>
     loadThemeMode()
   );
+  const [localSwipeGradingEnabled, setLocalSwipeGradingEnabled] =
+    useState<boolean>(() => loadSwipeGradingEnabled());
   const [systemPrefersDark, setSystemPrefersDark] = useState<boolean>(() =>
     getSystemPrefersDark()
   );
@@ -53,6 +62,8 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
   const [migrationNotice, setMigrationNotice] = useState<string | null>(null);
 
   const activeThemeMode: ThemeMode = controlledThemeMode ?? localThemeMode;
+  const activeSwipeGradingEnabled: boolean =
+    controlledSwipeGradingEnabled ?? localSwipeGradingEnabled;
   const effectiveTheme = resolveEffectiveTheme(
     activeThemeMode,
     systemPrefersDark
@@ -141,6 +152,16 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
     } else {
       handleSetThemeMode('system');
     }
+  };
+
+  const handleToggleSwipeGrading = () => {
+    const nextValue = !activeSwipeGradingEnabled;
+    if (onUpdateSwipeGradingEnabled) {
+      onUpdateSwipeGradingEnabled(nextValue);
+      return;
+    }
+    const saved = saveSwipeGradingEnabled(nextValue);
+    setLocalSwipeGradingEnabled(saved);
   };
 
   const handleFieldChange = (
@@ -367,6 +388,76 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
               </span>
             </button>
           </div>
+        </div>
+      </section>
+
+      {/* Puanlama Akışı — Kart Kaydırma Modu */}
+      <section
+        aria-label="Kart Kaydırma ile Hızlı Puanlama Ayarı"
+        data-testid="settings-swipe-grading-card"
+        className="bg-white border border-slate-200 rounded-2xl p-6 shadow-xs space-y-4"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3">
+          <div className="flex items-center gap-2">
+            <Layers className="w-4 h-4 text-blue-900" />
+            <h2 className="text-sm font-bold text-slate-900">
+              Kart Kaydırma ile Hızlı Puanlama
+            </h2>
+          </div>
+
+          <span
+            data-testid="settings-swipe-grading-status"
+            className="text-xs font-semibold text-slate-600"
+          >
+            {activeSwipeGradingEnabled ? 'Aktif: Kart Kaydırma' : 'Aktif: Standart Akış'}
+          </span>
+        </div>
+
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="space-y-1.5">
+            <div className="text-xs font-bold text-slate-900">
+              Tek Kart Odaklı Kaydırma Akışı
+            </div>
+            <p className="text-[11px] text-slate-600 leading-relaxed">
+              Açıldığında bireysel değerlendirme ekranında aynı anda yalnızca 1
+              öğrenci ve 1 ölçüt kartı görünür. Kartı sola, yukarı veya sağa tek
+              hamlede kaydırarak (ya da yön tuşlarıyla) tüm ölçütleri saniyeler
+              içinde tamamlayabilirsiniz. Mevcut puanlarınız korunur.
+            </p>
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pt-1 text-[11px] font-semibold text-slate-600">
+              <span className="text-rose-700">← Sola: Eksik</span>
+              <span aria-hidden="true" className="text-slate-300">·</span>
+              <span className="text-amber-700">↑ Yukarı: Orta</span>
+              <span aria-hidden="true" className="text-slate-300">·</span>
+              <span className="text-emerald-700">→ Sağa: Tam Puan</span>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            role="switch"
+            aria-checked={activeSwipeGradingEnabled}
+            aria-label="Kart Kaydırma Modu"
+            data-testid="settings-swipe-grading-toggle"
+            onClick={handleToggleSwipeGrading}
+            className={`relative inline-flex h-8 w-15 shrink-0 items-center rounded-full border transition-colors cursor-pointer ${
+              activeSwipeGradingEnabled
+                ? 'bg-blue-900 border-blue-950'
+                : 'bg-slate-200 border-slate-300'
+            }`}
+          >
+            <span
+              className={`theme-switch-thumb inline-flex h-6 w-6 transform items-center justify-center rounded-full bg-white text-slate-900 shadow-xs transition-transform ${
+                activeSwipeGradingEnabled ? 'translate-x-7.5' : 'translate-x-1'
+              }`}
+            >
+              <Layers
+                className={`w-3.5 h-3.5 ${
+                  activeSwipeGradingEnabled ? 'text-blue-900' : 'text-slate-500'
+                }`}
+              />
+            </span>
+          </button>
         </div>
       </section>
 

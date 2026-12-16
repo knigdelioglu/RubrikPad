@@ -1,5 +1,6 @@
 import React, { Suspense, lazy } from 'react';
 import { IndividualEvaluationView } from './evaluation/IndividualEvaluationView.tsx';
+import { SwipeCardEvaluationView } from './evaluation/SwipeCardEvaluationView.tsx';
 import { ClassScoreDistributeBar } from './evaluation/ClassScoreDistributeBar.tsx';
 import { SessionEmptyLauncher } from './evaluation/SessionEmptyLauncher.tsx';
 import {
@@ -106,6 +107,20 @@ export const EvaluationWorkspace: React.FC<EvaluationWorkspaceProps> = (
             />
           )}
         </Suspense>
+      </>
+    );
+  }
+
+  if (props.swipeGradingEnabled && activeSession.mode === 'individual') {
+    return (
+      <>
+        <div className="sr-only" role="status" aria-live="polite">
+          {controller.statusAnnouncement}
+        </div>
+        <SwipeCardEvaluationView
+          controller={controller}
+          onExitSwipeMode={() => props.onUpdateSwipeGradingEnabled?.(false)}
+        />
       </>
     );
   }
