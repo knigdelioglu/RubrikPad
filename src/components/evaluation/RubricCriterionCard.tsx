@@ -40,7 +40,7 @@ export const RubricViewModeToggle: React.FC<RubricViewModeToggleProps> = ({
 }) => {
   return (
     <div
-      className="inline-flex items-center rounded-xl bg-slate-100 p-0.5 border border-slate-200 shrink-0"
+      className="ink-segment-track inline-flex items-center shrink-0 gap-0.5"
       role="group"
       aria-label="Görünüm"
     >
@@ -49,10 +49,8 @@ export const RubricViewModeToggle: React.FC<RubricViewModeToggleProps> = ({
         onClick={() => onChangeViewMode('detailed')}
         aria-pressed={viewMode === 'detailed'}
         aria-label="Detay"
-        className={`w-8 h-8 rounded-lg flex items-center justify-center transition-all cursor-pointer ${
-          viewMode === 'detailed'
-            ? 'bg-slate-900 text-white shadow-xs'
-            : 'text-slate-600 hover:text-slate-950 hover:bg-white/70'
+        className={`w-8 h-8 flex items-center justify-center transition-colors cursor-pointer ${
+          viewMode === 'detailed' ? 'ink-segment-active' : 'ink-segment-idle'
         }`}
       >
         <LayoutGrid className="w-3.5 h-3.5" />
@@ -62,10 +60,8 @@ export const RubricViewModeToggle: React.FC<RubricViewModeToggleProps> = ({
         onClick={() => onChangeViewMode('compact')}
         aria-pressed={viewMode === 'compact'}
         aria-label="Hızlı"
-        className={`w-8 h-8 rounded-lg flex items-center justify-center transition-all cursor-pointer ${
-          viewMode === 'compact'
-            ? 'bg-slate-900 text-white shadow-xs'
-            : 'text-slate-600 hover:text-slate-950 hover:bg-white/70'
+        className={`w-8 h-8 flex items-center justify-center transition-colors cursor-pointer ${
+          viewMode === 'compact' ? 'ink-segment-active' : 'ink-segment-idle'
         }`}
       >
         <List className="w-3.5 h-3.5" />
@@ -98,10 +94,8 @@ export const CriterionFocusToolbar: React.FC<CriterionFocusToolbarProps> = ({
         onClick={onToggleFocusMode}
         aria-pressed={focusModeEnabled}
         data-testid="toggle-criterion-focus-mode"
-        className={`px-2.5 py-1.5 rounded-xl text-xs font-bold border cursor-pointer min-h-[34px] flex items-center gap-1.5 ${
-          focusModeEnabled
-            ? 'bg-slate-900 text-white border-slate-950 shadow-xs'
-            : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+        className={`px-2.5 py-1.5 text-xs font-semibold cursor-pointer min-h-[34px] flex items-center gap-1.5 whitespace-nowrap ${
+          focusModeEnabled ? 'ink-btn-primary' : 'ink-btn-secondary'
         }`}
       >
         <Focus className="w-3.5 h-3.5" />
@@ -110,7 +104,7 @@ export const CriterionFocusToolbar: React.FC<CriterionFocusToolbarProps> = ({
 
       {focusModeEnabled && (
         <div
-          className="inline-flex items-center rounded-xl bg-slate-100 p-0.5 border border-slate-200"
+          className="ink-segment-track inline-flex items-center gap-0.5"
           role="group"
           aria-label="Odak Görünümü"
         >
@@ -120,10 +114,10 @@ export const CriterionFocusToolbar: React.FC<CriterionFocusToolbarProps> = ({
             aria-pressed={focusDisplayMode === 'hide_others'}
             aria-label="Gizle"
             data-testid="focus-mode-hide-others-btn"
-            className={`w-7 h-7 rounded-lg flex items-center justify-center cursor-pointer ${
+            className={`w-7 h-7 flex items-center justify-center cursor-pointer ${
               focusDisplayMode === 'hide_others'
-                ? 'bg-slate-900 text-white shadow-2xs'
-                : 'bg-transparent text-slate-600 hover:text-slate-950 hover:bg-white/70'
+                ? 'ink-segment-active'
+                : 'ink-segment-idle'
             }`}
           >
             <EyeOff className="w-3.5 h-3.5" />
@@ -134,10 +128,10 @@ export const CriterionFocusToolbar: React.FC<CriterionFocusToolbarProps> = ({
             aria-pressed={focusDisplayMode === 'dim_others'}
             aria-label="Karart"
             data-testid="focus-mode-dim-others-btn"
-            className={`w-7 h-7 rounded-lg flex items-center justify-center cursor-pointer ${
+            className={`w-7 h-7 flex items-center justify-center cursor-pointer ${
               focusDisplayMode === 'dim_others'
-                ? 'bg-slate-900 text-white shadow-2xs'
-                : 'bg-transparent text-slate-600 hover:text-slate-950 hover:bg-white/70'
+                ? 'ink-segment-active'
+                : 'ink-segment-idle'
             }`}
           >
             <Eye className="w-3.5 h-3.5" />
@@ -190,7 +184,7 @@ export const FocusModeStepperBar: React.FC<FocusModeStepperBarProps> = ({
   return (
     <div
       data-testid="focus-mode-stepper-bar"
-      className="bg-slate-50 border border-slate-200 rounded-2xl p-2.5 flex items-center gap-2 shadow-2xs"
+      className="folio-inset p-2 flex items-center gap-2"
     >
       <button
         type="button"
@@ -198,7 +192,7 @@ export const FocusModeStepperBar: React.FC<FocusModeStepperBarProps> = ({
         onClick={onPrevStep}
         aria-label="Önceki"
         data-testid="focus-prev-criterion-btn"
-        className="w-9 h-9 rounded-xl bg-white border border-slate-200 text-slate-800 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center cursor-pointer shrink-0 shadow-2xs"
+        className="ink-btn-secondary w-9 h-9 disabled:opacity-35 disabled:cursor-not-allowed flex items-center justify-center cursor-pointer shrink-0"
       >
         <ChevronLeft className="w-4 h-4" />
       </button>
@@ -217,26 +211,22 @@ export const FocusModeStepperBar: React.FC<FocusModeStepperBarProps> = ({
             aria-selected={step.isActive}
             data-testid={`focus-step-pill-${step.index}`}
             onClick={() => onSelectStep(step.index)}
-            className={`h-[34px] max-w-[144px] px-2.5 rounded-xl text-xs font-bold border cursor-pointer flex items-center justify-between gap-1.5 shrink-0 ${
+            className={`h-[34px] max-w-[152px] px-2.5 rounded-[3px] text-xs font-semibold border cursor-pointer flex items-center justify-between gap-1.5 shrink-0 transition-colors ${
               step.isActive
-                ? 'bg-slate-900 text-white border-slate-950 shadow-2xs'
+                ? 'bg-[var(--ink-primary)] text-[var(--paper-sheet)] border-[var(--ink-primary)]'
                 : step.isScored
-                ? 'bg-emerald-50 text-emerald-900 border-emerald-300 hover:border-emerald-500'
-                : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-white hover:text-slate-900'
+                ? 'bg-[var(--accent-pine-soft)] text-[var(--accent-pine)] border-[var(--accent-pine-rule)]'
+                : 'bg-[var(--paper-sheet)] text-[var(--ink-secondary)] border-[var(--ink-rule)] hover:border-[var(--ink-primary)] hover:text-[var(--ink-primary)]'
             }`}
           >
             <span className="flex items-center gap-1 min-w-0 flex-1 overflow-hidden">
-              <span className="font-mono-num shrink-0">{step.numberLabel}</span>
+              <span className="font-mono-num shrink-0 opacity-75">
+                {step.numberLabel}
+              </span>
               <span className="truncate">{step.title}</span>
             </span>
             {step.isScored && step.scoreLabel ? (
-              <span
-                className={`font-mono-num text-[10px] px-1 py-0.5 rounded flex items-center gap-0.5 shrink-0 ${
-                  step.isActive
-                    ? 'bg-slate-800 text-slate-100'
-                    : 'bg-emerald-100 text-emerald-900'
-                }`}
-              >
+              <span className="font-mono-num text-[10px] flex items-center gap-0.5 shrink-0 opacity-90">
                 <Check className="w-2.5 h-2.5 stroke-[2.5]" />
                 {step.scoreLabel}
               </span>
@@ -245,7 +235,7 @@ export const FocusModeStepperBar: React.FC<FocusModeStepperBarProps> = ({
         ))}
       </div>
 
-      <span className="font-mono-num text-xs font-bold text-slate-500 shrink-0 hidden sm:inline">
+      <span className="font-mono-num text-xs font-semibold text-[var(--ink-muted)] shrink-0 hidden sm:inline">
         {completedCount}/{totalCount}
       </span>
 
@@ -255,7 +245,7 @@ export const FocusModeStepperBar: React.FC<FocusModeStepperBarProps> = ({
         onClick={onNextStep}
         aria-label="Sonraki"
         data-testid="focus-next-criterion-btn"
-        className="w-9 h-9 rounded-xl bg-slate-900 border border-slate-950 text-white hover:bg-slate-950 disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center cursor-pointer shrink-0 shadow-2xs"
+        className="ink-btn-primary w-9 h-9 disabled:opacity-35 disabled:cursor-not-allowed flex items-center justify-center cursor-pointer shrink-0"
       >
         <ChevronRight className="w-4 h-4" />
       </button>
@@ -264,7 +254,7 @@ export const FocusModeStepperBar: React.FC<FocusModeStepperBarProps> = ({
         type="button"
         onClick={onExitFocusMode}
         aria-label="Kapat"
-        className="w-9 h-9 rounded-xl bg-white border border-slate-200 hover:bg-slate-100 text-slate-600 flex items-center justify-center cursor-pointer shrink-0"
+        className="ink-btn-secondary w-9 h-9 flex items-center justify-center cursor-pointer shrink-0"
       >
         <X className="w-4 h-4" />
       </button>
@@ -286,11 +276,11 @@ export function getScoreLevelVisualTheme(
   summaryPill: string;
 } {
   const calmUnselectedCard =
-    'bg-slate-50/90 border-slate-200 hover:border-slate-900/60 hover:bg-white text-slate-800';
+    'bg-[var(--paper-recessed)]/60 border-[var(--ink-rule)] hover:border-[var(--ink-primary)] hover:bg-[var(--paper-sheet)] text-[var(--ink-primary)]';
   const calmUnselectedBadge =
-    'bg-white text-slate-800 border border-slate-300';
+    'bg-[var(--paper-sheet)] text-[var(--ink-primary)] border border-[var(--ink-rule-strong)]';
   const calmCompactUnselected =
-    'bg-transparent text-slate-500 hover:text-slate-900 hover:bg-white/70 font-medium';
+    'bg-transparent text-[var(--ink-secondary)] border-[var(--ink-rule)] hover:text-[var(--ink-primary)] hover:bg-[var(--paper-sheet)] font-medium';
 
   if (points <= 0) {
     return {
@@ -298,11 +288,13 @@ export function getScoreLevelVisualTheme(
       unselectedCard: calmUnselectedCard,
       unselectedBadge: calmUnselectedBadge,
       selectedCard:
-        'bg-slate-100 border-2 border-slate-800 text-slate-950 shadow-xs ring-2 ring-slate-800/15',
-      selectedBadge: 'bg-slate-800 text-white',
+        'bg-[var(--paper-recessed)] border-2 border-[var(--ink-primary)] text-[var(--ink-primary)]',
+      selectedBadge: 'bg-[var(--ink-primary)] text-[var(--paper-sheet)]',
       compactUnselected: calmCompactUnselected,
-      compactSelected: 'bg-slate-900 text-white font-bold shadow-xs',
-      summaryPill: 'bg-slate-200 text-slate-900 border-slate-400',
+      compactSelected:
+        'bg-[var(--ink-primary)] text-[var(--paper-sheet)] border-[var(--ink-primary)] font-bold',
+      summaryPill:
+        'bg-[var(--paper-recessed)] text-[var(--ink-primary)] border-[var(--ink-rule-strong)]',
     };
   }
 
@@ -314,11 +306,13 @@ export function getScoreLevelVisualTheme(
       unselectedCard: calmUnselectedCard,
       unselectedBadge: calmUnselectedBadge,
       selectedCard:
-        'bg-slate-50 border-2 border-slate-900 text-slate-950 shadow-xs ring-2 ring-slate-900/15',
-      selectedBadge: 'bg-slate-900 text-white',
+        'bg-[var(--accent-pine-soft)] border-2 border-[var(--accent-pine)] text-[var(--ink-primary)]',
+      selectedBadge: 'bg-[var(--accent-pine)] text-[#FAF6EE]',
       compactUnselected: calmCompactUnselected,
-      compactSelected: 'bg-slate-900 text-white font-bold shadow-xs',
-      summaryPill: 'bg-slate-900 text-white border-slate-950',
+      compactSelected:
+        'bg-[var(--accent-pine)] text-[#FAF6EE] border-[var(--accent-pine)] font-bold',
+      summaryPill:
+        'bg-[var(--accent-pine)] text-[#FAF6EE] border-[var(--accent-pine)]',
     };
   }
 
@@ -328,11 +322,13 @@ export function getScoreLevelVisualTheme(
       unselectedCard: calmUnselectedCard,
       unselectedBadge: calmUnselectedBadge,
       selectedCard:
-        'bg-slate-100 border-2 border-slate-700 text-slate-950 shadow-xs ring-2 ring-slate-700/15',
-      selectedBadge: 'bg-slate-700 text-white',
+        'bg-[var(--paper-recessed)] border-2 border-[var(--ink-secondary)] text-[var(--ink-primary)]',
+      selectedBadge: 'bg-[var(--ink-secondary)] text-[var(--paper-sheet)]',
       compactUnselected: calmCompactUnselected,
-      compactSelected: 'bg-slate-900 text-white font-bold shadow-xs',
-      summaryPill: 'bg-slate-100 text-slate-900 border-slate-300',
+      compactSelected:
+        'bg-[var(--ink-primary)] text-[var(--paper-sheet)] border-[var(--ink-primary)] font-bold',
+      summaryPill:
+        'bg-[var(--paper-recessed)] text-[var(--ink-primary)] border-[var(--ink-rule-strong)]',
     };
   }
 
@@ -342,11 +338,13 @@ export function getScoreLevelVisualTheme(
       unselectedCard: calmUnselectedCard,
       unselectedBadge: calmUnselectedBadge,
       selectedCard:
-        'bg-slate-50 border-2 border-slate-800 text-slate-950 shadow-xs ring-2 ring-slate-800/15',
-      selectedBadge: 'bg-slate-800 text-white',
+        'bg-[var(--paper-recessed)] border-2 border-[var(--ink-primary)] text-[var(--ink-primary)]',
+      selectedBadge: 'bg-[var(--ink-primary)] text-[var(--paper-sheet)]',
       compactUnselected: calmCompactUnselected,
-      compactSelected: 'bg-slate-900 text-white font-bold shadow-xs',
-      summaryPill: 'bg-slate-100 text-slate-900 border-slate-300',
+      compactSelected:
+        'bg-[var(--ink-primary)] text-[var(--paper-sheet)] border-[var(--ink-primary)] font-bold',
+      summaryPill:
+        'bg-[var(--paper-recessed)] text-[var(--ink-primary)] border-[var(--ink-rule-strong)]',
     };
   }
 
@@ -355,11 +353,13 @@ export function getScoreLevelVisualTheme(
     unselectedCard: calmUnselectedCard,
     unselectedBadge: calmUnselectedBadge,
     selectedCard:
-      'bg-slate-50 border-2 border-slate-900 text-slate-950 shadow-xs ring-2 ring-slate-900/15',
-    selectedBadge: 'bg-slate-900 text-white',
+      'bg-[var(--accent-pine-soft)] border-2 border-[var(--accent-pine)] text-[var(--ink-primary)]',
+    selectedBadge: 'bg-[var(--accent-pine)] text-[#FAF6EE]',
     compactUnselected: calmCompactUnselected,
-    compactSelected: 'bg-slate-900 text-white font-bold shadow-xs',
-    summaryPill: 'bg-slate-100 text-slate-900 border-slate-300',
+    compactSelected:
+      'bg-[var(--ink-primary)] text-[var(--paper-sheet)] border-[var(--ink-primary)] font-bold',
+    summaryPill:
+      'bg-[var(--paper-recessed)] text-[var(--ink-primary)] border-[var(--ink-rule-strong)]',
   };
 }
 
@@ -475,25 +475,25 @@ export const RubricCriterionCard: React.FC<RubricCriterionCardProps> = ({
         data-testid={`dimmed-criterion-card-${criterionIndex}`}
         data-criterion-id={criterion.id}
         onClick={() => onFocusSelect?.()}
-        className="px-5 sm:px-6 py-3.5 bg-slate-50/70 opacity-45 hover:opacity-90 transition-all cursor-pointer flex items-center justify-between gap-2.5 select-none"
+        className="px-4 sm:px-5 py-3 bg-[var(--paper-recessed)]/45 opacity-55 hover:opacity-95 transition-opacity cursor-pointer flex items-center justify-between gap-2.5 select-none"
       >
-        <div className="flex items-center gap-2.5 min-w-0">
-          <span className="font-mono-num text-xs font-semibold text-slate-400 shrink-0">
+        <div className="flex items-baseline gap-2.5 min-w-0">
+          <span className="font-mono-num text-xs font-medium text-[var(--ink-muted)] shrink-0">
             {String(criterionIndex + 1).padStart(2, '0')}
           </span>
-          <span className="text-sm font-bold text-slate-800 truncate">
+          <span className="text-sm font-semibold text-[var(--ink-primary)] truncate">
             {criterion.title}
           </span>
-          <span className="font-mono-num text-xs font-semibold text-slate-400 shrink-0">
+          <span className="font-mono-num text-xs text-[var(--ink-muted)] shrink-0">
             {critMaxPts}
           </span>
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
-          <span className="font-mono-num text-sm font-bold text-slate-900">
+          <span className="font-mono-num text-sm font-semibold text-[var(--ink-primary)]">
             {earnedPoints !== null ? earnedPoints : '—'}
           </span>
-          <ChevronRight className="w-4 h-4 text-slate-400" />
+          <ChevronRight className="w-4 h-4 text-[var(--ink-muted)]" />
         </div>
       </div>
     );
@@ -507,18 +507,18 @@ export const RubricCriterionCard: React.FC<RubricCriterionCardProps> = ({
           : `criterion-card-${criterionIndex}`
       }
       data-criterion-id={criterion.id}
-      className={`px-5 sm:px-6 py-4 transition-colors ${
+      className={`px-4 sm:px-5 py-4 transition-colors ${
         isDeductMode
           ? deductionInfo?.isDeducted
-            ? 'bg-rose-50/70 ring-inset ring-1 ring-rose-200'
+            ? 'bg-[var(--accent-carmine-soft)]'
             : isFocusedStage
-            ? 'bg-slate-50/60 ring-2 ring-slate-900/10'
-            : 'bg-white hover:bg-slate-50/50'
+            ? 'bg-[var(--paper-recessed)]/60'
+            : 'bg-transparent hover:bg-[var(--paper-hover)]/50'
           : isAnswered
-          ? 'bg-emerald-50/60 ring-inset ring-1 ring-emerald-200'
+          ? 'bg-[var(--accent-pine-soft)]/70'
           : isFocusedStage
-          ? 'bg-slate-50/60 ring-2 ring-slate-900/10'
-          : 'bg-white hover:bg-slate-50/35'
+          ? 'bg-[var(--paper-recessed)]/60'
+          : 'bg-transparent hover:bg-[var(--paper-hover)]/45'
       }`}
     >
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3.5 lg:gap-5">
@@ -530,28 +530,28 @@ export const RubricCriterionCard: React.FC<RubricCriterionCardProps> = ({
               onClick={() => onStepDownDeduct?.(criterion.id)}
               data-testid={`deduct-criterion-trigger-${criterionIndex}`}
               aria-label={criterion.title}
-              className="w-full text-left space-y-1 rounded-lg cursor-pointer group"
+              className="w-full text-left space-y-1 cursor-pointer group"
             >
-              <div className="text-sm sm:text-[15px] leading-snug flex flex-wrap items-center gap-1.5">
-                <span className="font-mono-num text-xs font-semibold text-slate-400">
+              <div className="text-sm sm:text-[15px] leading-snug flex flex-wrap items-baseline gap-2">
+                <span className="font-mono-num text-xs font-medium text-[var(--ink-muted)]">
                   {String(criterionIndex + 1).padStart(2, '0')}
                 </span>
-                <span className="font-bold text-slate-900 group-hover:text-blue-900 transition-colors">
+                <span className="font-semibold text-[var(--ink-primary)] group-hover:text-[var(--accent-stamp)] transition-colors">
                   {criterion.title}
                 </span>
-                <span className="font-mono-num text-xs font-semibold text-slate-400">
+                <span className="font-mono-num text-xs text-[var(--ink-muted)]">
                   {isCompositeRubric ? critMaxPts : `%${critMaxPts}`}
                 </span>
                 {deductionInfo?.isDeducted && (
                   <span
                     data-testid={`criterion-deduction-badge-${criterionIndex}`}
-                    className="inline-flex items-center rounded-md bg-rose-100 border border-rose-200 px-1.5 py-0.5 font-mono-num text-xs font-extrabold text-rose-700"
+                    className="font-mono-num text-xs font-bold text-[var(--accent-carmine)]"
                   >
                     {deductionInfo.formattedDeduction}
                   </span>
                 )}
                 {isScoreAssigned(reflectedGroupPoints) && (
-                  <span className="inline-flex items-center gap-1 font-mono-num text-[11px] font-semibold text-slate-600 bg-slate-100 border border-slate-200 px-1.5 py-0.5 rounded-md">
+                  <span className="inline-flex items-center gap-1 font-mono-num text-[11px] font-medium text-[var(--ink-muted)]">
                     <Users className="w-3 h-3" />
                     {reflectedGroupPoints}
                   </span>
@@ -559,12 +559,12 @@ export const RubricCriterionCard: React.FC<RubricCriterionCardProps> = ({
               </div>
 
               {criterionSubtitle && (
-                <p className="text-xs text-slate-500 leading-relaxed">
+                <p className="text-xs text-[var(--ink-secondary)] leading-relaxed pl-6">
                   {criterionSubtitle}
                 </p>
               )}
               {secondaryContribution && (
-                <p className="font-mono-num text-[11px] text-slate-500">
+                <p className="font-mono-num text-[11px] text-[var(--ink-muted)] pl-6">
                   {deductionInfo?.effectiveEarnedPoints ?? '—'}/{critMaxPts} ·{' '}
                   {secondaryContribution.earned ?? '—'}/
                   {secondaryContribution.maximum}
@@ -573,18 +573,18 @@ export const RubricCriterionCard: React.FC<RubricCriterionCardProps> = ({
             </button>
           ) : (
             <>
-              <div className="text-sm sm:text-[15px] leading-snug flex flex-wrap items-center gap-1.5">
-                <span className="font-mono-num text-xs font-semibold text-slate-400">
+              <div className="text-sm sm:text-[15px] leading-snug flex flex-wrap items-baseline gap-2">
+                <span className="font-mono-num text-xs font-medium text-[var(--ink-muted)]">
                   {String(criterionIndex + 1).padStart(2, '0')}
                 </span>
-                <span className="font-bold text-slate-900">
+                <span className="font-semibold text-[var(--ink-primary)]">
                   {criterion.title}
                 </span>
-                <span className="font-mono-num text-xs font-semibold text-slate-400">
+                <span className="font-mono-num text-xs text-[var(--ink-muted)]">
                   {isCompositeRubric ? critMaxPts : `%${critMaxPts}`}
                 </span>
                 {isScoreAssigned(reflectedGroupPoints) && (
-                  <span className="inline-flex items-center gap-1 font-mono-num text-[11px] font-semibold text-slate-600 bg-slate-100 border border-slate-200 px-1.5 py-0.5 rounded-md">
+                  <span className="inline-flex items-center gap-1 font-mono-num text-[11px] font-medium text-[var(--ink-muted)]">
                     <Users className="w-3 h-3" />
                     {reflectedGroupPoints}
                   </span>
@@ -592,12 +592,12 @@ export const RubricCriterionCard: React.FC<RubricCriterionCardProps> = ({
               </div>
 
               {criterionSubtitle && (
-                <p className="text-xs text-slate-500 leading-relaxed">
+                <p className="text-xs text-[var(--ink-secondary)] leading-relaxed pl-6">
                   {criterionSubtitle}
                 </p>
               )}
               {secondaryContribution && (
-                <p className="font-mono-num text-[11px] text-slate-500">
+                <p className="font-mono-num text-[11px] text-[var(--ink-muted)] pl-6">
                   {earnedPoints ?? '—'}/{critMaxPts} ·{' '}
                   {secondaryContribution.earned ?? '—'}/
                   {secondaryContribution.maximum}
@@ -607,9 +607,9 @@ export const RubricCriterionCard: React.FC<RubricCriterionCardProps> = ({
           )}
         </div>
 
-        {/* Segmented Levels + Score */}
+        {/* Segmented Level Keys + Tabular Score */}
         <div className="flex flex-wrap sm:flex-nowrap items-center justify-between lg:justify-end gap-3 shrink-0">
-          <div className="inline-flex flex-wrap sm:flex-nowrap items-center bg-slate-100/90 p-1 rounded-xl border border-slate-200/80 gap-0.5">
+          <div className="ink-segment-track inline-flex flex-wrap sm:flex-nowrap items-center gap-0.5">
             {criterion.levels.map((lvl) => {
               const isSelectedClassic = !hasDirect && selectedPoints === lvl.points;
               const isMaxLevel =
@@ -653,33 +653,23 @@ export const RubricCriterionCard: React.FC<RubricCriterionCardProps> = ({
                     isManyLevels
                       ? 'px-2.5 py-1.5 text-[11px] min-h-[32px] gap-1'
                       : 'px-3.5 py-1.5 text-xs min-h-[34px] gap-1.5'
-                  } rounded-lg transition-all cursor-pointer flex items-center justify-center whitespace-nowrap ${
+                  } rounded-[3px] transition-colors cursor-pointer flex items-center justify-center whitespace-nowrap ${
                     isDeductMode
                       ? isDeductedSelected
-                        ? 'bg-rose-700 text-white font-bold shadow-xs'
+                        ? 'bg-[var(--accent-carmine)] text-[#FAF6EE] font-semibold'
                         : isCalmMaxSelected
-                        ? 'bg-white text-slate-700 font-semibold border border-slate-200/90 shadow-2xs'
-                        : 'bg-transparent text-slate-500 hover:text-slate-900 hover:bg-white/70 font-medium'
+                        ? 'bg-[var(--paper-sheet)] text-[var(--ink-primary)] font-semibold border border-[var(--ink-rule)]'
+                        : 'bg-transparent text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] hover:bg-[var(--paper-sheet)] font-medium'
                       : isSelectedClassic
-                      ? 'bg-slate-900 text-white font-bold shadow-xs'
-                      : 'bg-transparent text-slate-500 hover:text-slate-900 hover:bg-white/70 font-medium'
+                      ? 'bg-[var(--ink-primary)] text-[var(--paper-sheet)] font-semibold'
+                      : 'bg-transparent text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] hover:bg-[var(--paper-sheet)] font-medium'
                   }`}
                 >
                   {isThreeLevelScale ? (
                     <span>{cleanLabel}</span>
                   ) : (
                     <>
-                      <span
-                        className={`font-mono-num font-bold ${
-                          isDeductMode
-                            ? isDeductedSelected
-                              ? 'text-white'
-                              : 'text-slate-700'
-                            : isSelectedClassic
-                            ? 'text-white'
-                            : 'text-slate-700'
-                        }`}
-                      >
+                      <span className="font-mono-num font-semibold opacity-90">
                         {lvl.points}
                       </span>
                       <span>{cleanLabel}</span>
@@ -691,7 +681,7 @@ export const RubricCriterionCard: React.FC<RubricCriterionCardProps> = ({
           </div>
 
           {precisionScoringMode && onSetDirectScore && (
-            <div className="flex items-center gap-1 bg-slate-50 border border-slate-300 rounded-xl px-2 py-1 h-[36px]">
+            <div className="folio-inset flex items-center gap-1 px-2 py-1 h-[36px]">
               <input
                 type="number"
                 min={0}
@@ -714,9 +704,9 @@ export const RubricCriterionCard: React.FC<RubricCriterionCardProps> = ({
                   );
                   onSetDirectScore(criterion.id, num);
                 }}
-                className="w-11 text-xs font-mono-num font-bold text-slate-900 bg-white border border-slate-200 rounded px-1 py-0.5 text-right focus:outline-none"
+                className="ink-input w-11 text-xs font-mono-num font-semibold px-1 py-0.5 text-right"
               />
-              <span className="text-[11px] font-mono-num text-slate-400">
+              <span className="text-[11px] font-mono-num text-[var(--ink-muted)]">
                 /{critMaxPts}
               </span>
             </div>
@@ -727,7 +717,7 @@ export const RubricCriterionCard: React.FC<RubricCriterionCardProps> = ({
             {isDeductMode && deductionInfo ? (
               deductionInfo.isDeducted ? (
                 <>
-                  <span className="font-mono-num text-sm font-extrabold text-rose-700">
+                  <span className="font-mono-num text-sm font-bold text-[var(--accent-carmine)]">
                     {deductionInfo.formattedDeduction}
                   </span>
                   {onRestoreFullDeduct && (
@@ -735,22 +725,24 @@ export const RubricCriterionCard: React.FC<RubricCriterionCardProps> = ({
                       type="button"
                       onClick={() => onRestoreFullDeduct(criterion.id)}
                       aria-label="Geri Al"
-                      className="p-1 rounded-md text-slate-400 hover:text-slate-900 hover:bg-slate-100 transition-colors cursor-pointer"
+                      className="p-1 rounded-[3px] text-[var(--ink-muted)] hover:text-[var(--ink-primary)] hover:bg-[var(--paper-recessed)] transition-colors cursor-pointer"
                     >
                       <RotateCcw className="w-3.5 h-3.5" />
                     </button>
                   )}
                 </>
               ) : (
-                <span className="font-mono-num text-sm font-semibold text-slate-400">
+                <span className="font-mono-num text-sm font-medium text-[var(--ink-muted)]">
                   {deductionInfo.effectiveEarnedPoints}
                 </span>
               )
             ) : (
               <>
                 <span
-                  className={`font-mono-num text-sm sm:text-base font-extrabold ${
-                    earnedPoints !== null ? 'text-slate-900' : 'text-slate-300'
+                  className={`font-mono-num text-sm sm:text-base font-semibold ${
+                    earnedPoints !== null
+                      ? 'text-[var(--ink-primary)]'
+                      : 'text-[var(--ink-faint)]'
                   }`}
                 >
                   {earnedPoints !== null ? earnedPoints : '—'}
@@ -760,7 +752,7 @@ export const RubricCriterionCard: React.FC<RubricCriterionCardProps> = ({
                     type="button"
                     onClick={() => onClearScore(criterion.id)}
                     aria-label="Temizle"
-                    className="p-1 rounded-md text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
+                    className="p-1 rounded-[3px] text-[var(--ink-muted)] hover:text-[var(--accent-carmine)] hover:bg-[var(--accent-carmine-soft)] transition-colors cursor-pointer"
                   >
                     <RotateCcw className="w-3.5 h-3.5" />
                   </button>
@@ -773,18 +765,18 @@ export const RubricCriterionCard: React.FC<RubricCriterionCardProps> = ({
 
       {/* Focus Stage Footer Nav */}
       {isFocusedStage && focusStageNav && (
-        <div className="mt-4 pt-3 border-t border-slate-200 flex items-center justify-between gap-3 text-xs">
+        <div className="mt-4 pt-3 border-t border-[var(--ink-rule)] flex items-center justify-between gap-3 text-xs">
           <button
             type="button"
             disabled={!focusStageNav.canGoPrev}
             onClick={focusStageNav.onPrev}
             aria-label="Önceki"
-            className="w-9 h-9 rounded-xl bg-slate-100 border border-slate-200 text-slate-800 hover:bg-slate-200 disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center cursor-pointer"
+            className="ink-btn-secondary w-9 h-9 disabled:opacity-35 disabled:cursor-not-allowed flex items-center justify-center cursor-pointer"
           >
             <ChevronLeft className="w-4 h-4" />
           </button>
 
-          <span className="font-mono-num font-bold text-slate-500">
+          <span className="font-mono-num font-semibold text-[var(--ink-muted)]">
             {focusStageNav.currentStep}/{focusStageNav.totalSteps}
           </span>
 
@@ -793,7 +785,7 @@ export const RubricCriterionCard: React.FC<RubricCriterionCardProps> = ({
             disabled={!focusStageNav.canGoNext}
             onClick={focusStageNav.onNext}
             aria-label="Sonraki"
-            className="w-9 h-9 rounded-xl bg-slate-900 border border-slate-950 text-white hover:bg-slate-950 disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center cursor-pointer"
+            className="ink-btn-primary w-9 h-9 disabled:opacity-35 disabled:cursor-not-allowed flex items-center justify-center cursor-pointer"
           >
             <ChevronRight className="w-4 h-4" />
           </button>

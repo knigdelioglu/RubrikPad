@@ -51,16 +51,16 @@ export const DualResultsStrip: React.FC<DualResultsStripProps> = ({
 
   if (variant === 'badges') {
     return (
-      <div className="flex flex-wrap items-center gap-1.5">
+      <div className="flex flex-wrap items-center gap-3 font-mono-num text-xs">
         <span
           data-testid="fast-dual-book-score"
-          className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-xs font-bold font-mono-num border ${
+          className={`inline-flex items-center gap-1 font-semibold ${
             bookFinal
-              ? 'bg-blue-900 text-white border-blue-950'
-              : 'bg-slate-100 text-slate-700 border-slate-300'
+              ? 'text-[var(--accent-stamp)]'
+              : 'text-[var(--ink-secondary)]'
           }`}
         >
-          {bookFinal && <Check className="w-3 h-3 text-blue-200 stroke-[2.5]" />}
+          {bookFinal && <Check className="w-3 h-3 stroke-[2.5]" />}
           <span>
             Kitap{' '}
             {bookFinal
@@ -68,17 +68,18 @@ export const DualResultsStrip: React.FC<DualResultsStripProps> = ({
               : dualResult.provisionalBookPresentationScoreOutOf100}
           </span>
         </span>
+        <span aria-hidden="true" className="text-[var(--ink-faint)]">
+          ·
+        </span>
         <span
           data-testid="fast-dual-speaking-score"
-          className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-xs font-bold font-mono-num border ${
+          className={`inline-flex items-center gap-1 font-semibold ${
             speakingFinal
-              ? 'bg-slate-900 text-white border-slate-950'
-              : 'bg-slate-100 text-slate-700 border-slate-300'
+              ? 'text-[var(--accent-pine)]'
+              : 'text-[var(--ink-secondary)]'
           }`}
         >
-          {speakingFinal && (
-            <Check className="w-3 h-3 text-blue-200 stroke-[2.5]" />
-          )}
+          {speakingFinal && <Check className="w-3 h-3 stroke-[2.5]" />}
           <span>
             Konuşma{' '}
             {speakingFinal
@@ -93,31 +94,29 @@ export const DualResultsStrip: React.FC<DualResultsStripProps> = ({
   return (
     <div
       data-testid="dual-evaluation-results-strip"
-      className="grid grid-cols-1 md:grid-cols-2 gap-2.5 pt-1"
+      className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1"
     >
       <div
         data-testid="dual-book-presentation-score"
-        className={`px-3.5 py-2.5 rounded-xl border flex items-center justify-between gap-2 ${
+        className={`px-3.5 py-2.5 rounded-[4px] border flex items-center justify-between gap-2 ${
           bookFinal
-            ? 'bg-slate-50 border-slate-900 text-slate-900'
-            : 'bg-slate-50/70 border-slate-200 text-slate-800'
+            ? 'bg-[var(--paper-recessed)] border-[var(--ink-primary)] text-[var(--ink-primary)]'
+            : 'bg-[var(--paper-canvas)]/70 border-[var(--ink-rule)] text-[var(--ink-secondary)]'
         }`}
       >
-        <div className="flex items-center gap-2 min-w-0">
-          <span className="text-xs font-bold text-slate-900">Kitap</span>
-          <span className="text-[11px] text-slate-500 font-mono-num">
+        <div className="flex items-baseline gap-2 min-w-0">
+          <span className="text-xs font-semibold text-[var(--ink-primary)]">
+            Kitap
+          </span>
+          <span className="text-[11px] text-[var(--ink-muted)] font-mono-num">
             {dualResult.contentScoreOutOf70}/70 +{' '}
             {dualResult.speakingContributionOutOf30}/30
           </span>
         </div>
-        <span
-          className={`font-mono-num text-xs font-bold px-2 py-0.5 rounded-lg flex items-center gap-1 shrink-0 ${
-            bookFinal
-              ? 'bg-slate-900 text-white'
-              : 'bg-slate-200/80 text-slate-700'
-          }`}
-        >
-          {bookFinal && <Check className="w-3 h-3 stroke-[2.5]" />}
+        <span className="font-mono-num text-xs font-bold flex items-center gap-1 shrink-0 text-[var(--ink-primary)]">
+          {bookFinal && (
+            <Check className="w-3 h-3 text-[var(--accent-pine)] stroke-[2.5]" />
+          )}
           <span>
             {bookFinal
               ? dualResult.finalBookPresentationScoreOutOf100
@@ -125,7 +124,7 @@ export const DualResultsStrip: React.FC<DualResultsStripProps> = ({
             /100
           </span>
           {!bookFinal && (
-            <span className="text-[10px] opacity-70">
+            <span className="text-[10px] text-[var(--ink-muted)] font-medium">
               ({completedCriteriaCount}/{totalCriteriaCount})
             </span>
           )}
@@ -134,35 +133,31 @@ export const DualResultsStrip: React.FC<DualResultsStripProps> = ({
 
       <div
         data-testid="dual-speaking-exam-score"
-        className={`px-3.5 py-2.5 rounded-xl border flex items-center justify-between gap-2 ${
+        className={`px-3.5 py-2.5 rounded-[4px] border flex items-center justify-between gap-2 ${
           speakingFinal
-            ? 'bg-slate-900 border-slate-950 text-white'
-            : 'bg-slate-50/70 border-slate-200 text-slate-800'
+            ? 'bg-[var(--ink-primary)] border-[var(--ink-primary)] text-[var(--paper-sheet)]'
+            : 'bg-[var(--paper-canvas)]/70 border-[var(--ink-rule)] text-[var(--ink-secondary)]'
         }`}
       >
-        <div className="flex items-center gap-2 min-w-0">
+        <div className="flex items-baseline gap-2 min-w-0">
           <span
-            className={`text-xs font-bold ${
-              speakingFinal ? 'text-white' : 'text-slate-900'
+            className={`text-xs font-semibold ${
+              speakingFinal
+                ? 'text-[var(--paper-sheet)]'
+                : 'text-[var(--ink-primary)]'
             }`}
           >
             Konuşma
           </span>
           <span
             className={`text-[11px] font-mono-num ${
-              speakingFinal ? 'text-slate-300' : 'text-slate-500'
+              speakingFinal ? 'opacity-75' : 'text-[var(--ink-muted)]'
             }`}
           >
             {dualResult.completedSpeakingCount}/{dualResult.totalSpeakingCount}
           </span>
         </div>
-        <span
-          className={`font-mono-num text-xs font-bold px-2 py-0.5 rounded-lg flex items-center gap-1 shrink-0 ${
-            speakingFinal
-              ? 'bg-white text-slate-950'
-              : 'bg-slate-200/80 text-slate-700'
-          }`}
-        >
+        <span className="font-mono-num text-xs font-bold flex items-center gap-1 shrink-0">
           {speakingFinal && <Check className="w-3 h-3 stroke-[2.5]" />}
           <span>
             {speakingFinal
@@ -284,13 +279,15 @@ export const EvaluationCriterionDeck: React.FC<EvaluationCriterionDeckProps> = (
             data-testid={isCompactList ? undefined : 'section-header-content'}
             className={
               isCompactList
-                ? 'bg-slate-100 border border-slate-300 rounded-xl px-3 py-1.5 flex items-center justify-between text-xs font-bold text-slate-900'
-                : 'bg-slate-50 px-5 sm:px-6 py-2.5 flex items-center justify-between gap-2'
+                ? 'folio-inset px-3 py-1.5 flex items-center justify-between text-xs font-semibold text-[var(--ink-primary)]'
+                : 'bg-[var(--paper-recessed)]/70 px-4 sm:px-5 py-2 flex items-center justify-between gap-2'
             }
           >
-            <span className="text-xs font-bold text-slate-900">Kitap</span>
-            <span className="font-mono-num text-xs font-bold text-slate-500">
-              70
+            <span className="font-display text-xs font-semibold text-[var(--ink-primary)]">
+              Kitap Sunumu
+            </span>
+            <span className="font-mono-num text-xs font-semibold text-[var(--ink-muted)]">
+              70 puan
             </span>
           </div>
         )}
@@ -300,13 +297,15 @@ export const EvaluationCriterionDeck: React.FC<EvaluationCriterionDeckProps> = (
             data-testid={isCompactList ? undefined : 'section-header-speaking'}
             className={
               isCompactList
-                ? 'bg-slate-100 border border-slate-300 rounded-xl px-3 py-1.5 flex items-center justify-between text-xs font-bold text-slate-900'
-                : 'bg-slate-50 px-5 sm:px-6 py-2.5 flex items-center justify-between gap-2'
+                ? 'folio-inset px-3 py-1.5 flex items-center justify-between text-xs font-semibold text-[var(--ink-primary)]'
+                : 'bg-[var(--paper-recessed)]/70 px-4 sm:px-5 py-2 flex items-center justify-between gap-2'
             }
           >
-            <span className="text-xs font-bold text-slate-900">Konuşma</span>
-            <span className="font-mono-num text-xs font-bold text-slate-500">
-              100
+            <span className="font-display text-xs font-semibold text-[var(--ink-primary)]">
+              Konuşma Becerisi
+            </span>
+            <span className="font-mono-num text-xs font-semibold text-[var(--ink-muted)]">
+              100 puan
             </span>
           </div>
         )}
@@ -378,7 +377,7 @@ export const EvaluationCriterionDeck: React.FC<EvaluationCriterionDeckProps> = (
 
   if (isCompactList) {
     return (
-      <div className="flex-1 flex flex-col gap-2 min-h-0 overflow-y-auto overscroll-contain pr-1">
+      <div className="flex-1 flex flex-col divide-y divide-[var(--ink-rule-soft)] border-t border-[var(--ink-rule)] min-h-0 overflow-y-auto overscroll-contain pr-1">
         {renderedCriteria}
       </div>
     );
@@ -414,8 +413,10 @@ export const EvaluationCriterionDeck: React.FC<EvaluationCriterionDeckProps> = (
           />
         )}
 
-      <div className="bg-white border border-slate-200/90 rounded-2xl overflow-hidden shadow-2xs">
-        <div className="divide-y divide-slate-200/80">{renderedCriteria}</div>
+      <div className="border-t border-b border-[var(--ink-rule)]">
+        <div className="divide-y divide-[var(--ink-rule-soft)]">
+          {renderedCriteria}
+        </div>
       </div>
     </>
   );

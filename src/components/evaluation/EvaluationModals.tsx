@@ -27,14 +27,16 @@ export const EvaluationNewSessionPanel: React.FC<EvaluationModalsProps> = ({
   if (!showNewSessionModal) return null;
 
   return (
-    <div className="bg-white border-2 border-blue-900 rounded-2xl p-4 shadow-md space-y-3">
-      <div className="flex items-center justify-between border-b border-slate-200 pb-2.5">
-        <h2 className="text-sm font-bold text-slate-900">Oturum</h2>
+    <div className="folio-sheet border-[var(--accent-stamp-rule)] p-5 space-y-3.5">
+      <div className="flex items-center justify-between border-b border-[var(--ink-rule)] pb-2.5">
+        <h2 className="font-display text-base font-semibold text-[var(--ink-primary)]">
+          Yeni Değerlendirme Oturumu
+        </h2>
         <button
           type="button"
           onClick={() => setShowNewSessionModal(false)}
           aria-label="Kapat"
-          className="p-1 text-slate-500 hover:text-slate-900 rounded-lg hover:bg-slate-100 cursor-pointer"
+          className="ink-btn-ghost p-1 cursor-pointer"
         >
           <X className="w-4 h-4" />
         </button>
@@ -51,14 +53,14 @@ export const EvaluationNewSessionPanel: React.FC<EvaluationModalsProps> = ({
             id="new-session-title"
             type="text"
             required
-            placeholder="Başlık"
+            placeholder="Oturum başlığı"
             value={newSessionTitle}
             onChange={(e) => setNewSessionTitle(e.target.value)}
-            className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-900"
+            className="ink-input w-full px-3 py-2 text-sm"
           />
         </div>
 
-        <div className="md:col-span-4 flex flex-wrap gap-1.5 p-1.5 bg-slate-50 border border-slate-200 rounded-xl">
+        <div className="md:col-span-4 folio-inset flex flex-wrap gap-1.5 p-1.5">
           {classrooms.map((c) => {
             const checked = newSessionClassIds.includes(c.id);
             return (
@@ -66,10 +68,10 @@ export const EvaluationNewSessionPanel: React.FC<EvaluationModalsProps> = ({
                 key={c.id}
                 type="button"
                 onClick={() => toggleNewSessionClassId(c.id)}
-                className={`px-2.5 py-1 rounded-lg text-xs font-bold cursor-pointer transition-colors ${
+                className={`px-2.5 py-1 rounded-[3px] text-xs font-semibold cursor-pointer transition-colors ${
                   checked
-                    ? 'bg-blue-900 text-white'
-                    : 'bg-white text-slate-700 border border-slate-300 hover:bg-slate-100'
+                    ? 'bg-[var(--ink-primary)] text-[var(--paper-sheet)]'
+                    : 'bg-[var(--paper-sheet)] text-[var(--ink-secondary)] border border-[var(--ink-rule)] hover:border-[var(--ink-primary)]'
                 }`}
               >
                 {c.name}
@@ -87,7 +89,7 @@ export const EvaluationNewSessionPanel: React.FC<EvaluationModalsProps> = ({
             value={newSessionRubricId}
             disabled={availableNewSessionRubrics.length === 0}
             onChange={(e) => setNewSessionRubricId(e.target.value)}
-            className="flex-1 min-w-0 px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-900 disabled:bg-slate-100 disabled:text-slate-400"
+            className="ink-input flex-1 min-w-0 px-3 py-2 text-sm cursor-pointer"
           >
             {availableNewSessionRubrics.length === 0 ? (
               <option value="">—</option>
@@ -102,7 +104,7 @@ export const EvaluationNewSessionPanel: React.FC<EvaluationModalsProps> = ({
           <button
             type="submit"
             disabled={availableNewSessionRubrics.length === 0}
-            className="px-4 py-2 bg-blue-900 text-white text-sm font-bold rounded-xl hover:bg-blue-950 disabled:opacity-40 cursor-pointer shrink-0 flex items-center gap-1.5"
+            className="ink-btn-stamp px-4 py-2 text-sm font-semibold disabled:opacity-40 cursor-pointer shrink-0 flex items-center gap-1.5 whitespace-nowrap"
           >
             <Play className="w-3.5 h-3.5 fill-current" />
             <span>Başlat</span>
@@ -132,21 +134,21 @@ export const EvaluationDeleteSessionModal: React.FC<EvaluationModalsProps> = ({
       role="dialog"
       aria-modal="true"
       aria-labelledby="delete-session-modal-title"
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#1A1714]/55 backdrop-blur-[1px]"
     >
-      <div className="bg-white rounded-2xl max-w-sm w-full p-5 shadow-xl border border-slate-300 space-y-4">
+      <div className="folio-modal max-w-sm w-full p-5 space-y-4">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-rose-100 flex items-center justify-center shrink-0">
-            <Trash2 className="w-5 h-5 text-rose-600" />
+          <div className="w-10 h-10 rounded-[4px] ink-notice-carmine flex items-center justify-center shrink-0">
+            <Trash2 className="w-5 h-5" />
           </div>
           <div className="min-w-0 flex-1">
             <h2
               id="delete-session-modal-title"
-              className="text-sm font-bold text-slate-900 truncate"
+              className="font-display text-base font-semibold text-[var(--ink-primary)] truncate"
             >
               {activeSession.title}
             </h2>
-            <div className="text-xs font-mono-num text-slate-500">
+            <div className="text-xs font-mono-num text-[var(--ink-muted)]">
               {activeSession.date}
               {progressStats.fullyEvaluatedCount > 0 &&
                 ` · ${progressStats.fullyEvaluatedCount}/${progressStats.totalStudents}`}
@@ -156,17 +158,17 @@ export const EvaluationDeleteSessionModal: React.FC<EvaluationModalsProps> = ({
             type="button"
             onClick={() => setShowDeleteConfirmModal(false)}
             aria-label="Kapat"
-            className="p-1 text-slate-400 hover:text-slate-700 rounded-lg cursor-pointer"
+            className="ink-btn-ghost p-1 cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-200">
+        <div className="flex items-center justify-end gap-2 pt-3 border-t border-[var(--ink-rule)]">
           <button
             type="button"
             onClick={() => setShowDeleteConfirmModal(false)}
-            className="px-3.5 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700 cursor-pointer"
+            className="ink-btn-secondary px-3.5 py-2 text-xs font-semibold cursor-pointer"
           >
             İptal
           </button>
@@ -179,9 +181,9 @@ export const EvaluationDeleteSessionModal: React.FC<EvaluationModalsProps> = ({
                 setShowDeleteConfirmModal(false);
               }}
               data-testid="archive-instead-of-delete-btn"
-              className="px-3.5 py-2 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+              className="ink-notice-ochre px-3.5 py-2 text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
             >
-              <Archive className="w-3.5 h-3.5 text-amber-800" />
+              <Archive className="w-3.5 h-3.5" />
               <span>Arşivle</span>
             </button>
           )}
@@ -190,7 +192,7 @@ export const EvaluationDeleteSessionModal: React.FC<EvaluationModalsProps> = ({
             type="button"
             onClick={deleteActiveSession}
             data-testid="confirm-delete-session-btn"
-            className="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer shadow-xs"
+            className="ink-btn-danger px-3.5 py-2 text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
           >
             <Trash2 className="w-3.5 h-3.5" />
             <span>Sil</span>
@@ -220,17 +222,17 @@ export const EvaluationOverlays: React.FC<EvaluationModalsProps> = ({
       {pdfExportError && (
         <div
           role="alert"
-          className="fixed top-5 left-1/2 -translate-x-1/2 z-50 max-w-lg w-[calc(100%-2rem)] rounded-xl bg-rose-50 border border-rose-300 px-4 py-2.5 text-xs font-semibold text-rose-900 shadow-lg flex items-center justify-between gap-3"
+          className="fixed top-5 left-1/2 -translate-x-1/2 z-50 max-w-lg w-[calc(100%-2rem)] folio-modal ink-notice-carmine px-4 py-2.5 text-xs font-semibold flex items-center justify-between gap-3"
         >
           <div className="flex items-center gap-2 min-w-0">
-            <AlertTriangle className="w-4 h-4 text-rose-700 shrink-0" />
+            <AlertTriangle className="w-4 h-4 shrink-0" />
             <span className="break-words">{pdfExportError}</span>
           </div>
           <button
             type="button"
             onClick={dismissPdfExportError}
             aria-label="Kapat"
-            className="p-1 text-rose-800 hover:bg-rose-100 rounded-lg shrink-0 cursor-pointer"
+            className="p-1 hover:opacity-75 shrink-0 cursor-pointer"
           >
             <X className="w-3.5 h-3.5" />
           </button>
@@ -241,7 +243,7 @@ export const EvaluationOverlays: React.FC<EvaluationModalsProps> = ({
         <div
           role="status"
           aria-live="polite"
-          className="fixed top-5 right-5 z-50 rounded-xl bg-emerald-800 px-4 py-3 text-xs font-bold text-white shadow-lg flex items-center gap-2"
+          className="fixed top-5 right-5 z-50 rounded-[4px] bg-[var(--accent-pine)] px-4 py-3 text-xs font-semibold text-[#FAF6EE] shadow-lg flex items-center gap-2"
         >
           <Check className="w-4 h-4 shrink-0" />
           <span>{completionNotice.studentName}</span>

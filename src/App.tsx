@@ -55,11 +55,11 @@ type ActiveTab =
 
 const TabLoadingFallback: React.FC = () => (
   <div
-    className="w-full py-16 flex items-center justify-center"
+    className="w-full py-20 flex items-center justify-center"
     role="status"
     aria-label="Yükleniyor"
   >
-    <div className="w-6 h-6 rounded-full border-2 border-slate-300 border-t-blue-900 animate-spin" />
+    <div className="w-5 h-5 border-2 border-[var(--ink-rule-strong)] border-t-[var(--accent-stamp)] animate-spin rounded-[2px]" />
   </div>
 );
 
@@ -130,38 +130,92 @@ const AppShell: React.FC = () => {
   };
 
   const navTabClass = (tab: ActiveTab) =>
-    `px-2.5 sm:px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 whitespace-nowrap transition-all cursor-pointer border [&>span]:hidden sm:[&>span]:inline ${
+    `relative h-14 px-2 sm:px-3 text-[13px] font-medium flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors duration-150 cursor-pointer border-b-2 [&>span]:hidden sm:[&>span]:inline ${
       activeTab === tab
-        ? 'bg-blue-900 text-white border-blue-950 shadow-xs'
-        : 'bg-slate-50 text-slate-700 border-slate-300 hover:border-slate-400 hover:bg-slate-100 hover:text-slate-950'
+        ? 'border-[var(--accent-stamp)] text-[var(--ink-primary)] font-semibold'
+        : 'border-transparent text-[var(--ink-muted)] hover:text-[var(--ink-primary)] hover:border-[var(--ink-rule-strong)]'
     }`;
 
   const iconClass = (tab: ActiveTab) =>
-    `w-4 h-4 sm:w-3.5 sm:h-3.5 shrink-0 ${activeTab === tab ? 'text-white' : 'text-slate-600'}`;
+    `w-4 h-4 sm:w-3.5 sm:h-3.5 shrink-0 transition-colors ${
+      activeTab === tab
+        ? 'text-[var(--accent-stamp)]'
+        : 'text-[var(--ink-muted)]'
+    }`;
 
   return (
-    <div className="min-h-screen flex flex-col bg-slate-100 text-slate-900">
-      {/* Top Navigation Bar */}
-      <header className="no-print sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-300 shadow-2xs">
-        <div className="w-full px-3 sm:px-6 lg:px-8 h-15 flex items-center justify-between gap-2 sm:gap-3">
-          <div className="flex items-center gap-2.5 shrink-0">
-            <img
-              src="/icon.png"
-              alt="RubrikPad"
-              className="w-8 h-8 rounded-lg shadow-xs object-cover border border-slate-200"
-            />
-            <span className="font-bold text-slate-900 text-sm tracking-tight hidden md:inline">
+    <div className="min-h-screen flex flex-col bg-[var(--paper-canvas)] text-[var(--ink-primary)]">
+      {/* Architectural Editorial Masthead */}
+      <header className="no-print sticky top-0 z-30 bg-[var(--paper-canvas)]/95 backdrop-blur-xs border-b border-[var(--ink-rule)]">
+        <div className="w-full max-w-[1440px] mx-auto px-3 sm:px-6 lg:px-8 h-14 flex items-center justify-between gap-4 sm:gap-8">
+          {/* Zone 1: Brand Wordmark */}
+          <a
+            href="#top"
+            onClick={(e) => {
+              e.preventDefault();
+              setActiveTab('evaluate');
+            }}
+            className="flex items-center gap-2.5 shrink-0 whitespace-nowrap group"
+          >
+            <span
+              aria-hidden="true"
+              className="w-7 h-7 rounded-[3px] bg-[var(--ink-primary)] text-[var(--paper-sheet)] flex items-center justify-center relative border border-[var(--ink-primary)]"
+            >
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 16 16"
+                fill="none"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <rect
+                  x="2"
+                  y="2.5"
+                  width="12"
+                  height="11"
+                  rx="1"
+                  stroke="currentColor"
+                  strokeWidth="1.25"
+                />
+                <line
+                  x1="5"
+                  y1="6"
+                  x2="11"
+                  y2="6"
+                  stroke="currentColor"
+                  strokeWidth="1.25"
+                />
+                <line
+                  x1="5"
+                  y1="9.5"
+                  x2="8.5"
+                  y2="9.5"
+                  stroke="currentColor"
+                  strokeWidth="1.25"
+                />
+                <rect
+                  x="9.8"
+                  y="8.4"
+                  width="2.2"
+                  height="2.2"
+                  fill="var(--accent-stamp)"
+                />
+              </svg>
+            </span>
+            <span className="font-display font-semibold text-[17px] tracking-[-0.02em] text-[var(--ink-primary)] hidden md:inline">
               RubrikPad
             </span>
-          </div>
+          </a>
 
+          {/* Zone 2: Clean Typographic Navigation */}
           <nav
-            className="flex items-center gap-1 sm:gap-1.5 overflow-x-auto"
+            className="flex items-center gap-1 sm:gap-4 overflow-x-auto h-full"
             aria-label="Gezinme"
           >
             <button
               type="button"
               aria-label="Değerlendir"
+              aria-current={activeTab === 'evaluate' ? 'page' : undefined}
               onClick={() => setActiveTab('evaluate')}
               className={navTabClass('evaluate')}
             >
@@ -172,6 +226,7 @@ const AppShell: React.FC = () => {
             <button
               type="button"
               aria-label="Sınıflar"
+              aria-current={activeTab === 'classes' ? 'page' : undefined}
               onClick={() => setActiveTab('classes')}
               data-testid="nav-tab-classes"
               className={navTabClass('classes')}
@@ -183,6 +238,7 @@ const AppShell: React.FC = () => {
             <button
               type="button"
               aria-label="Rubrikler"
+              aria-current={activeTab === 'rubrics' ? 'page' : undefined}
               onClick={() => setActiveTab('rubrics')}
               className={navTabClass('rubrics')}
             >
@@ -193,6 +249,7 @@ const AppShell: React.FC = () => {
             <button
               type="button"
               aria-label="Raporlar"
+              aria-current={activeTab === 'reports' ? 'page' : undefined}
               onClick={() => setActiveTab('reports')}
               className={navTabClass('reports')}
             >
@@ -203,6 +260,7 @@ const AppShell: React.FC = () => {
             <button
               type="button"
               aria-label="Arşiv"
+              aria-current={activeTab === 'archive' ? 'page' : undefined}
               onClick={() => setActiveTab('archive')}
               className={navTabClass('archive')}
             >
@@ -213,6 +271,7 @@ const AppShell: React.FC = () => {
             <button
               type="button"
               aria-label="Ayarlar"
+              aria-current={activeTab === 'settings' ? 'page' : undefined}
               onClick={() => setActiveTab('settings')}
               data-testid="nav-tab-settings"
               className={navTabClass('settings')}
@@ -222,14 +281,16 @@ const AppShell: React.FC = () => {
             </button>
           </nav>
 
+          {/* Zone 3: Single Primary Utility Action */}
           <div className="flex items-center shrink-0">
             <button
               type="button"
               onClick={() => setShowDataModal(true)}
               aria-label="Yedekle"
-              className="w-9 h-9 text-slate-800 bg-slate-100 hover:bg-slate-200 border border-slate-300 rounded-xl flex items-center justify-center cursor-pointer transition-colors"
+              className="ink-btn-secondary h-9 px-3 text-xs font-semibold flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
             >
-              <ShieldCheck className="w-4 h-4 text-blue-900" />
+              <ShieldCheck className="w-3.5 h-3.5 text-[var(--accent-stamp)] shrink-0" />
+              <span className="hidden lg:inline">Yedekle</span>
             </button>
           </div>
         </div>
@@ -239,19 +300,19 @@ const AppShell: React.FC = () => {
       {storageSaveError && (
         <div
           role="alert"
-          className="bg-red-50 border-b border-red-200 px-4 py-2 text-xs text-red-900"
+          className="border-b border-[var(--accent-carmine-rule)] bg-[var(--accent-carmine-soft)] px-4 py-2 text-xs text-[var(--accent-carmine)]"
         >
-          <div className="w-full px-4 sm:px-6 lg:px-8 flex flex-wrap items-center justify-between gap-2">
+          <div className="w-full max-w-[1440px] mx-auto px-2 sm:px-6 lg:px-8 flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2 font-semibold">
-              <AlertTriangle className="w-4 h-4 text-red-700 shrink-0" />
+              <AlertTriangle className="w-4 h-4 shrink-0" />
               <span>{storageSaveError}</span>
             </div>
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center gap-2">
               <button
                 type="button"
                 onClick={() => void handleEmergencyBackupExport()}
                 disabled={isExportingEmergency}
-                className="px-2.5 py-1 rounded-lg bg-red-700 text-white font-bold hover:bg-red-800 disabled:opacity-60 cursor-pointer"
+                className="ink-btn-danger px-2.5 py-1 text-xs font-semibold disabled:opacity-60 cursor-pointer"
               >
                 {isExportingEmergency ? '…' : 'Yedek'}
               </button>
@@ -259,7 +320,7 @@ const AppShell: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => void retryAtomicCommit()}
-                  className="px-2.5 py-1 rounded-lg bg-white border border-red-300 text-red-900 font-semibold hover:bg-red-100 cursor-pointer"
+                  className="ink-btn-secondary px-2.5 py-1 text-xs font-semibold cursor-pointer"
                 >
                   Dene
                 </button>
@@ -267,7 +328,7 @@ const AppShell: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setShowDataModal(true)}
-                  className="px-2.5 py-1 rounded-lg bg-white border border-red-300 text-red-900 font-semibold hover:bg-red-100 cursor-pointer"
+                  className="ink-btn-secondary px-2.5 py-1 text-xs font-semibold cursor-pointer"
                 >
                   Yükle
                 </button>
@@ -276,7 +337,7 @@ const AppShell: React.FC = () => {
                 type="button"
                 onClick={dismissStorageSaveError}
                 aria-label="Kapat"
-                className="p-1 text-red-700 hover:bg-red-100 rounded-lg cursor-pointer"
+                className="p-1 hover:bg-[var(--paper-recessed)] rounded-[3px] cursor-pointer"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
@@ -290,18 +351,18 @@ const AppShell: React.FC = () => {
         <div
           role="status"
           aria-live="polite"
-          className="bg-slate-200/80 border-b border-slate-300 px-4 py-2 text-xs text-slate-900"
+          className="border-b border-[var(--accent-pine-rule)] bg-[var(--accent-pine-soft)] px-4 py-2 text-xs text-[var(--accent-pine)]"
         >
-          <div className="w-full px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-2">
+          <div className="w-full max-w-[1440px] mx-auto px-2 sm:px-6 lg:px-8 flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 font-semibold">
-              <Check className="w-4 h-4 text-blue-900 shrink-0" />
+              <Check className="w-4 h-4 shrink-0" />
               <span>{recoveryBanner}</span>
             </div>
             <button
               type="button"
               onClick={dismissRecoveryBanner}
               aria-label="Kapat"
-              className="p-1 text-blue-900 hover:bg-slate-300/60 rounded-lg cursor-pointer"
+              className="p-1 hover:bg-[var(--paper-recessed)] rounded-[3px] cursor-pointer"
             >
               <X className="w-3.5 h-3.5" />
             </button>

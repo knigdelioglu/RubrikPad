@@ -192,26 +192,28 @@ export const ReportPreviewModal: React.FC<ReportPreviewModalProps> = ({
       role="dialog"
       aria-modal="true"
       aria-label="Rapor Önizleme"
-      className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6"
+      className="fixed inset-0 z-50 bg-[#151310]/70 backdrop-blur-[2px] flex items-center justify-center p-3 sm:p-6"
     >
-      <div className="bg-slate-100 border border-slate-300 rounded-2xl max-w-5xl w-full max-h-[92vh] flex flex-col shadow-2xl overflow-hidden">
+      <div className="folio-modal bg-[var(--paper-canvas)] max-w-5xl w-full max-h-[92vh] flex flex-col overflow-hidden">
         {/* Modal Header */}
-        <div className="no-print bg-white border-b border-slate-200 px-5 py-3 flex flex-wrap items-center justify-between gap-3">
+        <div className="no-print bg-[var(--paper-sheet)] border-b border-[var(--ink-rule)] px-5 py-3 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
-            <Eye className="w-4 h-4 text-blue-900" />
-            <h2 className="text-sm font-bold text-slate-900">Önizleme</h2>
+            <Eye className="w-4 h-4 text-[var(--accent-stamp)]" />
+            <h2 className="font-display text-base font-semibold text-[var(--ink-primary)]">
+              Önizleme
+            </h2>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <div className="inline-flex rounded-lg bg-slate-100 border border-slate-200 p-0.5 gap-0.5">
+            <div className="ink-segment-track inline-flex gap-0.5">
               {canPreviewSession && (
                 <button
                   type="button"
                   onClick={() => onChangePreviewMode('session_table')}
-                  className={`px-2.5 py-1 rounded-md text-xs font-bold cursor-pointer transition-colors ${
+                  className={`px-2.5 py-1 text-xs font-semibold cursor-pointer transition-colors ${
                     effectiveMode === 'session_table'
-                      ? 'bg-blue-900 text-white'
-                      : 'text-slate-700 hover:text-slate-900'
+                      ? 'ink-segment-active'
+                      : 'ink-segment-idle'
                   }`}
                 >
                   Oturum
@@ -220,10 +222,10 @@ export const ReportPreviewModal: React.FC<ReportPreviewModalProps> = ({
               <button
                 type="button"
                 onClick={() => onChangePreviewMode('classroom_overview')}
-                className={`px-2.5 py-1 rounded-md text-xs font-bold cursor-pointer transition-colors ${
+                className={`px-2.5 py-1 text-xs font-semibold cursor-pointer transition-colors ${
                   effectiveMode === 'classroom_overview'
-                    ? 'bg-blue-900 text-white'
-                    : 'text-slate-700 hover:text-slate-900'
+                    ? 'ink-segment-active'
+                    : 'ink-segment-idle'
                 }`}
               >
                 Sınıf
@@ -232,10 +234,10 @@ export const ReportPreviewModal: React.FC<ReportPreviewModalProps> = ({
                 <button
                   type="button"
                   onClick={() => onChangePreviewMode('student_portfolio')}
-                  className={`px-2.5 py-1 rounded-md text-xs font-bold cursor-pointer transition-colors ${
+                  className={`px-2.5 py-1 text-xs font-semibold cursor-pointer transition-colors ${
                     effectiveMode === 'student_portfolio'
-                      ? 'bg-blue-900 text-white'
-                      : 'text-slate-700 hover:text-slate-900'
+                      ? 'ink-segment-active'
+                      : 'ink-segment-idle'
                   }`}
                 >
                   Öğrenci
@@ -247,7 +249,7 @@ export const ReportPreviewModal: React.FC<ReportPreviewModalProps> = ({
               type="button"
               onClick={onClose}
               aria-label="Kapat"
-              className="p-1.5 text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded-lg cursor-pointer"
+              className="ink-btn-ghost p-1.5 cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
@@ -257,14 +259,14 @@ export const ReportPreviewModal: React.FC<ReportPreviewModalProps> = ({
         {/* Column & Content Settings Panel */}
         <div
           aria-label="Sütunlar"
-          className="no-print bg-slate-50 border-b border-slate-200 px-5 py-2.5 flex flex-wrap items-center justify-between gap-3"
+          className="no-print bg-[var(--paper-recessed)] border-b border-[var(--ink-rule)] px-5 py-2.5 flex flex-wrap items-center justify-between gap-3"
         >
           <div className="flex flex-wrap items-center gap-2">
-            <SlidersHorizontal className="w-3.5 h-3.5 text-blue-900" />
+            <SlidersHorizontal className="w-3.5 h-3.5 text-[var(--accent-stamp)]" />
             <div
               role="group"
               aria-label="Şablon"
-              className="inline-flex rounded-lg bg-white border border-slate-300 p-0.5 gap-0.5"
+              className="ink-segment-track bg-[var(--paper-sheet)] inline-flex gap-0.5"
             >
               {PRESET_DEFINITIONS.map((preset) => {
                 const isActive = colOpts.preset === preset.id;
@@ -274,10 +276,8 @@ export const ReportPreviewModal: React.FC<ReportPreviewModalProps> = ({
                     type="button"
                     onClick={() => handleSelectPreset(preset.id)}
                     aria-pressed={isActive}
-                    className={`px-2.5 py-1 rounded-md text-xs font-bold flex items-center gap-1 cursor-pointer ${
-                      isActive
-                        ? 'bg-blue-900 text-white'
-                        : 'bg-transparent text-slate-700 hover:bg-slate-100'
+                    className={`px-2.5 py-1 text-xs font-semibold flex items-center gap-1 cursor-pointer transition-colors ${
+                      isActive ? 'ink-segment-active' : 'ink-segment-idle'
                     }`}
                   >
                     {isActive && <Check className="w-3 h-3 shrink-0" />}
@@ -289,73 +289,73 @@ export const ReportPreviewModal: React.FC<ReportPreviewModalProps> = ({
           </div>
 
           <div className="flex flex-wrap items-center gap-3 text-xs">
-            <label className="inline-flex items-center gap-1.5 font-semibold text-slate-700 cursor-pointer select-none">
+            <label className="inline-flex items-center gap-1.5 font-semibold text-[var(--ink-secondary)] cursor-pointer select-none">
               <input
                 type="checkbox"
                 checked={colOpts.showCriterionScores}
                 onChange={() => handleToggleColumn('showCriterionScores')}
-                className="rounded border-slate-300 text-blue-900 cursor-pointer"
+                className="accent-[var(--accent-stamp)] cursor-pointer"
               />
               <span>Ölçüt</span>
             </label>
 
-            <label className="inline-flex items-center gap-1.5 font-semibold text-slate-700 cursor-pointer select-none">
+            <label className="inline-flex items-center gap-1.5 font-semibold text-[var(--ink-secondary)] cursor-pointer select-none">
               <input
                 type="checkbox"
                 checked={colOpts.showFinalScoreAndLevel}
                 onChange={() => handleToggleColumn('showFinalScoreAndLevel')}
-                className="rounded border-slate-300 text-blue-900 cursor-pointer"
+                className="accent-[var(--accent-stamp)] cursor-pointer"
               />
               <span>Puan</span>
             </label>
 
-            <label className="inline-flex items-center gap-1.5 font-semibold text-slate-700 cursor-pointer select-none">
+            <label className="inline-flex items-center gap-1.5 font-semibold text-[var(--ink-secondary)] cursor-pointer select-none">
               <input
                 type="checkbox"
                 checked={colOpts.showObservationNotes}
                 onChange={() => handleToggleColumn('showObservationNotes')}
-                className="rounded border-slate-300 text-blue-900 cursor-pointer"
+                className="accent-[var(--accent-stamp)] cursor-pointer"
               />
               <span>Not</span>
             </label>
 
-            <label className="inline-flex items-center gap-1.5 font-semibold text-slate-700 cursor-pointer select-none">
+            <label className="inline-flex items-center gap-1.5 font-semibold text-[var(--ink-secondary)] cursor-pointer select-none">
               <input
                 type="checkbox"
                 checked={colOpts.showSignatures}
                 onChange={() => handleToggleColumn('showSignatures')}
-                className="rounded border-slate-300 text-blue-900 cursor-pointer"
+                className="accent-[var(--accent-stamp)] cursor-pointer"
               />
               <span>İmza</span>
             </label>
           </div>
         </div>
 
-        {/* Scrollable A4 Report Preview Canvas */}
+        {/* Scrollable A4 Report Preview Canvas (Archival Cotton Paper Sheet) */}
         <div className="flex-1 overflow-y-auto p-4 sm:p-6">
-          <div className="max-w-4xl mx-auto pdf-report-sheet p-6 sm:p-8 space-y-6 bg-white">
+          <div className="max-w-4xl mx-auto pdf-report-sheet p-6 sm:p-8 space-y-6">
             {/* MODE 1: STUDENT PORTFOLIO */}
             {effectiveMode === 'student_portfolio' && activeStudent && (
               <>
-                <div className="pdf-report-banner rounded-xl p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                <div className="pdf-report-banner rounded-[4px] p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                   <div className="space-y-1">
                     {colOpts.schoolName && (
                       <div
                         data-testid="preview-school-name-header"
-                        className="text-xs font-bold uppercase tracking-wider text-amber-200"
+                        className="text-xs font-mono-num font-semibold uppercase tracking-[0.14em] text-[#E2A94B]"
                       >
                         {colOpts.schoolName}
                       </div>
                     )}
-                    <div className="text-[11px] font-bold uppercase tracking-wider text-blue-200">
+                    <div className="text-[11px] font-mono-num font-semibold uppercase tracking-[0.12em] text-[#DF5E46]">
                       Öğrenci Gelişim ve Performans Raporu ·{' '}
                       {activePresetMeta.label}
                     </div>
-                    <h3 className="text-xl sm:text-2xl font-bold text-white">
+                    <h3 className="font-display text-xl sm:text-2xl font-semibold text-[#FAF6EE]">
                       {activeStudent.fullName}
                     </h3>
-                    <div className="flex flex-wrap items-center gap-2 text-xs text-slate-200 pt-0.5">
-                      <span className="font-mono-num font-bold bg-white/15 px-2 py-0.5 rounded">
+                    <div className="flex flex-wrap items-center gap-2 text-xs text-[#E9E1D2] pt-0.5">
+                      <span className="font-mono-num font-semibold bg-[#FAF6EE]/12 border border-[#FAF6EE]/20 px-2 py-0.5 rounded-[3px]">
                         Okul No: #{activeStudent.studentNumber}
                       </span>
                       <span>·</span>
@@ -376,45 +376,45 @@ export const ReportPreviewModal: React.FC<ReportPreviewModalProps> = ({
 
                 {colOpts.showFinalScoreAndLevel ? (
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pdf-report-card">
-                    <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
-                      <div className="text-xs font-medium text-slate-600">
+                    <div className="p-3.5 rounded-[4px] bg-[#F3EDE2] border border-[#1A1714]/15">
+                      <div className="text-xs font-medium text-[#4D463D]">
                         Tamamlanan Oturum
                       </div>
-                      <div className="font-mono-num text-2xl font-bold text-slate-900 mt-1">
+                      <div className="font-mono-num text-2xl font-semibold text-[#1A1714] mt-1">
                         {studentSummaryMetrics.count}
                       </div>
                     </div>
-                    <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
-                      <div className="text-xs font-medium text-slate-600">
+                    <div className="p-3.5 rounded-[4px] bg-[#F3EDE2] border border-[#1A1714]/15">
+                      <div className="text-xs font-medium text-[#4D463D]">
                         Dönem Ortalaması
                       </div>
-                      <div className="font-mono-num text-2xl font-bold text-slate-900 mt-1">
+                      <div className="font-mono-num text-2xl font-semibold text-[#1A1714] mt-1">
                         {studentSummaryMetrics.avgScore}{' '}
-                        <span className="text-xs font-normal text-slate-500">
+                        <span className="text-xs font-normal text-[#766D61]">
                           / 100
                         </span>
                       </div>
                     </div>
-                    <div className="p-3.5 rounded-xl bg-blue-900 text-white border border-blue-950">
-                      <div className="text-xs text-blue-100 font-semibold">
+                    <div className="p-3.5 rounded-[4px] bg-[#1A1714] text-[#FAF6EE] border border-[#1A1714]">
+                      <div className="text-xs text-[#E9E1D2] font-semibold">
                         Son Kesin Puan
                       </div>
-                      <div className="font-mono-num text-2xl font-bold text-white mt-1">
+                      <div className="font-mono-num text-2xl font-semibold text-[#FAF6EE] mt-1">
                         {studentSummaryMetrics.latestScore}{' '}
-                        <span className="text-xs font-normal text-blue-200">
+                        <span className="text-xs font-normal text-[#C5BBAB]">
                           / 100
                         </span>
                       </div>
                     </div>
-                    <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
-                      <div className="text-xs font-medium text-slate-600">
+                    <div className="p-3.5 rounded-[4px] bg-[#F3EDE2] border border-[#1A1714]/15">
+                      <div className="text-xs font-medium text-[#4D463D]">
                         Gelişim Farkı
                       </div>
                       <div
-                        className={`font-mono-num text-2xl font-bold mt-1 ${
+                        className={`font-mono-num text-2xl font-semibold mt-1 ${
                           studentSummaryMetrics.delta >= 0
-                            ? 'text-blue-900'
-                            : 'text-amber-700'
+                            ? 'text-[#245B43]'
+                            : 'text-[#B53924]'
                         }`}
                       >
                         {studentSummaryMetrics.delta > 0
@@ -425,12 +425,12 @@ export const ReportPreviewModal: React.FC<ReportPreviewModalProps> = ({
                     </div>
                   </div>
                 ) : (
-                  <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between text-xs text-slate-700">
+                  <div className="p-3.5 rounded-[4px] bg-[#F3EDE2] border border-[#1A1714]/15 flex items-center justify-between text-xs text-[#4D463D]">
                     <span>
-                      <strong>Görünüm Modu:</strong> {activePresetMeta.label}{' '}
-                      (Puan sütunları gizlendi)
+                      <strong className="text-[#1A1714]">Görünüm Modu:</strong>{' '}
+                      {activePresetMeta.label} (Puan sütunları gizlendi)
                     </span>
-                    <span className="font-mono-num font-bold">
+                    <span className="font-mono-num font-semibold text-[#1A1714]">
                       Toplam Kayıt: {studentSummaryMetrics.count} Oturum
                     </span>
                   </div>
@@ -441,19 +441,19 @@ export const ReportPreviewModal: React.FC<ReportPreviewModalProps> = ({
                     {studentHistory.map((item) => (
                       <div
                         key={item.sessionId}
-                        className="pdf-report-card p-4 rounded-xl border border-slate-200 bg-white space-y-3"
+                        className="pdf-report-card p-4 rounded-[4px] border border-[#1A1714]/15 bg-[#FAF6EE] space-y-3"
                       >
-                        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-2.5 border-b border-slate-200">
+                        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-2.5 border-b border-[#1A1714]/15">
                           <div>
-                            <div className="flex items-center gap-2 text-xs text-slate-500">
-                              <Calendar className="w-3.5 h-3.5 text-blue-900" />
+                            <div className="flex items-center gap-2 text-xs text-[#766D61]">
+                              <Calendar className="w-3.5 h-3.5 text-[#B53924]" />
                               <span className="font-mono-num">{item.date}</span>
                               <span>·</span>
-                              <span className="font-semibold text-slate-700">
+                              <span className="font-semibold text-[#4D463D]">
                                 {item.rubricTitle}
                               </span>
                             </div>
-                            <h4 className="text-sm font-bold text-slate-900 mt-0.5">
+                            <h4 className="font-display text-base font-semibold text-[#1A1714] mt-0.5">
                               {item.sessionTitle}
                             </h4>
                           </div>
@@ -462,21 +462,23 @@ export const ReportPreviewModal: React.FC<ReportPreviewModalProps> = ({
                             <div className="flex flex-wrap items-center gap-2">
                               {item.isDualEvaluation ? (
                                 <>
-                                  <span className="font-mono-num text-xs font-bold px-2.5 py-1 rounded bg-blue-900 text-white">
-                                    Kitap Sunumu: {item.bookPresentationScoreOutOf100 ?? item.scoreOutOf100} / 100
+                                  <span className="font-mono-num text-xs font-semibold px-2.5 py-1 rounded-[3px] bg-[#1A1714] text-[#FAF6EE]">
+                                    Kitap Sunumu:{' '}
+                                    {item.bookPresentationScoreOutOf100 ??
+                                      item.scoreOutOf100}{' '}
+                                    / 100
                                   </span>
                                   {item.speakingExamScoreOutOf100 !== null && (
-                                    <span className="font-mono-num text-xs font-bold px-2.5 py-1 rounded bg-emerald-800 text-white">
-                                      Konuşma Sınavı: {item.speakingExamScoreOutOf100} / 100
+                                    <span className="font-mono-num text-xs font-semibold px-2.5 py-1 rounded-[3px] bg-[#245B43] text-[#FAF6EE]">
+                                      Konuşma Sınavı:{' '}
+                                      {item.speakingExamScoreOutOf100} / 100
                                     </span>
                                   )}
                                 </>
                               ) : (
-                                <>
-                                  <span className="font-mono-num text-sm font-bold px-3 py-1 rounded bg-blue-900 text-white">
-                                    {item.scoreOutOf100} / 100
-                                  </span>
-                                </>
+                                <span className="font-mono-num text-sm font-semibold px-3 py-1 rounded-[3px] bg-[#1A1714] text-[#FAF6EE]">
+                                  {item.scoreOutOf100} / 100
+                                </span>
                               )}
                             </div>
                           )}
@@ -487,20 +489,20 @@ export const ReportPreviewModal: React.FC<ReportPreviewModalProps> = ({
                             {item.criterionBreakdown.map((cb) => (
                               <div
                                 key={cb.criterionTitle}
-                                className="p-2.5 rounded-lg bg-slate-50 border border-slate-200 space-y-1.5"
+                                className="p-2.5 rounded-[3px] bg-[#F3EDE2] border border-[#1A1714]/15 space-y-1.5"
                               >
                                 <div className="flex items-center justify-between gap-2">
-                                  <span className="text-xs font-semibold text-slate-800 truncate">
+                                  <span className="text-xs font-semibold text-[#1A1714] truncate">
                                     {cb.criterionTitle}
                                   </span>
-                                  <span className="font-mono-num text-xs font-bold text-blue-900 shrink-0">
+                                  <span className="font-mono-num text-xs font-semibold text-[#B53924] shrink-0">
                                     {cb.selectedPoints}/{cb.maxPoints} Puan (%
                                     {cb.scorePercent})
                                   </span>
                                 </div>
-                                <div className="w-full h-1.5 bg-slate-200 rounded-full overflow-hidden">
+                                <div className="w-full h-1.5 bg-[#E9E1D2] rounded-[1px] overflow-hidden">
                                   <div
-                                    className="h-full bg-blue-900 rounded-full"
+                                    className="h-full bg-[#B53924] rounded-[1px]"
                                     style={{
                                       width: `${Math.min(
                                         100,
@@ -515,8 +517,8 @@ export const ReportPreviewModal: React.FC<ReportPreviewModalProps> = ({
                         )}
 
                         {colOpts.showObservationNotes && (
-                          <div className="text-xs text-slate-800 bg-slate-100 border border-slate-300 rounded-lg p-2.5">
-                            <span className="font-bold text-slate-900">
+                          <div className="text-xs text-[#4D463D] bg-[#F3EDE2] border border-[#1A1714]/20 rounded-[3px] p-2.5">
+                            <span className="font-semibold text-[#1A1714]">
                               Gözlem Notu:{' '}
                             </span>
                             {item.note ||
@@ -528,7 +530,7 @@ export const ReportPreviewModal: React.FC<ReportPreviewModalProps> = ({
                     ))}
                   </div>
                 ) : (
-                  <div className="p-6 text-center text-xs text-slate-500 border border-dashed border-slate-300 rounded-xl">
+                  <div className="p-6 text-center text-xs text-[#766D61] border border-dashed border-[#1A1714]/25 rounded-[4px]">
                     Bu öğrenci için henüz tamamlanmış değerlendirme kaydı
                     bulunmuyor.
                   </div>
@@ -546,7 +548,7 @@ export const ReportPreviewModal: React.FC<ReportPreviewModalProps> = ({
                       data-testid="preview-dual-report-switcher"
                       className="no-print flex justify-end"
                     >
-                      <div className="inline-flex rounded-lg bg-slate-100 border border-slate-200 p-0.5 gap-0.5">
+                      <div className="inline-flex rounded-[4px] bg-[#E9E1D2] border border-[#1A1714]/15 p-0.5 gap-0.5">
                         {(
                           [
                             { id: 'both', label: 'İkili' },
@@ -565,10 +567,10 @@ export const ReportPreviewModal: React.FC<ReportPreviewModalProps> = ({
                               }));
                               onChangeDualReportMode?.(opt.id);
                             }}
-                            className={`px-2.5 py-1 rounded-md text-xs font-bold cursor-pointer transition-colors ${
+                            className={`px-2.5 py-1 rounded-[3px] text-xs font-semibold cursor-pointer transition-colors ${
                               colOpts.dualReportMode === opt.id
-                                ? 'bg-blue-900 text-white'
-                                : 'text-slate-700 hover:text-slate-900'
+                                ? 'bg-[#1A1714] text-[#FAF6EE]'
+                                : 'text-[#4D463D] hover:text-[#1A1714]'
                             }`}
                           >
                             {opt.label}
@@ -585,31 +587,31 @@ export const ReportPreviewModal: React.FC<ReportPreviewModalProps> = ({
                       data-testid="preview-book-report-section"
                       className="space-y-4"
                     >
-                      <div className="pdf-report-banner rounded-xl p-5 space-y-1">
+                      <div className="pdf-report-banner rounded-[4px] p-5 space-y-1">
                         {colOpts.schoolName && (
                           <div
                             data-testid="preview-school-name-header"
-                            className="text-xs font-bold uppercase tracking-wider text-amber-200"
+                            className="text-xs font-mono-num font-semibold uppercase tracking-[0.14em] text-[#E2A94B]"
                           >
                             {colOpts.schoolName}
                           </div>
                         )}
-                        <div className="text-[11px] font-bold uppercase tracking-wider text-blue-200">
+                        <div className="text-[11px] font-mono-num font-semibold uppercase tracking-[0.12em] text-[#DF5E46]">
                           {isDualBookSpeakingRubric(activeReportRubric)
                             ? `1. KİTAP SUNUMU DEĞERLENDİRME ÇİZELGESİ (100 PUAN) · ${activePresetMeta.label}`
                             : `Ölçüt Temelli Performans Değerlendirme Çizelgesi · ${activePresetMeta.label}`}
                         </div>
-                        <h3 className="text-xl font-bold text-white">
+                        <h3 className="font-display text-xl font-semibold text-[#FAF6EE]">
                           {activeClassroom?.name} — {activeReportSession.title}
                         </h3>
-                        <div className="text-xs text-slate-200">
+                        <div className="text-xs text-[#E9E1D2]">
                           Rubrik: <strong>{activeReportRubric.title}</strong> ·
                           Tarih:{' '}
                           <span className="font-mono-num">
                             {activeReportSession.date}
                           </span>
                           {isDualBookSpeakingRubric(activeReportRubric) && (
-                            <span className="ml-2 text-blue-200">
+                            <span className="ml-2 text-[#E2A94B]">
                               (Kitap İçeriği: 70 Puan + Ortak Konuşma %30: 30
                               Puan = 100 Puan)
                             </span>
@@ -617,10 +619,10 @@ export const ReportPreviewModal: React.FC<ReportPreviewModalProps> = ({
                         </div>
                       </div>
 
-                      <div className="border border-slate-200 rounded-xl overflow-x-auto">
+                      <div className="border border-[#1A1714]/20 rounded-[4px] overflow-x-auto">
                         <table className="w-full text-left border-collapse">
                           <thead>
-                            <tr className="bg-slate-100 border-b border-slate-200 text-xs font-bold text-slate-700">
+                            <tr className="bg-[#EFE8DA] border-b border-[#1A1714]/25 text-xs font-semibold text-[#1A1714]">
                               <th className="py-2.5 px-3 w-14">No</th>
                               <th className="py-2.5 px-3 w-44">
                                 Öğrenci Adı Soyadı
@@ -632,7 +634,7 @@ export const ReportPreviewModal: React.FC<ReportPreviewModalProps> = ({
                                     className="py-2.5 px-2 text-center"
                                   >
                                     <div>{c.title}</div>
-                                    <div className="font-mono-num text-[10px] font-normal text-slate-500">
+                                    <div className="font-mono-num text-[10px] font-normal text-[#766D61]">
                                       ({c.maxPoints ?? c.weight}P)
                                     </div>
                                   </th>
@@ -665,7 +667,7 @@ export const ReportPreviewModal: React.FC<ReportPreviewModalProps> = ({
                               )}
                             </tr>
                           </thead>
-                          <tbody className="divide-y divide-slate-200 text-xs">
+                          <tbody className="divide-y divide-[#1A1714]/15 text-xs">
                             {classStudents.map((stu) => {
                               const ev =
                                 activeReportSession.evaluations[stu.id];
@@ -697,10 +699,10 @@ export const ReportPreviewModal: React.FC<ReportPreviewModalProps> = ({
 
                               return (
                                 <tr key={stu.id}>
-                                  <td className="py-2 px-3 font-mono-num font-bold text-slate-600">
+                                  <td className="py-2 px-3 font-mono-num font-semibold text-[#4D463D]">
                                     {stu.studentNumber}
                                   </td>
-                                  <td className="py-2 px-3 font-semibold text-slate-900">
+                                  <td className="py-2 px-3 font-semibold text-[#1A1714]">
                                     {stu.fullName}
                                   </td>
                                   {colOpts.showCriterionScores &&
@@ -716,7 +718,7 @@ export const ReportPreviewModal: React.FC<ReportPreviewModalProps> = ({
                                       return (
                                         <td
                                           key={c.id}
-                                          className="py-2 px-2 text-center font-mono-num font-semibold text-slate-800"
+                                          className="py-2 px-2 text-center font-mono-num font-semibold text-[#1A1714]"
                                         >
                                           {earnedPts !== null
                                             ? earnedPts
@@ -728,17 +730,17 @@ export const ReportPreviewModal: React.FC<ReportPreviewModalProps> = ({
                                     <>
                                       {isDual && dual ? (
                                         <>
-                                          <td className="py-2 px-2 text-center font-mono-num font-semibold text-slate-700">
+                                          <td className="py-2 px-2 text-center font-mono-num font-semibold text-[#4D463D]">
                                             {dual.completedContentCount > 0
                                               ? `${dual.contentScoreOutOf70}/70`
                                               : '—'}
                                           </td>
-                                          <td className="py-2 px-2 text-center font-mono-num font-semibold text-slate-700">
+                                          <td className="py-2 px-2 text-center font-mono-num font-semibold text-[#4D463D]">
                                             {dual.completedSpeakingCount > 0
                                               ? `${dual.speakingContributionOutOf30}/30`
                                               : '—'}
                                           </td>
-                                          <td className="py-2 px-2 text-center font-mono-num font-bold text-slate-900">
+                                          <td className="py-2 px-2 text-center font-mono-num font-bold text-[#1A1714]">
                                             {dual.isBookPresentationComplete &&
                                             dual.finalBookPresentationScoreOutOf100 !==
                                               null
@@ -747,7 +749,7 @@ export const ReportPreviewModal: React.FC<ReportPreviewModalProps> = ({
                                           </td>
                                         </>
                                       ) : (
-                                        <td className="py-2 px-2 text-center font-mono-num font-bold text-slate-900">
+                                        <td className="py-2 px-2 text-center font-mono-num font-bold text-[#1A1714]">
                                           {effectiveCalc.isComplete &&
                                           effectiveCalc.finalScoreOutOf100 !==
                                             null
@@ -758,7 +760,7 @@ export const ReportPreviewModal: React.FC<ReportPreviewModalProps> = ({
                                     </>
                                   )}
                                   {colOpts.showObservationNotes && (
-                                    <td className="py-2 px-3 text-slate-600">
+                                    <td className="py-2 px-3 text-[#4D463D]">
                                       {combinedNote || '—'}
                                     </td>
                                   )}
@@ -779,21 +781,21 @@ export const ReportPreviewModal: React.FC<ReportPreviewModalProps> = ({
                         data-testid="preview-speaking-report-section"
                         className="space-y-4 pt-2"
                       >
-                        <div className="bg-emerald-950 text-white rounded-xl p-5 space-y-1">
+                        <div className="bg-[#1D3F30] border-b-[3px] border-[#5CB68D] text-[#FAF6EE] rounded-[4px] p-5 space-y-1">
                           {colOpts.schoolName && (
-                            <div className="text-xs font-bold uppercase tracking-wider text-amber-200">
+                            <div className="text-xs font-mono-num font-semibold uppercase tracking-[0.14em] text-[#E2A94B]">
                               {colOpts.schoolName}
                             </div>
                           )}
-                          <div className="text-[11px] font-bold uppercase tracking-wider text-emerald-200">
+                          <div className="text-[11px] font-mono-num font-semibold uppercase tracking-[0.12em] text-[#A9DFC4]">
                             2. KONUŞMA SINAVI DEĞERLENDİRME ÇİZELGESİ (100
                             PUAN) · {activePresetMeta.label}
                           </div>
-                          <h3 className="text-xl font-bold text-white">
+                          <h3 className="font-display text-xl font-semibold text-[#FAF6EE]">
                             {activeClassroom?.name} —{' '}
                             {activeReportSession.title} (Konuşma Sınavı Raporu)
                           </h3>
-                          <div className="text-xs text-emerald-100">
+                          <div className="text-xs text-[#D5EFE2]">
                             Ortak Konuşma Değerlendirmesi (6 Ölçüt · 100 Puan)
                             · Tarih:{' '}
                             <span className="font-mono-num">
@@ -802,10 +804,10 @@ export const ReportPreviewModal: React.FC<ReportPreviewModalProps> = ({
                           </div>
                         </div>
 
-                        <div className="border border-emerald-200 rounded-xl overflow-x-auto">
+                        <div className="border border-[#245B43]/30 rounded-[4px] overflow-x-auto">
                           <table className="w-full text-left border-collapse">
                             <thead>
-                              <tr className="bg-emerald-50 border-b border-emerald-200 text-xs font-bold text-emerald-950">
+                              <tr className="bg-[#245B43]/10 border-b border-[#245B43]/25 text-xs font-semibold text-[#1D3F30]">
                                 <th className="py-2.5 px-3 w-14">No</th>
                                 <th className="py-2.5 px-3 w-44">
                                   Öğrenci Adı Soyadı
@@ -826,17 +828,15 @@ export const ReportPreviewModal: React.FC<ReportPreviewModalProps> = ({
                                         className="py-2.5 px-2 text-center"
                                       >
                                         <div>{c.title}</div>
-                                        <div className="font-mono-num text-[10px] font-normal text-emerald-800">
+                                        <div className="font-mono-num text-[10px] font-normal text-[#245B43]">
                                           ({c.maxPoints ?? c.weight}P)
                                         </div>
                                       </th>
                                     ))}
                                 {colOpts.showFinalScoreAndLevel && (
-                                  <>
-                                    <th className="py-2.5 px-2 text-center w-28">
-                                      Konuşma Sınavı (100)
-                                    </th>
-                                  </>
+                                  <th className="py-2.5 px-2 text-center w-28">
+                                    Konuşma Sınavı (100)
+                                  </th>
                                 )}
                                 {colOpts.showObservationNotes && (
                                   <th className="py-2.5 px-3">
@@ -845,7 +845,7 @@ export const ReportPreviewModal: React.FC<ReportPreviewModalProps> = ({
                                 )}
                               </tr>
                             </thead>
-                            <tbody className="divide-y divide-slate-200 text-xs">
+                            <tbody className="divide-y divide-[#1A1714]/15 text-xs">
                               {classStudents.map((stu) => {
                                 const ev =
                                   activeReportSession.evaluations[stu.id];
@@ -883,10 +883,10 @@ export const ReportPreviewModal: React.FC<ReportPreviewModalProps> = ({
 
                                 return (
                                   <tr key={stu.id}>
-                                    <td className="py-2 px-3 font-mono-num font-bold text-slate-600">
+                                    <td className="py-2 px-3 font-mono-num font-semibold text-[#4D463D]">
                                       {stu.studentNumber}
                                     </td>
-                                    <td className="py-2 px-3 font-semibold text-slate-900">
+                                    <td className="py-2 px-3 font-semibold text-[#1A1714]">
                                       {stu.fullName}
                                     </td>
                                     {colOpts.showCriterionScores &&
@@ -900,7 +900,7 @@ export const ReportPreviewModal: React.FC<ReportPreviewModalProps> = ({
                                         return (
                                           <td
                                             key={c.id}
-                                            className="py-2 px-2 text-center font-mono-num font-semibold text-slate-800"
+                                            className="py-2 px-2 text-center font-mono-num font-semibold text-[#1A1714]"
                                           >
                                             {earnedPts !== null
                                               ? earnedPts
@@ -909,19 +909,16 @@ export const ReportPreviewModal: React.FC<ReportPreviewModalProps> = ({
                                         );
                                       })}
                                     {colOpts.showFinalScoreAndLevel && (
-                                      <>
-                                        <td className="py-2 px-2 text-center font-mono-num font-bold text-emerald-900">
-                                          {dual &&
-                                          dual.isSpeakingComplete &&
-                                          dual.finalSpeakingScoreOutOf100 !==
-                                            null
-                                            ? dual.finalSpeakingScoreOutOf100
-                                            : '—'}
-                                        </td>
-                                      </>
+                                      <td className="py-2 px-2 text-center font-mono-num font-bold text-[#245B43]">
+                                        {dual &&
+                                        dual.isSpeakingComplete &&
+                                        dual.finalSpeakingScoreOutOf100 !== null
+                                          ? dual.finalSpeakingScoreOutOf100
+                                          : '—'}
+                                      </td>
                                     )}
                                     {colOpts.showObservationNotes && (
-                                      <td className="py-2 px-3 text-slate-600">
+                                      <td className="py-2 px-3 text-[#4D463D]">
                                         {combinedNote || '—'}
                                       </td>
                                     )}
@@ -939,25 +936,25 @@ export const ReportPreviewModal: React.FC<ReportPreviewModalProps> = ({
             {/* MODE 3: CLASSROOM & RUBRIC OVERVIEW */}
             {effectiveMode === 'classroom_overview' && (
               <>
-                <div className="pdf-report-banner rounded-xl p-5 space-y-1">
+                <div className="pdf-report-banner rounded-[4px] p-5 space-y-1">
                   {colOpts.schoolName && (
                     <div
                       data-testid="preview-school-name-header"
-                      className="text-xs font-bold uppercase tracking-wider text-amber-200"
+                      className="text-xs font-mono-num font-semibold uppercase tracking-[0.14em] text-[#E2A94B]"
                     >
                       {colOpts.schoolName}
                     </div>
                   )}
-                  <div className="text-[11px] font-bold uppercase tracking-wider text-blue-200">
+                  <div className="text-[11px] font-mono-num font-semibold uppercase tracking-[0.12em] text-[#DF5E46]">
                     Resmi PDF Çıktı ve Değerlendirme Raporu ·{' '}
                     {activePresetMeta.label}
                   </div>
-                  <h3 className="text-xl font-bold text-white">
+                  <h3 className="font-display text-xl font-semibold text-[#FAF6EE]">
                     {activeClassroom
                       ? `${activeClassroom.name} — ${activeClassroom.subject} Değerlendirme Raporu`
                       : '11. Sınıf Türk Dili ve Edebiyatı — Rubrik ve Gelişim Raporu'}
                   </h3>
-                  <div className="text-xs text-slate-200">
+                  <div className="text-xs text-[#E9E1D2]">
                     Dönem: <strong>{selectedAcademicTermLabel}</strong> · Tarih:{' '}
                     {reportDateFormatted} · Tanımlı Rubrik: {rubrics.length}{' '}
                     Adet · Sütun Düzeni:{' '}
@@ -967,13 +964,13 @@ export const ReportPreviewModal: React.FC<ReportPreviewModalProps> = ({
 
                 {classStudents.length > 0 && (
                   <div className="space-y-2">
-                    <h4 className="text-sm font-bold text-slate-900">
+                    <h4 className="font-display text-base font-semibold text-[#1A1714]">
                       Sınıf Öğrenci Listesi ({classStudents.length} Öğrenci)
                     </h4>
-                    <div className="border border-slate-200 rounded-xl overflow-x-auto">
+                    <div className="border border-[#1A1714]/20 rounded-[4px] overflow-x-auto">
                       <table className="w-full text-left border-collapse text-xs">
                         <thead>
-                          <tr className="bg-slate-100 border-b border-slate-200 font-bold text-slate-700">
+                          <tr className="bg-[#EFE8DA] border-b border-[#1A1714]/25 font-semibold text-[#1A1714]">
                             <th className="py-2 px-3 w-16">Okul No</th>
                             <th className="py-2 px-3">Öğrenci Adı Soyadı</th>
                             {colOpts.showFinalScoreAndLevel && (
@@ -986,22 +983,22 @@ export const ReportPreviewModal: React.FC<ReportPreviewModalProps> = ({
                             )}
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-slate-200">
+                        <tbody className="divide-y divide-[#1A1714]/15">
                           {classStudents.map((stu) => (
                             <tr key={stu.id}>
-                              <td className="py-2 px-3 font-mono-num font-bold text-slate-600">
+                              <td className="py-2 px-3 font-mono-num font-semibold text-[#4D463D]">
                                 {stu.studentNumber}
                               </td>
-                              <td className="py-2 px-3 font-semibold text-slate-900">
+                              <td className="py-2 px-3 font-semibold text-[#1A1714]">
                                 {stu.fullName}
                               </td>
                               {colOpts.showFinalScoreAndLevel && (
-                                <td className="py-2 px-3 text-center font-mono-num font-bold text-slate-800">
+                                <td className="py-2 px-3 text-center font-mono-num font-semibold text-[#1A1714]">
                                   —
                                 </td>
                               )}
                               {colOpts.showObservationNotes && (
-                                <td className="py-2 px-3 text-slate-600">—</td>
+                                <td className="py-2 px-3 text-[#4D463D]">—</td>
                               )}
                             </tr>
                           ))}
@@ -1013,13 +1010,13 @@ export const ReportPreviewModal: React.FC<ReportPreviewModalProps> = ({
 
                 <div className="space-y-3">
                   <div className="flex items-center justify-between">
-                    <h4 className="text-sm font-bold text-slate-900 flex items-center gap-1.5">
-                      <BookOpen className="w-4 h-4 text-blue-900" />
+                    <h4 className="font-display text-base font-semibold text-[#1A1714] flex items-center gap-1.5">
+                      <BookOpen className="w-4 h-4 text-[#B53924]" />
                       Değerlendirme Ölçütleri ve Rubrik Özeti ({rubrics.length}{' '}
                       Rubrik)
                     </h4>
                     {colOpts.showFinalScoreAndLevel && (
-                      <span className="text-xs font-mono-num font-semibold text-slate-600">
+                      <span className="text-xs font-mono-num font-semibold text-[#4D463D]">
                         Toplam: 100 Puan
                       </span>
                     )}
@@ -1029,19 +1026,19 @@ export const ReportPreviewModal: React.FC<ReportPreviewModalProps> = ({
                     {rubrics.map((rub, idx) => (
                       <div
                         key={rub.id}
-                        className="pdf-report-card p-3.5 rounded-xl border border-slate-200 bg-slate-50/70 space-y-2"
+                        className="pdf-report-card p-3.5 rounded-[4px] border border-[#1A1714]/15 bg-[#F3EDE2] space-y-2"
                       >
                         <div className="flex items-center justify-between gap-2">
-                          <span className="text-xs font-bold text-blue-900">
+                          <span className="text-xs font-semibold text-[#1A1714]">
                             0{idx + 1}. {rub.title}
                           </span>
                           {colOpts.showFinalScoreAndLevel && (
-                            <span className="font-mono-num text-[11px] font-bold px-2 py-0.5 rounded bg-blue-900 text-white">
+                            <span className="font-mono-num text-[11px] font-semibold px-2 py-0.5 rounded-[3px] bg-[#1A1714] text-[#FAF6EE]">
                               100 Puan
                             </span>
                           )}
                         </div>
-                        <div className="text-[11px] text-slate-600">
+                        <div className="text-[11px] text-[#4D463D]">
                           {rub.gradeLevel || '11. Sınıf'} · {rub.subject} ·{' '}
                           {rub.criteria.length} Ölçüt
                         </div>
@@ -1049,13 +1046,13 @@ export const ReportPreviewModal: React.FC<ReportPreviewModalProps> = ({
                           {rub.criteria.map((c) => (
                             <span
                               key={c.id}
-                              className="text-[11px] bg-white border border-slate-200 rounded px-2 py-0.5 text-slate-700"
+                              className="text-[11px] bg-[#FAF6EE] border border-[#1A1714]/15 rounded-[3px] px-2 py-0.5 text-[#4D463D]"
                             >
                               {c.title}
                               {colOpts.showCriterionScores && (
                                 <>
                                   :{' '}
-                                  <strong className="font-mono-num text-slate-900">
+                                  <strong className="font-mono-num text-[#1A1714]">
                                     {c.maxPoints ?? c.weight}P
                                   </strong>
                                 </>
@@ -1064,8 +1061,8 @@ export const ReportPreviewModal: React.FC<ReportPreviewModalProps> = ({
                           ))}
                         </div>
                         {colOpts.showObservationNotes && rub.description && (
-                          <div className="text-[11px] text-slate-700 bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 mt-1">
-                            <strong className="text-slate-900">
+                          <div className="text-[11px] text-[#4D463D] bg-[#FAF6EE] border border-[#1A1714]/15 rounded-[3px] px-2.5 py-1.5 mt-1">
+                            <strong className="text-[#1A1714]">
                               Gözlem / Değerlendirme Notu:{' '}
                             </strong>
                             {rub.description}
@@ -1082,42 +1079,42 @@ export const ReportPreviewModal: React.FC<ReportPreviewModalProps> = ({
             {colOpts.showSignatures && (
               <div
                 data-testid="preview-signature-grid"
-                className="pdf-signature-grid grid grid-cols-1 sm:grid-cols-2 gap-6 pt-4 border-t border-slate-200 text-xs text-slate-700"
+                className="pdf-signature-grid grid grid-cols-1 sm:grid-cols-2 gap-6 pt-4 border-t border-[#1A1714]/20 text-xs text-[#4D463D]"
               >
                 <div className="pdf-signature-box">
-                  <div className="font-bold text-slate-900">Ders Öğretmeni</div>
+                  <div className="font-semibold text-[#1A1714]">Ders Öğretmeni</div>
                   {colOpts.teacherName ? (
                     <>
                       <div
                         data-testid="preview-signature-teacher-name"
-                        className="font-semibold text-slate-800 mt-0.5"
+                        className="font-semibold text-[#1A1714] mt-0.5"
                       >
                         {colOpts.teacherName}
                       </div>
-                      <div className="text-slate-500 mt-0.5">İmza</div>
+                      <div className="text-[#766D61] mt-0.5">İmza</div>
                     </>
                   ) : (
-                    <div className="text-slate-500 mt-0.5">
+                    <div className="text-[#766D61] mt-0.5">
                       Adı Soyadı ve İmza
                     </div>
                   )}
                 </div>
                 <div className="pdf-signature-box">
-                  <div className="font-bold text-slate-900">Okul Müdürü</div>
+                  <div className="font-semibold text-[#1A1714]">Okul Müdürü</div>
                   {colOpts.principalName ? (
                     <>
                       <div
                         data-testid="preview-signature-principal-name"
-                        className="font-semibold text-slate-800 mt-0.5"
+                        className="font-semibold text-[#1A1714] mt-0.5"
                       >
                         {colOpts.principalName}
                       </div>
-                      <div className="text-slate-500 mt-0.5">
+                      <div className="text-[#766D61] mt-0.5">
                         İmza ve Mühür
                       </div>
                     </>
                   ) : (
-                    <div className="text-slate-500 mt-0.5">
+                    <div className="text-[#766D61] mt-0.5">
                       Adı Soyadı, İmza ve Mühür
                     </div>
                   )}
@@ -1128,8 +1125,8 @@ export const ReportPreviewModal: React.FC<ReportPreviewModalProps> = ({
         </div>
 
         {/* Modal Footer Actions */}
-        <div className="no-print bg-white border-t border-slate-200 px-5 py-3 flex items-center justify-between gap-3">
-          <div className="text-xs font-bold text-red-700">
+        <div className="no-print bg-[var(--paper-sheet)] border-t border-[var(--ink-rule)] px-5 py-3 flex items-center justify-between gap-3">
+          <div className="text-xs font-semibold text-[var(--accent-carmine)]">
             {downloadError && <div role="alert">{downloadError}</div>}
           </div>
 
@@ -1137,23 +1134,23 @@ export const ReportPreviewModal: React.FC<ReportPreviewModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="px-3.5 py-2 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl cursor-pointer"
+              className="ink-btn-secondary px-3.5 py-2 text-xs font-semibold cursor-pointer"
             >
               İptal
             </button>
             <button
               type="button"
               onClick={() => window.print()}
-              className="px-3.5 py-2 text-xs font-semibold text-slate-800 bg-white border border-slate-300 hover:bg-slate-50 rounded-xl flex items-center gap-1.5 cursor-pointer"
+              className="ink-btn-secondary px-3.5 py-2 text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
             >
-              <Printer className="w-4 h-4 text-slate-700" />
+              <Printer className="w-4 h-4" />
               <span>Yazdır</span>
             </button>
             <button
               type="button"
               disabled={isDownloading}
               onClick={() => onConfirmDownloadPdf(effectiveMode, colOpts)}
-              className="px-4 py-2 text-xs font-bold text-white bg-blue-900 hover:bg-blue-950 rounded-xl flex items-center gap-1.5 cursor-pointer shadow-xs"
+              className="ink-btn-stamp px-4 py-2 text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
             >
               <FileDown className="w-4 h-4" />
               <span>PDF</span>

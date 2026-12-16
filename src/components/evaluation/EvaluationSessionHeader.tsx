@@ -32,22 +32,22 @@ export const EvaluationDownloadMenu: React.FC<EvaluationDownloadMenuProps> = ({
     <details className="relative">
       <summary
         aria-label="İndir"
-        className="list-none w-9 h-9 text-slate-900 bg-slate-100 border border-slate-300 rounded-xl hover:bg-slate-200 flex items-center justify-center cursor-pointer"
+        className="list-none ink-btn-secondary w-9 h-9 flex items-center justify-center cursor-pointer"
       >
         <Download className="w-4 h-4" />
       </summary>
-      <div className="absolute right-0 top-full mt-1 z-50 min-w-36 rounded-xl border border-slate-200 bg-white p-1 shadow-lg">
+      <div className="folio-modal absolute right-0 top-full mt-1.5 z-50 min-w-40 p-1">
         {[
-          { label: 'PDF', action: () => void exportPdf('both') },
-          { label: 'CSV', action: exportCsv },
+          { label: 'PDF Çizelge', action: () => void exportPdf('both') },
+          { label: 'CSV Tablo', action: exportCsv },
           ...(isDualRubric
             ? [
                 {
-                  label: 'Kitap',
+                  label: 'Kitap Raporu',
                   action: () => void exportPdf('book'),
                 },
                 {
-                  label: 'Konuşma',
+                  label: 'Konuşma Raporu',
                   action: () => void exportPdf('speaking'),
                 },
               ]
@@ -56,7 +56,7 @@ export const EvaluationDownloadMenu: React.FC<EvaluationDownloadMenuProps> = ({
           <button
             key={label}
             type="button"
-            className="block w-full rounded-lg px-3 py-2 text-left text-xs font-semibold text-slate-800 hover:bg-slate-100 cursor-pointer"
+            className="block w-full rounded-[3px] px-3 py-2 text-left text-xs font-medium text-[var(--ink-primary)] hover:bg-[var(--paper-recessed)] cursor-pointer transition-colors"
             onClick={(event) => {
               event.currentTarget.closest('details')?.removeAttribute('open');
               action();
@@ -118,8 +118,9 @@ export const EvaluationSessionHeader: React.FC<
   if (!activeSession || !activeRubric) return null;
 
   return (
-    <div className="bg-white border border-slate-300 rounded-2xl p-3.5 shadow-xs">
-      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5 pb-3 border-b border-slate-200">
+    <section className="folio-sheet p-4 sm:p-5">
+      {/* Row 1: Session Selector & View Mode Keys */}
+      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 pb-3.5 border-b border-[var(--ink-rule)]">
         <div className="flex flex-wrap items-center gap-2">
           <label htmlFor="session-select" className="sr-only">
             Oturum
@@ -128,7 +129,7 @@ export const EvaluationSessionHeader: React.FC<
             id="session-select"
             value={activeSession.id}
             onChange={(e) => selectSession(e.target.value)}
-            className="px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-900 max-w-xs sm:max-w-md"
+            className="ink-input px-3 py-2 text-sm font-semibold max-w-xs sm:max-w-md cursor-pointer"
           >
             {visibleSessions.map((ses) => {
               const clsNames = classrooms
@@ -152,7 +153,7 @@ export const EvaluationSessionHeader: React.FC<
             type="button"
             onClick={() => setShowNewSessionModal(true)}
             aria-label="Yeni Oturum"
-            className="w-9 h-9 text-white bg-blue-900 border border-blue-950 rounded-xl hover:bg-blue-950 transition-colors flex items-center justify-center cursor-pointer shadow-2xs shrink-0"
+            className="ink-btn-stamp w-9 h-9 flex items-center justify-center cursor-pointer shrink-0"
           >
             <Plus className="w-4 h-4" />
           </button>
@@ -164,10 +165,8 @@ export const EvaluationSessionHeader: React.FC<
               data-testid="toggle-show-archived-sessions-btn"
               aria-label="Arşiv"
               aria-pressed={showArchivedSessions}
-              className={`h-9 px-2.5 text-xs font-bold font-mono-num rounded-xl border flex items-center gap-1.5 cursor-pointer transition-colors ${
-                showArchivedSessions
-                  ? 'bg-slate-800 text-white border-slate-900 shadow-2xs'
-                  : 'bg-slate-100 text-slate-700 border-slate-300 hover:bg-slate-200'
+              className={`h-9 px-2.5 text-xs font-semibold font-mono-num flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${
+                showArchivedSessions ? 'ink-btn-primary' : 'ink-btn-secondary'
               }`}
             >
               <Archive className="w-3.5 h-3.5" />
@@ -178,17 +177,17 @@ export const EvaluationSessionHeader: React.FC<
 
         <div className="flex flex-wrap items-center gap-2">
           <div
-            className="inline-flex rounded-xl bg-slate-100 p-1 border border-slate-300 gap-1"
+            className="ink-segment-track inline-flex items-center gap-0.5"
             role="group"
             aria-label="Mod"
           >
             <button
               type="button"
               onClick={() => setSessionMode('individual')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
+              className={`px-3 py-1.5 text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
                 activeSession.mode === 'individual'
-                  ? 'bg-blue-900 text-white shadow-xs'
-                  : 'text-slate-700 hover:text-slate-950 hover:bg-white/80'
+                  ? 'ink-segment-active'
+                  : 'ink-segment-idle'
               }`}
             >
               <UserCheck className="w-3.5 h-3.5" />
@@ -197,10 +196,10 @@ export const EvaluationSessionHeader: React.FC<
             <button
               type="button"
               onClick={() => setSessionMode('group')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
+              className={`px-3 py-1.5 text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
                 activeSession.mode === 'group'
-                  ? 'bg-blue-900 text-white shadow-xs'
-                  : 'text-slate-700 hover:text-slate-950 hover:bg-white/80'
+                  ? 'ink-segment-active'
+                  : 'ink-segment-idle'
               }`}
             >
               <Users className="w-3.5 h-3.5" />
@@ -209,9 +208,9 @@ export const EvaluationSessionHeader: React.FC<
             <button
               type="button"
               onClick={openMatrixView}
-              className="px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 text-slate-700 hover:text-slate-950 hover:bg-white/80 transition-colors cursor-pointer"
+              className="ink-segment-idle px-3 py-1.5 text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
             >
-              <Grid className="w-3.5 h-3.5 text-slate-600" />
+              <Grid className="w-3.5 h-3.5" />
               <span>Matris</span>
             </button>
           </div>
@@ -220,23 +219,26 @@ export const EvaluationSessionHeader: React.FC<
         </div>
       </div>
 
-      {/* Session Info & Progress Bar */}
-      <div className="pt-3 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2 min-w-0">
-          <h1 className="text-base sm:text-lg font-bold text-slate-900 flex items-center gap-2">
+      {/* Row 2: Editorial Session Title, Rubric Selector & Progress Ledger */}
+      <div className="pt-3.5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1.5 min-w-0">
+          <h1 className="font-display text-lg sm:text-xl font-semibold text-[var(--ink-primary)] tracking-[-0.015em] flex items-center gap-2">
             <span>{activeSession.title}</span>
             {activeSession.archived && (
               <span
                 data-testid="session-archived-badge"
-                className="px-2 py-0.5 rounded-lg text-xs font-bold bg-amber-100 text-amber-900 border border-amber-300 inline-flex items-center gap-1 shrink-0"
+                className="ink-notice-ochre px-2 py-0.5 text-[11px] font-semibold inline-flex items-center gap-1 shrink-0 font-sans"
               >
-                <Archive className="w-3 h-3 text-amber-800" />
+                <Archive className="w-3 h-3" />
                 <span>Arşiv</span>
               </span>
             )}
           </h1>
-          <span className="text-xs font-bold text-slate-500">
+          <span className="text-xs font-mono-num text-[var(--ink-muted)]">
             {sessionClassNames}
+          </span>
+          <span aria-hidden="true" className="text-[var(--ink-faint)] text-xs">
+            /
           </span>
           <label htmlFor="session-rubric-select" className="sr-only">
             Rubrik
@@ -245,7 +247,7 @@ export const EvaluationSessionHeader: React.FC<
             id="session-rubric-select"
             value={activeRubric.id}
             onChange={(e) => changeSessionRubric(e.target.value)}
-            className="font-semibold text-slate-800 bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1 text-xs cursor-pointer max-w-xs"
+            className="ink-input px-2.5 py-1 text-xs font-semibold cursor-pointer max-w-xs"
           >
             {availableSessionRubrics.map((r) => (
               <option key={r.id} value={r.id}>
@@ -255,18 +257,18 @@ export const EvaluationSessionHeader: React.FC<
           </select>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 bg-slate-50 px-3 py-1.5 rounded-xl border border-slate-200">
-          <div className="flex items-center gap-2">
-            <span className="font-mono-num text-xs font-bold text-slate-900">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <div className="flex items-center gap-2.5 pr-1">
+            <span className="font-mono-num text-xs font-semibold text-[var(--ink-primary)]">
               {progressStats.fullyEvaluatedCount}/{progressStats.totalStudents}
             </span>
-            <div className="w-20 h-2 bg-slate-200 rounded-full overflow-hidden">
+            <div className="w-24 h-[3px] bg-[var(--paper-recessed)] overflow-hidden">
               <div
-                className="h-full transition-all duration-300 bg-blue-900"
+                className="h-full transition-all duration-300 bg-[var(--accent-stamp)]"
                 style={{ width: `${progressStats.completionPercent}%` }}
               />
             </div>
-            <span className="font-mono-num text-xs font-semibold text-slate-500">
+            <span className="font-mono-num text-xs text-[var(--ink-muted)]">
               %{progressStats.completionPercent}
             </span>
           </div>
@@ -275,10 +277,10 @@ export const EvaluationSessionHeader: React.FC<
             type="button"
             onClick={toggleSessionStatus}
             aria-pressed={activeSession.status === 'completed'}
-            className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors ${
+            className={`px-3 py-1.5 text-xs font-semibold flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${
               activeSession.status === 'completed'
-                ? 'bg-emerald-700 text-white'
-                : 'bg-blue-900 text-white hover:bg-blue-950'
+                ? 'ink-btn-pine'
+                : 'ink-btn-primary'
             }`}
           >
             <CheckCircle2 className="w-3.5 h-3.5" />
@@ -290,10 +292,10 @@ export const EvaluationSessionHeader: React.FC<
             onClick={() => setSessionArchived(!activeSession.archived)}
             data-testid="archive-session-btn"
             aria-label={activeSession.archived ? 'Arşivden Çıkar' : 'Arşivle'}
-            className={`w-8 h-8 rounded-lg flex items-center justify-center cursor-pointer border transition-colors ${
+            className={`w-8 h-8 flex items-center justify-center cursor-pointer transition-colors ${
               activeSession.archived
-                ? 'bg-amber-100 hover:bg-amber-200 text-amber-950 border-amber-300'
-                : 'bg-white hover:bg-slate-100 text-slate-600 border-slate-300'
+                ? 'ink-notice-ochre'
+                : 'ink-btn-secondary text-[var(--ink-secondary)]'
             }`}
           >
             {activeSession.archived ? (
@@ -308,7 +310,7 @@ export const EvaluationSessionHeader: React.FC<
             onClick={() => setShowDeleteConfirmModal(true)}
             data-testid="delete-session-btn"
             aria-label="Sil"
-            className="w-8 h-8 rounded-lg text-rose-600 bg-white border border-rose-200 hover:bg-rose-50 hover:text-rose-700 flex items-center justify-center cursor-pointer transition-colors"
+            className="w-8 h-8 rounded-[4px] border border-[var(--accent-carmine-rule)] text-[var(--accent-carmine)] hover:bg-[var(--accent-carmine-soft)] flex items-center justify-center cursor-pointer transition-colors"
           >
             <Trash2 className="w-3.5 h-3.5" />
           </button>
@@ -319,16 +321,16 @@ export const EvaluationSessionHeader: React.FC<
       {activeSession.archived && (
         <div
           data-testid="session-archived-banner"
-          className="mt-3 bg-amber-50 border border-amber-300 rounded-xl px-3 py-2 flex items-center justify-between gap-2 text-xs text-amber-950"
+          className="mt-3.5 ink-notice-ochre px-3.5 py-2 flex items-center justify-between gap-2 text-xs"
         >
-          <div className="flex items-center gap-1.5 font-bold">
-            <Archive className="w-3.5 h-3.5 text-amber-800 shrink-0" />
-            <span>Arşiv</span>
+          <div className="flex items-center gap-1.5 font-semibold">
+            <Archive className="w-3.5 h-3.5 shrink-0" />
+            <span>Bu oturum arşivde</span>
           </div>
           <button
             type="button"
             onClick={() => setSessionArchived(false)}
-            className="px-2.5 py-1 rounded-lg bg-amber-200 hover:bg-amber-300 text-amber-950 font-bold flex items-center gap-1 cursor-pointer shrink-0"
+            className="ink-btn-secondary px-2.5 py-1 text-xs font-semibold flex items-center gap-1 cursor-pointer shrink-0"
           >
             <ArchiveRestore className="w-3.5 h-3.5" />
             <span>Çıkar</span>
@@ -340,7 +342,7 @@ export const EvaluationSessionHeader: React.FC<
       {sessionClassrooms.length > 1 && (
         <div
           data-testid="multi-class-session-switcher"
-          className="mt-3 pt-2.5 border-t border-slate-200 flex flex-wrap items-center gap-1.5"
+          className="mt-3.5 pt-3 border-t border-[var(--ink-rule)] flex flex-wrap items-center gap-1.5"
           role="tablist"
           aria-label="Şubeler"
         >
@@ -364,20 +366,12 @@ export const EvaluationSessionHeader: React.FC<
                 aria-selected={isSelectedCls}
                 data-testid={`session-class-tab-${cls.id}`}
                 onClick={() => selectSessionClassroom(cls.id)}
-                className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition-all flex items-center gap-1.5 cursor-pointer ${
-                  isSelectedCls
-                    ? 'bg-blue-900 text-white border-blue-950 shadow-xs'
-                    : 'bg-slate-50 text-slate-700 border-slate-300 hover:bg-slate-100'
+                className={`px-3 py-1.5 text-xs font-semibold transition-colors flex items-center gap-2 cursor-pointer whitespace-nowrap ${
+                  isSelectedCls ? 'ink-btn-primary' : 'ink-btn-secondary'
                 }`}
               >
                 <span>{cls.name}</span>
-                <span
-                  className={`text-[10px] font-mono-num px-1.5 py-0.5 rounded-md ${
-                    isSelectedCls
-                      ? 'bg-blue-800 text-blue-100'
-                      : 'bg-white text-slate-600 border border-slate-200'
-                  }`}
-                >
+                <span className="text-[11px] font-mono-num opacity-75">
                   {clsStats.fullyEvaluatedCount}/{clsStats.totalStudents}
                 </span>
               </button>
@@ -406,10 +400,10 @@ export const EvaluationSessionHeader: React.FC<
       {pendingRubricChange && (
         <div
           role="alert"
-          className="mt-3 px-3.5 py-2.5 rounded-xl bg-amber-50 border border-amber-300 text-amber-950 flex flex-wrap items-center justify-between gap-2 text-xs"
+          className="mt-3.5 ink-notice-ochre px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs"
         >
-          <div className="flex items-center gap-2 font-bold min-w-0">
-            <AlertTriangle className="w-4 h-4 text-amber-700 shrink-0" />
+          <div className="flex items-center gap-2 font-semibold min-w-0">
+            <AlertTriangle className="w-4 h-4 shrink-0" />
             <span className="truncate">
               {pendingRubricChange.targetRubric.title}
             </span>
@@ -420,7 +414,7 @@ export const EvaluationSessionHeader: React.FC<
               onClick={() =>
                 createNewSessionWithRubric(pendingRubricChange.targetRubric)
               }
-              className="px-3 py-1.5 rounded-lg bg-blue-900 text-white font-bold hover:bg-blue-950 cursor-pointer"
+              className="ink-btn-primary px-3 py-1.5 font-semibold cursor-pointer"
             >
               Yeni
             </button>
@@ -429,7 +423,7 @@ export const EvaluationSessionHeader: React.FC<
               onClick={() =>
                 confirmResetAndChangeRubric(pendingRubricChange.targetRubric)
               }
-              className="px-3 py-1.5 rounded-lg bg-white border border-amber-400 text-amber-950 font-semibold hover:bg-amber-100 cursor-pointer"
+              className="ink-btn-secondary px-3 py-1.5 font-semibold cursor-pointer"
             >
               Sıfırla
             </button>
@@ -437,13 +431,13 @@ export const EvaluationSessionHeader: React.FC<
               type="button"
               onClick={dismissPendingRubricChange}
               aria-label="İptal"
-              className="p-1.5 text-slate-600 hover:bg-amber-100 rounded-lg cursor-pointer"
+              className="ink-btn-ghost p-1.5 cursor-pointer"
             >
               <X className="w-3.5 h-3.5" />
             </button>
           </div>
         </div>
       )}
-    </div>
+    </section>
   );
 };

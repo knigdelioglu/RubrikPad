@@ -270,13 +270,13 @@ export const GroupEvaluationView: React.FC<GroupEvaluationViewProps> = ({
   return (
     <div className="space-y-4">
       {/* Compact Group Action Bar */}
-      <div className="bg-white border border-slate-300 rounded-2xl p-3 space-y-2.5 shadow-xs">
+      <div className="folio-sheet p-3 sm:p-3.5 space-y-2.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2">
             {activeClassroom && (
               <span
                 data-testid="group-active-classroom-badge"
-                className="px-2.5 py-1 rounded-lg bg-blue-50 border border-blue-200 text-xs font-bold text-blue-900 font-mono-num"
+                className="px-2.5 py-1 rounded-[3px] ink-notice-stamp text-xs font-bold font-mono-num"
               >
                 {activeClassroom.name} · {effectiveGroups.length}
               </span>
@@ -308,16 +308,14 @@ export const GroupEvaluationView: React.FC<GroupEvaluationViewProps> = ({
                       type="button"
                       data-testid={`group-class-tab-${cls.id}`}
                       onClick={() => selectSessionClassroom(cls.id)}
-                      className={`px-2.5 py-1 rounded-lg text-xs font-bold border transition-all flex items-center gap-1.5 cursor-pointer ${
-                        isSelectedCls
-                          ? 'bg-blue-900 text-white border-blue-950'
-                          : 'bg-slate-50 text-slate-700 border-slate-300 hover:bg-slate-100'
+                      className={`px-2.5 py-1 text-xs font-semibold transition-all flex items-center gap-1.5 cursor-pointer ${
+                        isSelectedCls ? 'ink-btn-primary' : 'ink-btn-secondary'
                       }`}
                     >
                       <span>{cls.name}</span>
                       <span
                         className={`text-[10px] font-mono-num ${
-                          isSelectedCls ? 'text-blue-200' : 'text-slate-500'
+                          isSelectedCls ? 'opacity-75' : 'text-[var(--ink-muted)]'
                         }`}
                       >
                         {clsGroups.length}/{clsStudents.length}
@@ -335,15 +333,15 @@ export const GroupEvaluationView: React.FC<GroupEvaluationViewProps> = ({
               onClick={toggleAutoTransferGroupScores}
               aria-pressed={autoTransferGroupScores}
               aria-label="Otomatik aktarım"
-              className={`px-2.5 py-1.5 text-xs font-bold rounded-xl border flex items-center gap-1.5 cursor-pointer min-h-[36px] transition-colors ${
-                autoTransferGroupScores
-                  ? 'bg-slate-900 text-white border-slate-950'
-                  : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
+              className={`px-2.5 py-1.5 text-xs font-semibold flex items-center gap-1.5 cursor-pointer min-h-[36px] transition-colors ${
+                autoTransferGroupScores ? 'ink-btn-primary' : 'ink-btn-secondary'
               }`}
             >
               <CheckCircle2
                 className={`w-3.5 h-3.5 ${
-                  autoTransferGroupScores ? 'text-blue-300' : 'text-slate-400'
+                  autoTransferGroupScores
+                    ? 'text-[var(--accent-stamp)]'
+                    : 'text-[var(--ink-muted)]'
                 }`}
               />
               Oto
@@ -354,10 +352,10 @@ export const GroupEvaluationView: React.FC<GroupEvaluationViewProps> = ({
                 type="button"
                 onClick={transferAllCompletedGroups}
                 aria-label="Grupları aktar"
-                className={`px-2.5 py-1.5 text-xs font-bold rounded-xl border flex items-center gap-1.5 cursor-pointer min-h-[36px] transition-colors ${
+                className={`px-2.5 py-1.5 text-xs font-semibold flex items-center gap-1.5 cursor-pointer min-h-[36px] transition-colors ${
                   unappliedCompletedGroupsCount > 0
-                    ? 'bg-blue-900 text-white border-blue-950 hover:bg-blue-950 shadow-xs'
-                    : 'bg-slate-100 text-slate-900 border-slate-300 hover:bg-slate-200'
+                    ? 'ink-btn-stamp'
+                    : 'ink-btn-secondary'
                 }`}
               >
                 <Send className="w-3.5 h-3.5" />
@@ -377,10 +375,8 @@ export const GroupEvaluationView: React.FC<GroupEvaluationViewProps> = ({
                 setShowRandomModal(!showRandomModal);
               }}
               aria-label="Rastgele dağıt"
-              className={`px-2.5 py-1.5 text-xs font-bold rounded-xl border flex items-center gap-1.5 cursor-pointer min-h-[36px] ${
-                showRandomModal
-                  ? 'bg-slate-900 text-white border-slate-950'
-                  : 'text-slate-800 bg-slate-100 hover:bg-slate-200 border-slate-300'
+              className={`px-2.5 py-1.5 text-xs font-semibold flex items-center gap-1.5 cursor-pointer min-h-[36px] ${
+                showRandomModal ? 'ink-btn-primary' : 'ink-btn-secondary'
               }`}
             >
               <Shuffle className="w-3.5 h-3.5" />
@@ -391,10 +387,8 @@ export const GroupEvaluationView: React.FC<GroupEvaluationViewProps> = ({
               type="button"
               onClick={() => setShowGroupHistory(!showGroupHistory)}
               aria-label="Grup geçmişi"
-              className={`px-2.5 py-1.5 text-xs font-bold rounded-xl border flex items-center gap-1.5 cursor-pointer min-h-[36px] font-mono-num ${
-                showGroupHistory
-                  ? 'bg-blue-900 text-white border-blue-950'
-                  : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
+              className={`px-2.5 py-1.5 text-xs font-semibold flex items-center gap-1.5 cursor-pointer min-h-[36px] font-mono-num ${
+                showGroupHistory ? 'ink-btn-primary' : 'ink-btn-secondary'
               }`}
             >
               <History className="w-3.5 h-3.5" />
@@ -406,19 +400,19 @@ export const GroupEvaluationView: React.FC<GroupEvaluationViewProps> = ({
 
       {/* Balanced Random Group Drawer */}
       {showRandomModal && (
-        <div className="bg-slate-100 border border-slate-300 rounded-2xl p-3.5 space-y-2.5">
+        <div className="folio-inset p-3.5 space-y-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-1.5">
-              <Users className="w-4 h-4 text-slate-500" />
+              <Users className="w-4 h-4 text-[var(--ink-muted)]" />
               {[2, 3, 4, 5].map((size) => (
                 <button
                   key={size}
                   type="button"
                   onClick={() => setRandomTargetSize(size)}
-                  className={`w-8 h-8 rounded-lg text-xs font-mono-num font-bold border cursor-pointer ${
+                  className={`w-8 h-8 text-xs font-mono-num font-bold cursor-pointer ${
                     randomTargetSize === size
-                      ? 'bg-slate-900 text-white border-slate-950'
-                      : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
+                      ? 'ink-btn-primary'
+                      : 'ink-btn-secondary'
                   }`}
                 >
                   {size}
@@ -427,8 +421,8 @@ export const GroupEvaluationView: React.FC<GroupEvaluationViewProps> = ({
             </div>
 
             {evaluatedGroupsCount > 0 && (
-              <div className="flex flex-wrap items-center gap-2 text-xs">
-                <label className="flex items-center gap-1 font-semibold text-slate-900 cursor-pointer">
+              <div className="flex flex-wrap items-center gap-2.5 text-xs">
+                <label className="flex items-center gap-1.5 font-semibold text-[var(--ink-primary)] cursor-pointer">
                   <input
                     type="radio"
                     name="group-redistribute-mode"
@@ -440,7 +434,7 @@ export const GroupEvaluationView: React.FC<GroupEvaluationViewProps> = ({
                   />
                   Koru ({evaluatedGroupsCount})
                 </label>
-                <label className="flex items-center gap-1 font-semibold text-amber-900 cursor-pointer">
+                <label className="flex items-center gap-1.5 font-semibold text-[var(--accent-ochre)] cursor-pointer">
                   <input
                     type="radio"
                     name="group-redistribute-mode"
@@ -450,7 +444,7 @@ export const GroupEvaluationView: React.FC<GroupEvaluationViewProps> = ({
                   Sıfırla
                 </label>
                 {!preserveScoredGroups && (
-                  <label className="flex items-center gap-1 font-bold text-red-800 bg-white px-2 py-0.5 rounded border border-red-200 cursor-pointer">
+                  <label className="flex items-center gap-1.5 font-bold ink-notice-carmine px-2 py-0.5 cursor-pointer">
                     <input
                       type="checkbox"
                       checked={confirmOverwriteScoredGroups}
@@ -468,7 +462,7 @@ export const GroupEvaluationView: React.FC<GroupEvaluationViewProps> = ({
               <button
                 type="button"
                 onClick={handleGenerateBalancedRandom}
-                className="px-3 py-1.5 text-xs font-bold text-white bg-blue-900 hover:bg-blue-950 rounded-lg cursor-pointer"
+                className="ink-btn-stamp px-3 py-1.5 text-xs font-semibold cursor-pointer"
               >
                 Dağıt
               </button>
@@ -476,7 +470,7 @@ export const GroupEvaluationView: React.FC<GroupEvaluationViewProps> = ({
                 type="button"
                 onClick={() => setShowRandomModal(false)}
                 aria-label="Kapat"
-                className="p-1.5 text-slate-500 hover:text-slate-900 bg-white border border-slate-300 rounded-lg cursor-pointer"
+                className="ink-btn-secondary p-1.5 cursor-pointer"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
@@ -486,9 +480,9 @@ export const GroupEvaluationView: React.FC<GroupEvaluationViewProps> = ({
           {randomRedistributeWarning && (
             <div
               role="alert"
-              className="p-2 rounded-lg bg-red-50 border border-red-200 text-red-900 text-xs font-semibold flex items-center gap-1.5"
+              className="p-2 ink-notice-carmine text-xs font-semibold flex items-center gap-1.5"
             >
-              <AlertCircle className="w-3.5 h-3.5 text-red-700 shrink-0" />
+              <AlertCircle className="w-3.5 h-3.5 shrink-0" />
               <span>{randomRedistributeWarning}</span>
             </div>
           )}
@@ -497,9 +491,9 @@ export const GroupEvaluationView: React.FC<GroupEvaluationViewProps> = ({
 
       {/* Group History */}
       {showGroupHistory && (
-        <div className="bg-white border border-slate-300 rounded-2xl p-3.5 shadow-xs">
+        <div className="folio-sheet p-3.5">
           {groupHistory.length === 0 ? (
-            <div className="text-xs text-slate-400 py-3 text-center font-mono-num">
+            <div className="text-xs text-[var(--ink-muted)] py-3 text-center font-mono-num">
               —
             </div>
           ) : (
@@ -507,20 +501,20 @@ export const GroupEvaluationView: React.FC<GroupEvaluationViewProps> = ({
               {groupHistory.map((item, idx) => (
                 <div
                   key={`${item.sessionId}-${item.groupId}-${idx}`}
-                  className="p-3 rounded-xl border border-slate-200 bg-slate-50/70 space-y-1 text-xs"
+                  className="p-3 folio-inset space-y-1 text-xs"
                 >
-                  <div className="flex items-center justify-between text-[11px] text-slate-500 font-mono-num">
+                  <div className="flex items-center justify-between text-[11px] text-[var(--ink-muted)] font-mono-num">
                     <span>{item.date}</span>
                     <span>{item.memberCount}</span>
                   </div>
-                  <div className="font-bold text-slate-900 truncate">
+                  <div className="font-semibold text-[var(--ink-primary)] truncate">
                     {item.groupName}
                   </div>
-                  <div className="text-[11px] text-slate-500 truncate">
+                  <div className="text-[11px] text-[var(--ink-secondary)] truncate">
                     {item.sessionTitle}
                   </div>
                   <div className="pt-0.5 flex items-center justify-between">
-                    <span className="font-mono-num font-bold text-blue-900">
+                    <span className="font-mono-num font-bold text-[var(--accent-stamp)]">
                       {item.isComplete && item.scoreOutOf100 !== null
                         ? `${item.scoreOutOf100}/100`
                         : '—'}
@@ -534,13 +528,13 @@ export const GroupEvaluationView: React.FC<GroupEvaluationViewProps> = ({
       )}
 
       {/* Portrait Tablet Quick Group Switcher (< 1024px) */}
-      <div className="lg:hidden bg-white border border-slate-200 rounded-xl p-2 shadow-xs flex items-center justify-between gap-2">
+      <div className="lg:hidden folio-sheet p-2 flex items-center justify-between gap-2">
         <button
           type="button"
           disabled={!prevGroup}
           onClick={() => prevGroup && selectGroup(prevGroup.id)}
           aria-label="Önceki grup"
-          className="min-h-[40px] w-10 rounded-lg border border-slate-200 bg-slate-50 text-slate-700 disabled:opacity-40 flex items-center justify-center cursor-pointer shrink-0"
+          className="min-h-[40px] w-10 ink-btn-secondary disabled:opacity-40 flex items-center justify-center cursor-pointer shrink-0"
         >
           <ChevronLeft className="w-4 h-4" />
         </button>
@@ -548,12 +542,12 @@ export const GroupEvaluationView: React.FC<GroupEvaluationViewProps> = ({
         <button
           type="button"
           onClick={() => setShowPortraitGroupDrawer(!showPortraitGroupDrawer)}
-          className="flex-1 min-h-[40px] px-3 py-1.5 rounded-lg bg-slate-100 border border-slate-300 text-left flex items-center justify-between gap-2 cursor-pointer"
+          className="flex-1 min-h-[40px] px-3 py-1.5 folio-inset text-left flex items-center justify-between gap-2 cursor-pointer"
         >
-          <span className="text-xs font-bold text-slate-900 truncate">
+          <span className="text-xs font-semibold text-[var(--ink-primary)] truncate">
             {selectedGroup ? selectedGroup.name : '—'}
           </span>
-          <span className="text-[11px] font-mono-num font-bold text-slate-600 shrink-0">
+          <span className="text-[11px] font-mono-num font-semibold text-[var(--ink-muted)] shrink-0">
             {effectiveGroups.length > 0 ? selectedGroupIndex + 1 : 0}/
             {effectiveGroups.length}
           </span>
@@ -564,7 +558,7 @@ export const GroupEvaluationView: React.FC<GroupEvaluationViewProps> = ({
           disabled={!nextGroup}
           onClick={() => nextGroup && selectGroup(nextGroup.id)}
           aria-label="Sonraki grup"
-          className="min-h-[40px] w-10 rounded-lg border border-slate-200 bg-slate-50 text-slate-700 disabled:opacity-40 flex items-center justify-center cursor-pointer shrink-0"
+          className="min-h-[40px] w-10 ink-btn-secondary disabled:opacity-40 flex items-center justify-center cursor-pointer shrink-0"
         >
           <ChevronRight className="w-4 h-4" />
         </button>
@@ -575,18 +569,18 @@ export const GroupEvaluationView: React.FC<GroupEvaluationViewProps> = ({
         <aside
           className={`${
             showPortraitGroupDrawer ? 'block' : 'hidden'
-          } lg:block lg:col-span-4 xl:col-span-3 bg-white border border-slate-300 rounded-2xl p-3.5 space-y-3 shadow-xs lg:sticky lg:top-4`}
+          } lg:block lg:col-span-4 xl:col-span-3 folio-sheet p-3.5 space-y-3 lg:sticky lg:top-4`}
         >
-          <div className="flex items-center justify-between border-b border-slate-200 pb-2.5">
-            <span className="text-xs font-mono-num font-bold text-slate-600 flex items-center gap-1.5">
-              <Users className="w-3.5 h-3.5 text-slate-500" />
+          <div className="flex items-center justify-between border-b border-[var(--ink-rule)] pb-2.5">
+            <span className="text-xs font-mono-num font-semibold text-[var(--ink-secondary)] flex items-center gap-1.5">
+              <Users className="w-3.5 h-3.5 text-[var(--ink-muted)]" />
               {effectiveGroups.length}
             </span>
             <button
               type="button"
               onClick={() => setShowNewGroupForm(!showNewGroupForm)}
               aria-label="Yeni grup"
-              className="w-8 h-8 text-white bg-blue-900 hover:bg-blue-950 rounded-lg flex items-center justify-center cursor-pointer"
+              className="w-8 h-8 ink-btn-stamp flex items-center justify-center cursor-pointer"
             >
               <Plus className="w-4 h-4" />
             </button>
@@ -595,7 +589,7 @@ export const GroupEvaluationView: React.FC<GroupEvaluationViewProps> = ({
           {showNewGroupForm && (
             <form
               onSubmit={handleCreateGroup}
-              className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5"
+              className="p-3 folio-inset space-y-2.5"
             >
               <input
                 id="new-group-name"
@@ -605,20 +599,20 @@ export const GroupEvaluationView: React.FC<GroupEvaluationViewProps> = ({
                 onChange={(e) => setNewGroupName(e.target.value)}
                 placeholder="Grup"
                 aria-label="Grup adı"
-                className="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-900"
+                className="ink-input w-full px-3 py-2 text-xs"
               />
 
-              <div className="max-h-36 overflow-y-auto space-y-1 bg-white p-1.5 rounded-lg border border-slate-200">
+              <div className="max-h-36 overflow-y-auto space-y-0.5 bg-[var(--paper-sheet)] p-1.5 rounded-[3px] border border-[var(--ink-rule)]">
                 {classStudents.map((stu) => {
                   const checked = newGroupMemberIds.includes(stu.id);
                   const existingGroup = assignedGroupByStudentId[stu.id];
                   return (
                     <label
                       key={stu.id}
-                      className={`flex items-center justify-between gap-2 text-xs py-1 px-1.5 rounded-md ${
+                      className={`flex items-center justify-between gap-2 text-xs py-1 px-1.5 rounded-[3px] ${
                         existingGroup
-                          ? 'opacity-45 cursor-not-allowed bg-slate-50'
-                          : 'hover:bg-slate-50 cursor-pointer'
+                          ? 'opacity-45 cursor-not-allowed bg-[var(--paper-recessed)]'
+                          : 'hover:bg-[var(--paper-hover)] cursor-pointer'
                       }`}
                     >
                       <span className="flex items-center gap-1.5 min-w-0">
@@ -633,17 +627,17 @@ export const GroupEvaluationView: React.FC<GroupEvaluationViewProps> = ({
                                 : [...prev, stu.id]
                             );
                           }}
-                          className="rounded border-slate-300 text-blue-900 focus:ring-blue-900"
+                          className="rounded-[2px] border-[var(--ink-rule-strong)] accent-[var(--accent-stamp)]"
                         />
-                        <span className="font-mono-num text-[11px] text-slate-400">
+                        <span className="font-mono-num text-[11px] text-[var(--ink-muted)]">
                           {stu.studentNumber}
                         </span>
-                        <span className="text-slate-800 font-medium truncate">
+                        <span className="text-[var(--ink-primary)] font-medium truncate">
                           {stu.fullName}
                         </span>
                       </span>
                       {existingGroup && (
-                        <span className="text-[10px] text-slate-400 truncate max-w-[68px]">
+                        <span className="text-[10px] text-[var(--ink-muted)] truncate max-w-[68px]">
                           {existingGroup.groupName}
                         </span>
                       )}
@@ -653,7 +647,7 @@ export const GroupEvaluationView: React.FC<GroupEvaluationViewProps> = ({
               </div>
 
               {groupFormError && (
-                <div className="text-xs text-red-700 font-semibold flex items-center gap-1">
+                <div className="text-xs text-[var(--accent-carmine)] font-semibold flex items-center gap-1">
                   <AlertCircle className="w-3.5 h-3.5 shrink-0" />
                   {groupFormError}
                 </div>
@@ -662,14 +656,14 @@ export const GroupEvaluationView: React.FC<GroupEvaluationViewProps> = ({
               <div className="flex items-center gap-1.5">
                 <button
                   type="submit"
-                  className="flex-1 py-1.5 text-xs font-bold text-white bg-blue-900 rounded-lg hover:bg-blue-950 cursor-pointer"
+                  className="flex-1 py-1.5 text-xs font-semibold ink-btn-stamp cursor-pointer"
                 >
                   Ekle
                 </button>
                 <button
                   type="button"
                   onClick={() => setShowNewGroupForm(false)}
-                  className="px-2.5 py-1.5 text-xs font-medium text-slate-600 bg-white border border-slate-300 rounded-lg hover:bg-slate-100 cursor-pointer"
+                  className="px-2.5 py-1.5 text-xs font-medium ink-btn-secondary cursor-pointer"
                 >
                   İptal
                 </button>
@@ -683,7 +677,7 @@ export const GroupEvaluationView: React.FC<GroupEvaluationViewProps> = ({
               <button
                 type="button"
                 onClick={() => setShowNewGroupForm(true)}
-                className="w-full py-6 rounded-xl border border-dashed border-slate-300 text-slate-500 hover:border-blue-900 hover:text-blue-900 flex items-center justify-center gap-1.5 text-xs font-bold cursor-pointer"
+                className="w-full py-6 rounded-[4px] border border-dashed border-[var(--ink-rule-strong)] text-[var(--ink-muted)] hover:border-[var(--accent-stamp)] hover:text-[var(--accent-stamp)] flex items-center justify-center gap-1.5 text-xs font-semibold cursor-pointer transition-colors"
               >
                 <Plus className="w-4 h-4" />
                 Grup
@@ -703,19 +697,19 @@ export const GroupEvaluationView: React.FC<GroupEvaluationViewProps> = ({
                     selectGroup(grp.id);
                     setShowPortraitGroupDrawer(false);
                   }}
-                  className={`p-3 rounded-xl border transition-all cursor-pointer space-y-2 ${
+                  className={`p-3 rounded-[4px] border transition-colors cursor-pointer space-y-2 ${
                     isSelected
-                      ? 'bg-blue-50/90 border-2 border-blue-900 shadow-xs'
+                      ? 'bg-[var(--paper-recessed)] border-[var(--ink-primary)] border-l-[3px] border-l-[var(--accent-stamp)]'
                       : lifecycle.state === 'applied'
-                      ? 'bg-slate-50 border-slate-300 hover:bg-slate-100'
+                      ? 'bg-[var(--paper-recessed)]/45 border-[var(--ink-rule)] hover:bg-[var(--paper-hover)]'
                       : lifecycle.state === 'completed_unapplied'
-                      ? 'bg-white border-blue-800 hover:bg-slate-50'
-                      : 'bg-white border-slate-200 hover:bg-slate-50'
+                      ? 'bg-[var(--paper-sheet)] border-[var(--accent-stamp-rule)] hover:bg-[var(--paper-hover)]'
+                      : 'bg-[var(--paper-sheet)] border-[var(--ink-rule)] hover:bg-[var(--paper-hover)]'
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">
                     <div className="min-w-0">
-                      <div className="text-sm font-bold text-slate-900 truncate">
+                      <div className="text-sm font-semibold text-[var(--ink-primary)] truncate">
                         {grp.name}
                       </div>
                     </div>
@@ -724,10 +718,10 @@ export const GroupEvaluationView: React.FC<GroupEvaluationViewProps> = ({
                       {lifecycle.isComplete &&
                       lifecycle.finalScoreOutOf100 !== null ? (
                         <span
-                          className={`font-mono-num text-xs font-bold px-2 py-0.5 rounded-md border ${
+                          className={`font-mono-num text-xs font-bold px-2 py-0.5 rounded-[3px] border ${
                             isSelected
-                              ? 'bg-blue-900 text-white border-blue-950'
-                              : 'bg-slate-100 text-slate-900 border-slate-300'
+                              ? 'bg-[var(--ink-primary)] text-[var(--paper-sheet)] border-[var(--ink-primary)]'
+                              : 'bg-[var(--paper-recessed)] text-[var(--ink-primary)] border-[var(--ink-rule)]'
                           }`}
                         >
                           {lifecycle.finalScoreOutOf100}
@@ -741,7 +735,7 @@ export const GroupEvaluationView: React.FC<GroupEvaluationViewProps> = ({
                           deleteGroup(grp.id);
                         }}
                         aria-label={`${grp.name} sil`}
-                        className="p-1 text-slate-400 hover:text-red-600 rounded-md hover:bg-red-50 cursor-pointer"
+                        className="p-1 text-[var(--ink-muted)] hover:text-[var(--accent-carmine)] rounded-[3px] hover:bg-[var(--accent-carmine-soft)] cursor-pointer transition-colors"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
@@ -753,9 +747,9 @@ export const GroupEvaluationView: React.FC<GroupEvaluationViewProps> = ({
                       {memberStudents.map((stu) => (
                         <span
                           key={stu.id}
-                          className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-white border border-slate-200 text-[11px] font-medium text-slate-700"
+                          className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-[3px] bg-[var(--paper-sheet)] border border-[var(--ink-rule)] text-[11px] font-medium text-[var(--ink-secondary)]"
                         >
-                          <span className="w-4 h-4 rounded-full bg-slate-800 text-white text-[9px] font-bold flex items-center justify-center shrink-0">
+                          <span className="w-4 h-4 rounded-[2px] bg-[var(--ink-primary)] text-[var(--paper-sheet)] text-[9px] font-bold flex items-center justify-center shrink-0">
                             {getPersonInitials(stu.fullName)}
                           </span>
                           <span className="truncate max-w-[105px]">
@@ -766,25 +760,25 @@ export const GroupEvaluationView: React.FC<GroupEvaluationViewProps> = ({
                     </div>
                   )}
 
-                  <div className="pt-1 border-t border-slate-200/70 flex items-center justify-between text-[11px] font-mono-num">
+                  <div className="pt-1.5 border-t border-[var(--ink-rule-soft)] flex items-center justify-between text-[11px] font-mono-num">
                     {lifecycle.state === 'applied' ? (
-                      <span className="inline-flex items-center gap-1 font-bold text-slate-700">
-                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-700" />
+                      <span className="inline-flex items-center gap-1 font-bold text-[var(--accent-pine)]">
+                        <CheckCircle2 className="w-3.5 h-3.5" />
                         {lifecycle.appliedMemberCount}/{lifecycle.totalMemberCount}
                       </span>
                     ) : lifecycle.state === 'completed_unapplied' ? (
-                      <span className="inline-flex items-center gap-1 font-bold text-blue-900">
+                      <span className="inline-flex items-center gap-1 font-bold text-[var(--accent-stamp)]">
                         <Send className="w-3 h-3" />
                         Aktar
                       </span>
                     ) : (
-                      <span className="inline-flex items-center gap-1 font-semibold text-slate-500">
+                      <span className="inline-flex items-center gap-1 font-semibold text-[var(--ink-muted)]">
                         <Clock className="w-3 h-3" />
                         {lifecycle.completedCriteriaCount}/
                         {lifecycle.totalCriteriaCount}
                       </span>
                     )}
-                    <span className="text-slate-400">
+                    <span className="text-[var(--ink-muted)]">
                       {grp.studentIds.length}
                     </span>
                   </div>
@@ -800,10 +794,10 @@ export const GroupEvaluationView: React.FC<GroupEvaluationViewProps> = ({
             <div
               role="status"
               aria-live="polite"
-              className="bg-slate-900 text-white rounded-2xl px-4 py-2.5 shadow-sm border border-slate-800 flex items-center justify-between gap-3"
+              className="bg-[var(--ink-primary)] text-[var(--paper-sheet)] rounded-[4px] px-4 py-2.5 border border-[var(--ink-primary)] flex items-center justify-between gap-3"
             >
-              <div className="flex items-center gap-2 text-xs font-bold min-w-0">
-                <CheckCircle2 className="w-4 h-4 text-blue-300 shrink-0" />
+              <div className="flex items-center gap-2 text-xs font-semibold min-w-0">
+                <CheckCircle2 className="w-4 h-4 text-[var(--accent-pine)] shrink-0" />
                 <span className="truncate">
                   {lastAppliedGroupBanner.previousGroupName} →{' '}
                   {lastAppliedGroupBanner.memberCount}
@@ -823,7 +817,7 @@ export const GroupEvaluationView: React.FC<GroupEvaluationViewProps> = ({
                       dismissLastAppliedGroupBanner();
                     }}
                     aria-label="Önceki gruba dön"
-                    className="p-1.5 rounded-lg bg-white text-slate-900 hover:bg-slate-100 cursor-pointer"
+                    className="p-1.5 rounded-[3px] bg-[var(--paper-sheet)] text-[var(--ink-primary)] hover:bg-[var(--paper-recessed)] cursor-pointer"
                   >
                     <ArrowLeft className="w-3.5 h-3.5" />
                   </button>
@@ -832,7 +826,7 @@ export const GroupEvaluationView: React.FC<GroupEvaluationViewProps> = ({
                   type="button"
                   onClick={dismissLastAppliedGroupBanner}
                   aria-label="Kapat"
-                  className="p-1 text-slate-400 hover:text-white cursor-pointer"
+                  className="p-1 opacity-75 hover:opacity-100 cursor-pointer"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -841,33 +835,33 @@ export const GroupEvaluationView: React.FC<GroupEvaluationViewProps> = ({
           )}
 
           {selectedGroup && activeGroupLifecycle && activeGroupCalc ? (
-            <div className="bg-white border border-slate-200/90 rounded-2xl p-5 sm:p-6 space-y-5 shadow-xs">
+            <div className="folio-sheet p-5 sm:p-6 space-y-5">
               <div className="space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div className="flex items-center gap-2.5 min-w-0">
-                    <h2 className="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight truncate max-w-[300px] sm:max-w-[460px]">
+                    <h2 className="font-display text-2xl sm:text-[26px] font-semibold text-[var(--ink-primary)] tracking-tight truncate max-w-[300px] sm:max-w-[460px]">
                       {selectedGroup.name}
                     </h2>
-                    <span className="font-mono-num text-xs font-bold px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 shrink-0">
+                    <span className="font-mono-num text-xs font-semibold px-2 py-0.5 rounded-[3px] bg-[var(--paper-recessed)] text-[var(--ink-secondary)] shrink-0">
                       {selectedGroup.studentIds.length}
                     </span>
                   </div>
 
                   <div className="flex items-baseline gap-1 shrink-0 ml-auto">
-                    <span className="font-mono-num text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
+                    <span className="font-mono-num text-2xl sm:text-3xl font-bold text-[var(--ink-primary)] tracking-tight">
                       {activeGroupLifecycle.finalScoreOutOf100 ??
                         activeGroupCalc.provisionalScoreOutOf100 ??
                         0}
                     </span>
-                    <span className="font-mono-num text-xs font-medium text-slate-400">
+                    <span className="font-mono-num text-xs font-medium text-[var(--ink-muted)]">
                       /100
                     </span>
                   </div>
                 </div>
 
-                <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                <div className="w-full h-[3px] bg-[var(--paper-recessed)] rounded-[1px] overflow-hidden">
                   <div
-                    className="h-full bg-slate-900 rounded-full transition-all duration-300"
+                    className="h-full bg-[var(--accent-stamp)] transition-all duration-300"
                     style={{
                       width: `${Math.max(
                         0,
@@ -904,10 +898,8 @@ export const GroupEvaluationView: React.FC<GroupEvaluationViewProps> = ({
                       type="button"
                       onClick={() => setShowMemberPicker(!showMemberPicker)}
                       aria-label="Üyeler"
-                      className={`px-2.5 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 border cursor-pointer min-h-[34px] font-mono-num ${
-                        showMemberPicker
-                          ? 'bg-slate-900 text-white border-slate-950'
-                          : 'bg-white text-slate-800 border-slate-200 hover:bg-slate-50'
+                      className={`px-2.5 py-1.5 text-xs font-semibold flex items-center gap-1.5 cursor-pointer min-h-[34px] font-mono-num ${
+                        showMemberPicker ? 'ink-btn-primary' : 'ink-btn-secondary'
                       }`}
                     >
                       <UserPlus className="w-3.5 h-3.5" />
@@ -925,7 +917,7 @@ export const GroupEvaluationView: React.FC<GroupEvaluationViewProps> = ({
                           advanceToNextGroup: false,
                         })
                       }
-                      className="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-950 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer min-h-[34px] disabled:opacity-40 disabled:cursor-not-allowed shadow-2xs"
+                      className="ink-btn-stamp px-3 py-1.5 text-xs font-semibold flex items-center gap-1.5 cursor-pointer min-h-[34px] disabled:opacity-40 disabled:cursor-not-allowed"
                     >
                       <Send className="w-3.5 h-3.5" />
                       Aktar
@@ -935,10 +927,10 @@ export const GroupEvaluationView: React.FC<GroupEvaluationViewProps> = ({
                       type="button"
                       onClick={togglePrecisionScoringMode}
                       aria-pressed={precisionScoringMode}
-                      className={`px-2.5 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 border cursor-pointer min-h-[34px] ${
+                      className={`px-2.5 py-1.5 text-xs font-semibold flex items-center gap-1.5 cursor-pointer min-h-[34px] ${
                         precisionScoringMode
-                          ? 'bg-slate-900 text-white border-slate-950'
-                          : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+                          ? 'ink-btn-primary'
+                          : 'ink-btn-secondary'
                       }`}
                     >
                       <Sliders className="w-3.5 h-3.5" />
@@ -949,7 +941,7 @@ export const GroupEvaluationView: React.FC<GroupEvaluationViewProps> = ({
                       type="button"
                       onClick={() => resetGroupScores(selectedGroup.id)}
                       aria-label="Sıfırla"
-                      className="w-8 h-[34px] rounded-xl border border-slate-200 text-slate-500 hover:text-rose-700 hover:bg-rose-50 flex items-center justify-center cursor-pointer"
+                      className="w-8 h-[34px] rounded-[4px] border border-[var(--ink-rule)] text-[var(--ink-muted)] hover:text-[var(--accent-carmine)] hover:bg-[var(--accent-carmine-soft)] hover:border-[var(--accent-carmine-rule)] flex items-center justify-center cursor-pointer transition-colors"
                     >
                       <RotateCcw className="w-3.5 h-3.5" />
                     </button>
@@ -969,7 +961,7 @@ export const GroupEvaluationView: React.FC<GroupEvaluationViewProps> = ({
 
               {/* Compact Group Members Chips / Collapsible Picker */}
               {(selectedGroup.studentIds.length > 0 || showMemberPicker) && (
-                <div className="rounded-xl border border-slate-200/90 bg-slate-50/70 p-3 space-y-2.5">
+                <div className="folio-inset p-3 space-y-2.5">
                   {selectedGroup.studentIds.length > 0 && (
                     <div className="flex flex-wrap items-center gap-1.5">
                       {selectedGroup.studentIds.map((stuId) => {
@@ -983,15 +975,15 @@ export const GroupEvaluationView: React.FC<GroupEvaluationViewProps> = ({
                               toggleGroupMember(selectedGroup.id, stu.id)
                             }
                             aria-label={`${stu.fullName} çıkar`}
-                            className="px-2 py-1 rounded-lg bg-white border border-slate-200 text-slate-800 text-xs font-semibold flex items-center gap-1.5 hover:border-slate-400 cursor-pointer"
+                            className="px-2 py-1 rounded-[3px] bg-[var(--paper-sheet)] border border-[var(--ink-rule)] text-[var(--ink-primary)] text-xs font-medium flex items-center gap-1.5 hover:border-[var(--ink-primary)] cursor-pointer transition-colors"
                           >
-                            <span className="w-4 h-4 rounded-full bg-slate-900 text-white text-[9px] font-bold flex items-center justify-center">
+                            <span className="w-4 h-4 rounded-[2px] bg-[var(--ink-primary)] text-[var(--paper-sheet)] text-[9px] font-bold flex items-center justify-center">
                               {getPersonInitials(stu.fullName)}
                             </span>
                             <span>
                               {stu.studentNumber} {stu.fullName}
                             </span>
-                            <X className="w-3 h-3 text-slate-400 hover:text-slate-700" />
+                            <X className="w-3 h-3 text-[var(--ink-muted)] hover:text-[var(--accent-carmine)]" />
                           </button>
                         );
                       })}
@@ -999,14 +991,14 @@ export const GroupEvaluationView: React.FC<GroupEvaluationViewProps> = ({
                   )}
 
                   {showMemberPicker && (
-                    <div className="pt-2 border-t border-slate-200 space-y-2">
+                    <div className="pt-2 border-t border-[var(--ink-rule)] space-y-2">
                       <input
                         type="search"
                         placeholder="Ara"
                         aria-label="Öğrenci ara"
                         value={memberSearchQuery}
                         onChange={(e) => setMemberSearchQuery(e.target.value)}
-                        className="px-2.5 py-1 text-xs bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900 w-44"
+                        className="ink-input px-2.5 py-1 text-xs w-44"
                       />
                       <div className="flex flex-wrap gap-1.5 max-h-48 overflow-y-auto p-0.5">
                         {filteredMemberCandidates.map((stu) => {
@@ -1026,12 +1018,12 @@ export const GroupEvaluationView: React.FC<GroupEvaluationViewProps> = ({
                               onClick={() =>
                                 toggleGroupMember(selectedGroup.id, stu.id)
                               }
-                              className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition-colors min-h-[34px] flex items-center gap-1.5 ${
+                              className={`px-2.5 py-1.5 text-xs font-semibold transition-colors min-h-[34px] flex items-center gap-1.5 ${
                                 isMember
-                                  ? 'bg-slate-900 text-white border-slate-950 cursor-pointer'
+                                  ? 'ink-btn-primary cursor-pointer'
                                   : assignedOther
-                                  ? 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed'
-                                  : 'bg-white text-slate-700 border-slate-200 hover:border-slate-900 hover:bg-slate-50 cursor-pointer'
+                                  ? 'rounded-[4px] bg-[var(--paper-recessed)] text-[var(--ink-faint)] border border-[var(--ink-rule-soft)] cursor-not-allowed'
+                                  : 'ink-btn-secondary cursor-pointer'
                               }`}
                             >
                               <span>
@@ -1055,9 +1047,9 @@ export const GroupEvaluationView: React.FC<GroupEvaluationViewProps> = ({
                 <div
                   role="status"
                   aria-live="polite"
-                  className="px-3 py-2 rounded-xl bg-slate-100 border border-slate-300 text-slate-900 text-xs font-semibold flex items-center gap-2"
+                  className="px-3 py-2 ink-notice-pine text-xs font-semibold flex items-center gap-2"
                 >
-                  <Check className="w-3.5 h-3.5 text-slate-900 shrink-0" />
+                  <Check className="w-3.5 h-3.5 shrink-0" />
                   {groupAppliedFeedback}
                 </div>
               )}
@@ -1092,18 +1084,18 @@ export const GroupEvaluationView: React.FC<GroupEvaluationViewProps> = ({
               />
 
               {/* Inline Group Observation Note Input Bar */}
-              <div className="bg-white border border-slate-200/90 rounded-xl px-3 py-2 flex items-center gap-2.5">
+              <div className="folio-flat px-3 py-2 flex items-center gap-2.5">
                 <label htmlFor="group-obs-note" className="sr-only">
                   Not
                 </label>
-                <Users className="w-4 h-4 text-slate-400 shrink-0" />
+                <Users className="w-4 h-4 text-[var(--ink-muted)] shrink-0" />
                 <input
                   id="group-obs-note"
                   type="text"
                   value={selectedGroup.groupNote}
                   onChange={(e) => updateGroupNote(e.target.value)}
-                  placeholder="Not"
-                  className="flex-1 px-2 py-1 text-xs sm:text-sm text-slate-800 bg-transparent focus:outline-none"
+                  placeholder="Grup gözlem notu..."
+                  className="flex-1 px-2 py-1 text-xs sm:text-sm text-[var(--ink-primary)] bg-transparent focus:outline-none"
                 />
               </div>
 
@@ -1120,7 +1112,7 @@ export const GroupEvaluationView: React.FC<GroupEvaluationViewProps> = ({
                               advanceToNextGroup: false,
                             })
                           }
-                          className="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-950 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer shadow-2xs"
+                          className="ink-btn-stamp px-3 py-1.5 text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
                         >
                           <Send className="w-3.5 h-3.5" />
                           Aktar
@@ -1128,9 +1120,9 @@ export const GroupEvaluationView: React.FC<GroupEvaluationViewProps> = ({
                       </div>
                     )}
 
-                  <div className="overflow-x-auto rounded-xl border border-slate-200">
+                  <div className="overflow-x-auto folio-flat">
                     <table className="w-full text-left border-collapse text-xs">
-                      <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 font-semibold">
+                      <thead className="bg-[var(--paper-recessed)] border-b border-[var(--ink-rule)] text-[var(--ink-secondary)] font-semibold">
                         <tr>
                           <th className="py-2 px-3">Öğrenci</th>
                           {activeRubric.criteria.map((c, idx) => (
@@ -1146,7 +1138,7 @@ export const GroupEvaluationView: React.FC<GroupEvaluationViewProps> = ({
                           <th className="py-2 px-2 text-right w-10" />
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-slate-200 bg-white">
+                      <tbody className="divide-y divide-[var(--ink-rule)] bg-[var(--paper-sheet)]">
                         {selectedGroup.studentIds.map((stuId) => {
                           const stu = studentsById[stuId];
                           if (!stu) return null;
@@ -1165,17 +1157,17 @@ export const GroupEvaluationView: React.FC<GroupEvaluationViewProps> = ({
                               key={stu.id}
                               className={
                                 isTransferred
-                                  ? 'bg-slate-50/70'
-                                  : 'hover:bg-slate-50'
+                                  ? 'bg-[var(--paper-recessed)]/45'
+                                  : 'hover:bg-[var(--paper-hover)]'
                               }
                             >
-                              <td className="py-2 px-3 font-semibold text-slate-900">
-                                <span className="font-mono-num text-slate-400 mr-1.5">
+                              <td className="py-2 px-3 font-semibold text-[var(--ink-primary)]">
+                                <span className="font-mono-num text-[var(--ink-muted)] mr-1.5">
                                   {stu.studentNumber}
                                 </span>
                                 {stu.fullName}
                                 {ev?.groupNote && isTransferred && (
-                                  <div className="text-[11px] font-normal text-slate-500 truncate max-w-[200px]">
+                                  <div className="text-[11px] font-normal text-[var(--ink-secondary)] truncate max-w-[200px]">
                                     {ev.groupNote}
                                   </div>
                                 )}
@@ -1196,7 +1188,7 @@ export const GroupEvaluationView: React.FC<GroupEvaluationViewProps> = ({
                                 return (
                                   <td
                                     key={c.id}
-                                    className="py-2 px-2 text-center font-mono-num font-bold text-slate-800"
+                                    className="py-2 px-2 text-center font-mono-num font-bold text-[var(--ink-primary)]"
                                   >
                                     {isTransferred ? shownVal : '—'}
                                   </td>
@@ -1208,13 +1200,13 @@ export const GroupEvaluationView: React.FC<GroupEvaluationViewProps> = ({
                                 grpCalc.finalScoreOutOf100 !== null ? (
                                   grpCalc.dualResult ? (
                                     <div className="inline-flex items-center gap-1">
-                                      <span className="px-1.5 py-0.5 rounded bg-slate-900 text-white font-bold text-[11px]">
+                                      <span className="px-1.5 py-0.5 rounded-[3px] bg-[var(--accent-stamp)] text-[#FAF6EE] font-bold text-[11px]">
                                         {
                                           grpCalc.dualResult
                                             .finalBookPresentationScoreOutOf100
                                         }
                                       </span>
-                                      <span className="px-1.5 py-0.5 rounded bg-slate-700 text-white font-bold text-[11px]">
+                                      <span className="px-1.5 py-0.5 rounded-[3px] bg-[var(--ink-primary)] text-[var(--paper-sheet)] font-bold text-[11px]">
                                         {
                                           grpCalc.dualResult
                                             .finalSpeakingScoreOutOf100
@@ -1222,22 +1214,22 @@ export const GroupEvaluationView: React.FC<GroupEvaluationViewProps> = ({
                                       </span>
                                     </div>
                                   ) : (
-                                    <span className="px-2 py-0.5 rounded-md bg-slate-900 text-white font-bold">
+                                    <span className="px-2 py-0.5 rounded-[3px] bg-[var(--ink-primary)] text-[var(--paper-sheet)] font-bold">
                                       {grpCalc.finalScoreOutOf100}
                                     </span>
                                   )
                                 ) : (
-                                  <span className="text-slate-400">—</span>
+                                  <span className="text-[var(--ink-faint)]">—</span>
                                 )}
                               </td>
 
                               <td className="py-2 px-2 text-center">
                                 {isTransferred ? (
-                                  <Check className="w-3.5 h-3.5 text-emerald-700 stroke-[2.5] mx-auto" />
+                                  <Check className="w-3.5 h-3.5 text-[var(--accent-pine)] stroke-[2.5] mx-auto" />
                                 ) : activeGroupLifecycle.isComplete ? (
-                                  <Send className="w-3.5 h-3.5 text-blue-800 mx-auto" />
+                                  <Send className="w-3.5 h-3.5 text-[var(--accent-stamp)] mx-auto" />
                                 ) : (
-                                  <span className="text-[11px] font-mono-num text-slate-400">
+                                  <span className="text-[11px] font-mono-num text-[var(--ink-muted)]">
                                     {activeGroupLifecycle.completedCriteriaCount}/
                                     {activeGroupLifecycle.totalCriteriaCount}
                                   </span>
@@ -1251,7 +1243,7 @@ export const GroupEvaluationView: React.FC<GroupEvaluationViewProps> = ({
                                     inspectStudentInIndividualMode(stu.id)
                                   }
                                   aria-label={`${stu.fullName} kartı`}
-                                  className="p-1.5 rounded-lg bg-white border border-slate-200 hover:border-slate-900 text-slate-600 hover:text-slate-900 cursor-pointer"
+                                  className="ink-btn-secondary p-1.5 cursor-pointer"
                                 >
                                   <ArrowRight className="w-3.5 h-3.5" />
                                 </button>
@@ -1266,7 +1258,7 @@ export const GroupEvaluationView: React.FC<GroupEvaluationViewProps> = ({
               )}
 
               {/* Bottom Navigation Footer Bar */}
-              <div className="pt-3 border-t border-slate-200/80 flex items-center justify-between gap-4">
+              <div className="pt-3 border-t border-[var(--ink-rule)] flex items-center justify-between gap-4">
                 <button
                   type="button"
                   disabled={!prevGroup}
@@ -1276,7 +1268,7 @@ export const GroupEvaluationView: React.FC<GroupEvaluationViewProps> = ({
                       dismissLastAppliedGroupBanner();
                     }
                   }}
-                  className="inline-flex items-center gap-1 text-xs sm:text-sm font-semibold text-slate-600 hover:text-slate-900 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer py-1.5 px-1 transition-colors"
+                  className="inline-flex items-center gap-1 text-xs sm:text-sm font-semibold text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer py-1.5 px-1 transition-colors"
                 >
                   <ChevronLeft className="w-4 h-4" />
                   <span>Önceki</span>
@@ -1291,7 +1283,7 @@ export const GroupEvaluationView: React.FC<GroupEvaluationViewProps> = ({
                       dismissLastAppliedGroupBanner();
                     }
                   }}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-950 text-white text-xs sm:text-sm font-bold shadow-xs disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors"
+                  className="ink-btn-primary inline-flex items-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-semibold disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
                 >
                   <span>Sonraki</span>
                   <ChevronRight className="w-4 h-4" />

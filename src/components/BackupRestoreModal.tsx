@@ -165,32 +165,34 @@ export const BackupRestoreModal: React.FC<BackupRestoreModalProps> = ({
       aria-modal="true"
       aria-label="Yedek"
       onClick={onClose}
-      className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4"
+      className="fixed inset-0 z-50 bg-black/55 flex items-center justify-center p-4"
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="bg-white border border-slate-200 rounded-2xl max-w-md w-full p-5 space-y-4 shadow-xl"
+        className="folio-modal max-w-md w-full p-5 space-y-4"
       >
-        <div className="flex items-center justify-between border-b border-slate-200 pb-3">
+        <div className="flex items-center justify-between border-b border-[var(--ink-rule)] pb-3">
           <div className="flex items-center gap-2">
-            <ShieldCheck className="w-5 h-5 text-blue-900" />
-            <h2 className="text-base font-bold text-slate-900">Yedek</h2>
+            <ShieldCheck className="w-5 h-5 text-[var(--accent-stamp)]" />
+            <h2 className="font-display text-lg font-semibold text-[var(--ink-primary)]">
+              Yedek
+            </h2>
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Kapat"
-            className="p-1.5 text-slate-400 hover:text-slate-900 rounded-lg cursor-pointer"
+            className="p-1.5 text-[var(--ink-muted)] hover:text-[var(--ink-primary)] rounded-[3px] cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        <div className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs flex items-center justify-between gap-2">
-          <span className="font-mono-num font-bold text-slate-500 shrink-0">
+        <div className="folio-inset px-3 py-2 text-xs flex items-center justify-between gap-2">
+          <span className="font-mono-num font-semibold text-[var(--ink-muted)] shrink-0">
             SHA-256
           </span>
-          <span className="font-mono-num font-semibold text-slate-900 truncate">
+          <span className="font-mono-num font-semibold text-[var(--ink-primary)] truncate">
             {currentChecksum}
           </span>
         </div>
@@ -198,20 +200,20 @@ export const BackupRestoreModal: React.FC<BackupRestoreModalProps> = ({
         {backupBanner && (
           <div
             role="alert"
-            className={`px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-2 ${
+            className={`px-3 py-2 text-xs font-semibold flex items-center gap-2 ${
               backupBanner.type === 'success'
-                ? 'bg-slate-100 text-slate-900 border border-slate-300'
+                ? 'ink-notice-pine'
                 : backupBanner.type === 'info'
-                ? 'bg-amber-50 text-amber-950 border border-amber-200'
-                : 'bg-red-50 text-red-900 border border-red-200'
+                ? 'ink-notice-ochre'
+                : 'ink-notice-carmine'
             }`}
           >
             {backupBanner.type === 'success' ? (
-              <Check className="w-4 h-4 text-blue-900 shrink-0" />
+              <Check className="w-4 h-4 shrink-0" />
             ) : backupBanner.type === 'info' ? (
-              <AlertTriangle className="w-4 h-4 text-amber-700 shrink-0" />
+              <AlertTriangle className="w-4 h-4 shrink-0" />
             ) : (
-              <AlertCircle className="w-4 h-4 text-red-700 shrink-0" />
+              <AlertCircle className="w-4 h-4 shrink-0" />
             )}
             <span className="min-w-0 break-all">{backupBanner.message}</span>
           </div>
@@ -222,7 +224,7 @@ export const BackupRestoreModal: React.FC<BackupRestoreModalProps> = ({
             type="button"
             onClick={() => void handleExportVerifiedBackup()}
             disabled={isSavingBackup}
-            className="p-3 rounded-xl bg-blue-900 hover:bg-blue-950 disabled:opacity-60 text-white text-xs font-bold flex items-center justify-center gap-2 cursor-pointer"
+            className="ink-btn-stamp p-3 disabled:opacity-60 text-xs font-semibold flex items-center justify-center gap-2 cursor-pointer"
           >
             <Download className="w-4 h-4" />
             <span>{isSavingBackup ? '...' : 'İndir'}</span>
@@ -232,13 +234,13 @@ export const BackupRestoreModal: React.FC<BackupRestoreModalProps> = ({
             <button
               type="button"
               onClick={() => void handleNativeSafRestore('verified')}
-              className="p-3 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold flex items-center justify-center gap-2 cursor-pointer"
+              className="ink-btn-primary p-3 text-xs font-semibold flex items-center justify-center gap-2 cursor-pointer"
             >
               <Upload className="w-4 h-4" />
               <span>Yükle</span>
             </button>
           ) : (
-            <label className="p-3 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold flex items-center justify-center gap-2 cursor-pointer">
+            <label className="ink-btn-primary p-3 text-xs font-semibold flex items-center justify-center gap-2 cursor-pointer">
               <Upload className="w-4 h-4" />
               <span>Yükle</span>
               <input
@@ -251,19 +253,19 @@ export const BackupRestoreModal: React.FC<BackupRestoreModalProps> = ({
           )}
         </div>
 
-        <div className="px-3 py-2 rounded-xl bg-amber-50/70 border border-amber-200 flex items-center justify-between gap-2 text-xs">
-          <span className="font-mono-num font-bold text-amber-950">v1/v2</span>
+        <div className="px-3 py-2 ink-notice-ochre flex items-center justify-between gap-2 text-xs">
+          <span className="font-mono-num font-bold">v1/v2</span>
           {isNativeAndroid ? (
             <button
               type="button"
               onClick={() => void handleNativeSafRestore('legacy')}
-              className="px-2.5 py-1 rounded-lg bg-white hover:bg-amber-100 text-amber-950 border border-amber-300 font-bold flex items-center gap-1.5 cursor-pointer shrink-0"
+              className="ink-btn-secondary px-2.5 py-1 font-semibold flex items-center gap-1.5 cursor-pointer shrink-0"
             >
               <Upload className="w-3.5 h-3.5" />
               <span>Aktar</span>
             </button>
           ) : (
-            <label className="px-2.5 py-1 rounded-lg bg-white hover:bg-amber-100 text-amber-950 border border-amber-300 font-bold flex items-center gap-1.5 cursor-pointer shrink-0">
+            <label className="ink-btn-secondary px-2.5 py-1 font-semibold flex items-center gap-1.5 cursor-pointer shrink-0">
               <Upload className="w-3.5 h-3.5" />
               <span>Aktar</span>
               <input

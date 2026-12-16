@@ -98,7 +98,7 @@ export const QuickObservationNoteModal: React.FC<
 
   return (
     <div
-      className="fixed inset-0 z-[70] bg-slate-900/50 backdrop-blur-[1px] flex items-center justify-center p-3 sm:p-4"
+      className="fixed inset-0 z-[70] bg-[#1A1714]/55 backdrop-blur-[1px] flex items-center justify-center p-3 sm:p-4"
       onClick={onClose}
       data-testid="quick-observation-note-backdrop"
     >
@@ -108,22 +108,22 @@ export const QuickObservationNoteModal: React.FC<
         aria-labelledby="quick-observation-modal-title"
         data-testid="quick-observation-note-modal"
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-md bg-white border border-slate-300 rounded-2xl shadow-xl overflow-hidden"
+        className="folio-modal w-full max-w-md overflow-hidden"
       >
-        <div className="px-4 py-3 bg-slate-900 text-white flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2 min-w-0">
-            <span className="font-mono-num text-xs font-bold px-2 py-0.5 rounded-md bg-blue-900 text-white shrink-0">
+        <div className="px-4 py-3.5 bg-[var(--ink-primary)] text-[var(--paper-sheet)] flex items-center justify-between gap-2 border-b-2 border-[var(--accent-stamp)]">
+          <div className="flex items-baseline gap-2 min-w-0">
+            <span className="font-mono-num text-xs font-semibold text-[var(--accent-stamp)] shrink-0">
               #{student.studentNumber}
             </span>
             <h3
               id="quick-observation-modal-title"
               data-testid="quick-observation-modal-student-name"
-              className="text-sm font-bold text-white truncate"
+              className="font-display text-base font-semibold truncate"
             >
               {student.fullName}
             </h3>
             {lowScoreReminder?.shouldRemind && (
-              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-amber-400/20 text-amber-200 font-mono-num text-[11px] font-bold shrink-0">
+              <span className="inline-flex items-center gap-1 font-mono-num text-[11px] font-semibold text-[var(--accent-ochre)] shrink-0">
                 <AlertTriangle className="w-3 h-3" />
                 {lowScoreReminder.consecutiveCount}×
               </span>
@@ -135,16 +135,16 @@ export const QuickObservationNoteModal: React.FC<
             onClick={onClose}
             aria-label="Kapat"
             data-testid="close-quick-observation-modal-btn"
-            className="p-1 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800 transition-colors cursor-pointer shrink-0"
+            className="p-1 rounded-[3px] opacity-75 hover:opacity-100 transition-opacity cursor-pointer shrink-0"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="p-4 space-y-3">
+        <form onSubmit={handleSubmit} className="p-4 space-y-3.5">
           {evaluation?.groupNote && (
-            <div className="px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-700 flex items-center gap-2">
-              <Users className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+            <div className="folio-inset px-3 py-2 text-xs text-[var(--ink-secondary)] flex items-center gap-2">
+              <Users className="w-3.5 h-3.5 text-[var(--ink-muted)] shrink-0" />
               <span className="truncate">{evaluation.groupNote}</span>
             </div>
           )}
@@ -158,10 +158,10 @@ export const QuickObservationNoteModal: React.FC<
                   type="button"
                   onClick={() => handleToggleTag(tag)}
                   data-testid={`quick-modal-tag-${tag}`}
-                  className={`px-2.5 py-1 rounded-lg text-xs font-semibold border transition-colors cursor-pointer ${
+                  className={`px-2.5 py-1 rounded-[3px] text-xs font-semibold border transition-colors cursor-pointer ${
                     active
-                      ? 'bg-blue-900 text-white border-blue-950 shadow-2xs'
-                      : 'bg-slate-50 text-slate-700 border-slate-300 hover:bg-white hover:border-blue-900'
+                      ? 'bg-[var(--ink-primary)] text-[var(--paper-sheet)] border-[var(--ink-primary)]'
+                      : 'bg-transparent text-[var(--ink-secondary)] border-[var(--ink-rule)] hover:border-[var(--ink-primary)] hover:text-[var(--ink-primary)]'
                   }`}
                 >
                   {tag}
@@ -193,15 +193,15 @@ export const QuickObservationNoteModal: React.FC<
                 }
               }}
               data-testid="quick-observation-note-textarea"
-              placeholder="Not"
-              className="w-full p-3 text-xs bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-900 text-slate-900"
+              placeholder="Gözlem notu yazın..."
+              className="ink-input w-full p-3 text-xs"
             />
-            <span className="absolute bottom-2 right-2.5 font-mono-num text-[10px] text-slate-400 pointer-events-none">
+            <span className="absolute bottom-2 right-2.5 font-mono-num text-[10px] text-[var(--ink-muted)] pointer-events-none">
               {noteText.length}/{MAX_NOTE_LENGTH}
             </span>
           </div>
 
-          <div className="pt-2 border-t border-slate-200 flex items-center justify-between gap-2">
+          <div className="pt-3 border-t border-[var(--ink-rule)] flex items-center justify-between gap-2">
             <div>
               {hasContent && (
                 <button
@@ -209,7 +209,7 @@ export const QuickObservationNoteModal: React.FC<
                   onClick={handleClear}
                   aria-label="Temizle"
                   data-testid="clear-quick-observation-note-btn"
-                  className="w-8 h-8 rounded-xl text-rose-600 hover:bg-rose-50 flex items-center justify-center cursor-pointer transition-colors"
+                  className="w-8 h-8 rounded-[4px] text-[var(--accent-carmine)] hover:bg-[var(--accent-carmine-soft)] flex items-center justify-center cursor-pointer transition-colors"
                 >
                   <Trash2 className="w-4 h-4" />
                 </button>
@@ -221,14 +221,14 @@ export const QuickObservationNoteModal: React.FC<
                 type="button"
                 onClick={onClose}
                 data-testid="cancel-quick-observation-note-btn"
-                className="px-3.5 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700 cursor-pointer transition-colors"
+                className="ink-btn-secondary px-3.5 py-2 text-xs font-semibold cursor-pointer"
               >
                 İptal
               </button>
               <button
                 type="submit"
                 data-testid="save-quick-observation-note-btn"
-                className="px-4 py-2 rounded-xl bg-blue-900 hover:bg-blue-950 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer shadow-xs transition-colors"
+                className="ink-btn-stamp px-4 py-2 text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
               >
                 <Check className="w-3.5 h-3.5 stroke-[2.5]" />
                 <span>Kaydet</span>

@@ -75,16 +75,21 @@ export function ArchivePanel({ classrooms, students, rubrics, sessions, onRestor
     } catch { setError('Hata'); }
   };
 
-  const control = 'rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-800';
-  const button = 'inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-100 disabled:opacity-50 cursor-pointer';
+  const control = 'ink-input px-3 py-2 text-xs font-medium';
+  const button = 'ink-btn-secondary inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold disabled:opacity-50 cursor-pointer';
 
   return (
-    <div className="mx-auto max-w-7xl p-4 sm:p-6 space-y-4">
-      <div className="flex items-center justify-between gap-3">
-        <h1 className="text-xl font-extrabold text-slate-900 tracking-tight flex items-center gap-2">
-          <span>Arşiv</span>
-          <span className="text-xs font-mono-num font-bold text-slate-400">{archived.length}</span>
-        </h1>
+    <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-5">
+      <div className="flex items-end justify-between gap-3 border-b border-[var(--ink-rule)] pb-4">
+        <div>
+          <p className="text-[11px] font-mono-num uppercase tracking-[0.14em] text-[var(--ink-muted)]">
+            Kayıt Defteri
+          </p>
+          <h1 className="font-display text-2xl sm:text-3xl font-semibold text-[var(--ink-primary)] tracking-tight flex items-baseline gap-2.5 mt-0.5">
+            <span>Arşiv</span>
+            <span className="text-sm font-mono-num font-semibold text-[var(--ink-muted)]">{archived.length}</span>
+          </h1>
+        </div>
       </div>
 
       <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
@@ -110,16 +115,16 @@ export function ArchivePanel({ classrooms, students, rubrics, sessions, onRestor
       </div>
 
       {filtered.length === 0 ? (
-        <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm font-mono-num text-slate-400">
+        <div className="folio-sheet p-10 text-center text-sm font-mono-num text-[var(--ink-muted)]">
           —
         </div>
       ) : (
-        <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white divide-y divide-slate-100">
+        <div className="folio-sheet overflow-hidden divide-y divide-[var(--ink-rule)]">
           {filtered.map(s => (
-            <div key={s.id} className={`flex flex-wrap items-center justify-between gap-3 px-4 py-3 ${selectedId === s.id ? 'bg-slate-50' : ''}`}>
+            <div key={s.id} className={`flex flex-wrap items-center justify-between gap-3 px-4 py-3.5 transition-colors ${selectedId === s.id ? 'bg-[var(--paper-recessed)]/65' : 'hover:bg-[var(--paper-hover)]'}`}>
               <div className="min-w-0 flex-1">
-                <div className="text-sm font-bold text-slate-900 truncate">{s.title}</div>
-                <div className="mt-0.5 text-xs text-slate-500 font-mono-num truncate">
+                <div className="text-sm font-semibold text-[var(--ink-primary)] truncate">{s.title}</div>
+                <div className="mt-0.5 text-xs text-[var(--ink-muted)] font-mono-num truncate">
                   {sessionClasses(s).map(c => formatClassroomLabel(c)).join(', ') || '—'} · {s.date}
                 </div>
               </div>
@@ -143,7 +148,7 @@ export function ArchivePanel({ classrooms, students, rubrics, sessions, onRestor
                 <button
                   type="button"
                   aria-label="Sil"
-                  className="w-8 h-8 rounded-xl border border-slate-200 text-slate-400 hover:text-rose-700 hover:bg-rose-50 inline-flex items-center justify-center cursor-pointer"
+                  className="w-8 h-8 rounded-[4px] border border-[var(--ink-rule)] text-[var(--ink-muted)] hover:text-[var(--accent-carmine)] hover:bg-[var(--accent-carmine-soft)] hover:border-[var(--accent-carmine-rule)] inline-flex items-center justify-center cursor-pointer transition-colors"
                   onClick={() => setDeleteId(s.id)}
                 >
                   <Trash2 className="w-3.5 h-3.5" />
@@ -155,9 +160,9 @@ export function ArchivePanel({ classrooms, students, rubrics, sessions, onRestor
       )}
 
       {selected && (
-        <section className="rounded-2xl border border-slate-200 bg-white p-4 space-y-3" aria-label="Çizelge">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="font-bold text-sm text-slate-900">{selected.title}</h2>
+        <section className="folio-sheet p-5 space-y-3.5" aria-label="Çizelge">
+          <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[var(--ink-rule)]">
+            <h2 className="font-display text-lg font-semibold text-[var(--ink-primary)]">{selected.title}</h2>
             <div className="flex flex-wrap items-center gap-1.5">
               {classes.length > 1 && (
                 <select aria-label="Sınıf" className={control} value={classroom?.id || ''} onChange={e => setTableClassId(e.target.value)}>
@@ -175,7 +180,7 @@ export function ArchivePanel({ classrooms, students, rubrics, sessions, onRestor
               <button
                 type="button"
                 aria-label="Kapat"
-                className="w-8 h-8 rounded-xl border border-slate-200 text-slate-500 hover:text-slate-900 inline-flex items-center justify-center cursor-pointer"
+                className="w-8 h-8 ink-btn-secondary inline-flex items-center justify-center cursor-pointer"
                 onClick={() => setSelectedId('')}
               >
                 <X className="w-4 h-4" />
@@ -183,15 +188,15 @@ export function ArchivePanel({ classrooms, students, rubrics, sessions, onRestor
             </div>
           </div>
 
-          {error && <p role="alert" className="text-xs font-bold text-rose-700">{error}</p>}
+          {error && <p role="alert" className="text-xs font-semibold text-[var(--accent-carmine)]">{error}</p>}
 
           {!rubric || !classroom ? (
-            <p className="text-xs text-slate-400 font-mono-num">—</p>
+            <p className="text-xs text-[var(--ink-muted)] font-mono-num">—</p>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
                 <thead>
-                  <tr className="border-b border-slate-200 text-slate-500">
+                  <tr className="border-b border-[var(--ink-rule-strong)] text-[var(--ink-muted)]">
                     <th className="p-2">No</th>
                     <th className="p-2">Öğrenci</th>
                     {rubric.criteria.map((c, idx) => (
@@ -212,27 +217,27 @@ export function ArchivePanel({ classrooms, students, rubrics, sessions, onRestor
                     const direct = activeSource === 'group' ? ev?.groupDirectScores : ev?.directCriterionScores;
                     const combinedNote = [ev?.note?.trim(), ev?.groupNote?.trim()].filter(Boolean).join(' · ');
                     return (
-                      <tr key={student.id} className="border-b border-slate-100">
-                        <td className="p-2 font-mono-num text-slate-500">{student.studentNumber}</td>
-                        <td className="p-2 font-semibold text-slate-900">{student.fullName}</td>
+                      <tr key={student.id} className="border-b border-[var(--ink-rule-soft)] hover:bg-[var(--paper-hover)]">
+                        <td className="p-2 font-mono-num text-[var(--ink-muted)]">{student.studentNumber}</td>
+                        <td className="p-2 font-semibold text-[var(--ink-primary)]">{student.fullName}</td>
                         {rubric.criteria.map(c => (
-                          <td key={c.id} className="p-2 text-center font-mono-num">
+                          <td key={c.id} className="p-2 text-center font-mono-num text-[var(--ink-primary)]">
                             {getCriterionEarnedPoints(c, scores?.[c.id], direct?.[c.id]) ?? '—'}
                           </td>
                         ))}
-                        <td className="p-2 text-right font-mono-num font-bold">{effectiveCalc.finalScoreOutOf100 ?? '—'}</td>
+                        <td className="p-2 text-right font-mono-num font-bold text-[var(--ink-primary)]">{effectiveCalc.finalScoreOutOf100 ?? '—'}</td>
                         {isDualBookSpeakingRubric(rubric) && (
-                          <td className="p-2 text-right font-mono-num font-bold">
+                          <td className="p-2 text-right font-mono-num font-bold text-[var(--ink-primary)]">
                             {effectiveCalc.dualResult?.finalSpeakingScoreOutOf100 ?? '—'}
                           </td>
                         )}
-                        <td className="p-2 text-slate-600">{combinedNote || '—'}</td>
+                        <td className="p-2 text-[var(--ink-secondary)]">{combinedNote || '—'}</td>
                       </tr>
                     );
                   })}
                 </tbody>
               </table>
-              {!classStudents.length && <p className="p-3 text-center text-xs text-slate-400">—</p>}
+              {!classStudents.length && <p className="p-3 text-center text-xs text-[var(--ink-muted)]">—</p>}
             </div>
           )}
         </section>
@@ -240,20 +245,20 @@ export function ArchivePanel({ classrooms, students, rubrics, sessions, onRestor
 
       {deleteId && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4"
           role="dialog"
           aria-modal="true"
           aria-labelledby="archive-delete-title"
           onClick={() => setDeleteId('')}
         >
-          <div className="w-full max-w-sm rounded-2xl bg-white p-5 space-y-4 shadow-xl" onClick={e => e.stopPropagation()}>
-            <h2 id="archive-delete-title" className="font-bold text-slate-900 truncate">
+          <div className="w-full max-w-sm folio-modal p-5 space-y-4" onClick={e => e.stopPropagation()}>
+            <h2 id="archive-delete-title" className="font-display text-lg font-semibold text-[var(--ink-primary)] truncate">
               {archived.find(s => s.id === deleteId)?.title}
             </h2>
-            <div className="flex justify-end gap-2">
+            <div className="flex justify-end gap-2 pt-2 border-t border-[var(--ink-rule)]">
               <button className={button} onClick={() => setDeleteId('')}>İptal</button>
               <button
-                className="rounded-xl bg-rose-700 px-3.5 py-1.5 text-xs font-bold text-white hover:bg-rose-800 cursor-pointer"
+                className="ink-btn-danger px-3.5 py-1.5 text-xs font-semibold cursor-pointer"
                 onClick={() => { onDelete(deleteId); setDeleteId(''); if (selectedId === deleteId) setSelectedId(''); }}
               >
                 Sil

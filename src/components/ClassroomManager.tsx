@@ -361,16 +361,21 @@ export const ClassroomManager: React.FC<ClassroomManagerProps> = ({
   return (
     <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-5">
       {/* Header */}
-      <div className="flex items-center justify-between gap-4 border-b border-slate-200 pb-4">
-        <h1 className="text-xl font-extrabold text-slate-900 tracking-tight">
-          Sınıflar
-        </h1>
+      <div className="flex items-end justify-between gap-4 border-b border-[var(--ink-rule-strong)] pb-4">
+        <div>
+          <div className="text-[11px] font-mono-num uppercase tracking-[0.14em] text-[var(--ink-muted)]">
+            Sınıf Defteri &amp; Öğrenci Künyesi
+          </div>
+          <h1 className="font-display text-2xl sm:text-3xl font-semibold text-[var(--ink-primary)] tracking-tight mt-0.5">
+            Sınıflar
+          </h1>
+        </div>
 
         {(classrooms.length > 0 || showNewClassForm) && (
           <button
             type="button"
             onClick={() => setShowNewClassForm(!showNewClassForm)}
-            className="px-3.5 py-2 text-xs font-bold text-white bg-blue-900 hover:bg-blue-950 rounded-xl flex items-center gap-1.5 cursor-pointer shadow-xs"
+            className="ink-btn-stamp px-3.5 py-2 text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
           >
             <Plus className="w-4 h-4" />
             Sınıf
@@ -382,7 +387,7 @@ export const ClassroomManager: React.FC<ClassroomManagerProps> = ({
       {showNewClassForm && (
         <form
           onSubmit={handleCreateClassroom}
-          className="bg-white border border-slate-300 rounded-2xl p-4 grid grid-cols-1 sm:grid-cols-4 gap-3 items-center shadow-xs"
+          className="folio-sheet p-4 grid grid-cols-1 sm:grid-cols-4 gap-3 items-center"
         >
           <input
             id="new-cls-name"
@@ -396,14 +401,14 @@ export const ClassroomManager: React.FC<ClassroomManagerProps> = ({
               setNewClassName(normalizeClassroomBranchInput(e.target.value))
             }
             placeholder="Şube"
-            className="w-full px-3 py-2 text-xs font-bold uppercase tracking-wider bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-900 placeholder:normal-case placeholder:font-normal placeholder:tracking-normal"
+            className="ink-input w-full px-3 py-2 text-xs font-mono-num font-bold uppercase tracking-wider placeholder:normal-case placeholder:font-normal placeholder:tracking-normal"
           />
           <select
             id="new-cls-grade"
             aria-label="Kademe"
             value={newClassGrade}
             onChange={(e) => setNewClassGrade(e.target.value)}
-            className="w-full px-3 py-2 text-xs font-medium bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-900"
+            className="ink-input w-full px-3 py-2 text-xs font-medium cursor-pointer"
           >
             {STANDARD_GRADE_LEVELS.map((grade) => (
               <option key={grade} value={grade}>
@@ -416,7 +421,7 @@ export const ClassroomManager: React.FC<ClassroomManagerProps> = ({
             aria-label="Ders"
             value={newClassSubject}
             onChange={(e) => setNewClassSubject(e.target.value)}
-            className="w-full px-3 py-2 text-xs font-medium bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-900"
+            className="ink-input w-full px-3 py-2 text-xs font-medium cursor-pointer"
           >
             {STANDARD_SUBJECTS.map((subj) => (
               <option key={subj} value={subj}>
@@ -427,7 +432,7 @@ export const ClassroomManager: React.FC<ClassroomManagerProps> = ({
           <div className="flex items-center gap-2">
             <button
               type="submit"
-              className="flex-1 px-3 py-2 text-xs font-bold text-white bg-blue-900 rounded-xl hover:bg-blue-950 cursor-pointer"
+              className="ink-btn-primary flex-1 px-3 py-2 text-xs font-semibold cursor-pointer"
             >
               Kaydet
             </button>
@@ -438,7 +443,7 @@ export const ClassroomManager: React.FC<ClassroomManagerProps> = ({
                 setNewClassError(null);
               }}
               aria-label="İptal"
-              className="p-2 text-slate-500 bg-slate-100 rounded-xl hover:bg-slate-200 cursor-pointer"
+              className="ink-btn-secondary p-2 cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
@@ -446,7 +451,7 @@ export const ClassroomManager: React.FC<ClassroomManagerProps> = ({
           {newClassError && (
             <div
               role="alert"
-              className="sm:col-span-4 text-xs text-red-700 font-semibold flex items-center gap-1.5"
+              className="sm:col-span-4 ink-notice-carmine px-3 py-2 text-xs font-semibold flex items-center gap-1.5"
             >
               <AlertCircle className="w-3.5 h-3.5 shrink-0" />
               {newClassError}
@@ -468,10 +473,10 @@ export const ClassroomManager: React.FC<ClassroomManagerProps> = ({
           return (
             <div
               key={cls.id}
-              className={`relative p-3.5 rounded-2xl border transition-all ${
+              className={`relative p-4 rounded-[4px] border transition-colors ${
                 isSelected
-                  ? 'bg-slate-100 border-2 border-blue-900 shadow-xs'
-                  : 'bg-white border-slate-200 hover:border-slate-300'
+                  ? 'bg-[var(--paper-sheet)] border-[var(--ink-primary)] border-l-[3px] border-l-[var(--accent-stamp)] shadow-[var(--shadow-sheet)]'
+                  : 'bg-[var(--paper-sheet)]/75 border-[var(--ink-rule)] hover:border-[var(--ink-rule-strong)] hover:bg-[var(--paper-sheet)]'
               }`}
             >
               <button
@@ -479,20 +484,20 @@ export const ClassroomManager: React.FC<ClassroomManagerProps> = ({
                 onClick={() => onSelectClass(cls.id)}
                 className="w-full text-left cursor-pointer"
               >
-                <div className="flex items-center justify-between mb-1">
-                  <span className="text-xs font-semibold text-slate-500">
+                <div className="flex items-center justify-between mb-1.5">
+                  <span className="text-[11px] font-mono-num uppercase tracking-wider text-[var(--ink-muted)]">
                     {cls.gradeLevel}
                   </span>
-                  <div className="flex items-center gap-1.5 font-mono-num text-[11px] font-bold">
-                    <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-blue-50 text-blue-950 border border-blue-200">
+                  <div className="flex items-center gap-1.5 font-mono-num text-[11px] font-semibold">
+                    <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-[3px] bg-[var(--paper-recessed)] text-[var(--ink-secondary)] border border-[var(--ink-rule)]">
                       <BookOpen className="w-3 h-3" />
                       {matchingRubricCount}
                     </span>
                     <span
-                      className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded ${
+                      className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-[3px] border ${
                         isSelected
-                          ? 'bg-blue-900 text-white'
-                          : 'bg-slate-100 text-slate-700'
+                          ? 'bg-[var(--ink-primary)] text-[var(--paper-sheet)] border-[var(--ink-primary)]'
+                          : 'bg-[var(--paper-recessed)] text-[var(--ink-primary)] border-[var(--ink-rule)]'
                       }`}
                     >
                       <Users className="w-3 h-3" />
@@ -500,10 +505,10 @@ export const ClassroomManager: React.FC<ClassroomManagerProps> = ({
                     </span>
                   </div>
                 </div>
-                <div className="text-base font-extrabold text-slate-900">
+                <div className="font-display text-lg font-semibold text-[var(--ink-primary)] leading-tight">
                   {cls.name}
                 </div>
-                <div className="text-xs text-slate-500 mt-0.5 pr-7 truncate">
+                <div className="text-xs text-[var(--ink-secondary)] mt-1 pr-7 truncate">
                   {cls.subject}
                 </div>
               </button>
@@ -516,7 +521,7 @@ export const ClassroomManager: React.FC<ClassroomManagerProps> = ({
                     )
                   }
                   aria-label={`${cls.name} sil`}
-                  className="absolute bottom-3 right-3 p-1.5 text-slate-400 hover:text-red-600 rounded-lg cursor-pointer"
+                  className="absolute bottom-3 right-3 p-1.5 text-[var(--ink-muted)] hover:text-[var(--accent-carmine)] rounded-[3px] cursor-pointer transition-colors"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                 </button>
@@ -541,9 +546,9 @@ export const ClassroomManager: React.FC<ClassroomManagerProps> = ({
           return (
             <div
               role="alert"
-              className="bg-amber-50 border border-amber-300 rounded-xl px-4 py-3 flex items-center justify-between gap-3 text-xs text-amber-950"
+              className="ink-notice-ochre px-4 py-3 flex items-center justify-between gap-3 text-xs"
             >
-              <span className="font-bold truncate">
+              <span className="font-semibold truncate">
                 {activeClassroom.name}
                 {!canDeleteEmpty && ` · ${clsImpact.studentCount}/${clsImpact.sessionCount}`}
               </span>
@@ -555,7 +560,7 @@ export const ClassroomManager: React.FC<ClassroomManagerProps> = ({
                       onDeleteClassroom(activeClassroom.id);
                       setConfirmDeleteClassId(null);
                     }}
-                    className="px-3 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-white font-bold cursor-pointer"
+                    className="ink-btn-danger px-3 py-1.5 font-semibold cursor-pointer"
                   >
                     Sil
                   </button>
@@ -564,7 +569,7 @@ export const ClassroomManager: React.FC<ClassroomManagerProps> = ({
                   type="button"
                   onClick={() => setConfirmDeleteClassId(null)}
                   aria-label="Kapat"
-                  className="p-1.5 rounded-lg bg-white border border-slate-300 text-slate-600 cursor-pointer"
+                  className="ink-btn-secondary p-1.5 cursor-pointer"
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>
@@ -577,19 +582,22 @@ export const ClassroomManager: React.FC<ClassroomManagerProps> = ({
         <div
           role="status"
           aria-live="polite"
-          className="bg-slate-100 border border-slate-300 text-slate-900 px-3.5 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2"
+          className="ink-notice-pine px-3.5 py-2.5 text-xs font-semibold flex items-center gap-2"
         >
-          <Check className="w-4 h-4 text-blue-900 shrink-0" />
+          <Check className="w-4 h-4 shrink-0" />
           {importSuccessBanner}
         </div>
       )}
 
       {!activeClassroom ? (
-        <div className="bg-white border border-slate-200 rounded-2xl p-8 flex justify-center">
+        <div className="folio-sheet p-10 flex flex-col items-center justify-center gap-3 text-center">
+          <div className="text-xs font-mono-num uppercase tracking-[0.14em] text-[var(--ink-muted)]">
+            Henüz kayıtlı sınıf yok
+          </div>
           <button
             type="button"
             onClick={() => setShowNewClassForm(true)}
-            className="px-4 py-2.5 text-xs font-bold text-white bg-blue-900 hover:bg-blue-950 rounded-xl inline-flex items-center gap-1.5 cursor-pointer"
+            className="ink-btn-stamp px-4 py-2.5 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
           >
             <Plus className="w-4 h-4" />
             Sınıf
@@ -598,12 +606,12 @@ export const ClassroomManager: React.FC<ClassroomManagerProps> = ({
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
           {/* Left: Existing Students List */}
-          <div className="lg:col-span-6 bg-white border border-slate-200 rounded-2xl p-4 space-y-3.5">
-            <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-slate-200">
-              <h2 className="text-sm font-bold text-slate-900 flex items-center gap-2">
-                <Users className="w-4 h-4 text-blue-900" />
+          <div className="lg:col-span-6 folio-sheet p-4 space-y-3.5">
+            <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-[var(--ink-rule)]">
+              <h2 className="font-display text-base font-semibold text-[var(--ink-primary)] flex items-center gap-2">
+                <Users className="w-4 h-4 text-[var(--accent-stamp)]" />
                 <span>{activeClassroom.name}</span>
-                <span className="font-mono-num text-xs text-slate-400">
+                <span className="font-mono-num text-xs text-[var(--ink-muted)] font-normal">
                   {classStudents.length}
                 </span>
               </h2>
@@ -613,10 +621,10 @@ export const ClassroomManager: React.FC<ClassroomManagerProps> = ({
                   onClick={() => setShowArchived(!showArchived)}
                   aria-pressed={showArchived}
                   aria-label="Arşiv"
-                  className={`px-2.5 py-1 text-xs font-bold rounded-lg flex items-center gap-1.5 cursor-pointer font-mono-num ${
+                  className={`px-2.5 py-1 text-xs font-semibold rounded-[4px] flex items-center gap-1.5 cursor-pointer font-mono-num border transition-colors ${
                     showArchived
-                      ? 'bg-slate-900 text-white'
-                      : 'text-slate-600 bg-slate-100 hover:bg-slate-200'
+                      ? 'bg-[var(--ink-primary)] text-[var(--paper-sheet)] border-[var(--ink-primary)]'
+                      : 'bg-[var(--paper-recessed)] text-[var(--ink-secondary)] border-[var(--ink-rule)] hover:text-[var(--ink-primary)]'
                   }`}
                 >
                   <Archive className="w-3.5 h-3.5" />
@@ -628,7 +636,7 @@ export const ClassroomManager: React.FC<ClassroomManagerProps> = ({
             {/* Quick Single Student Form */}
             <form
               onSubmit={handleAddSingleStudent}
-              className="space-y-2 bg-slate-50 p-2.5 rounded-xl border border-slate-200"
+              className="folio-inset p-2.5 space-y-2"
             >
               <div className="grid grid-cols-12 gap-2">
                 <input
@@ -637,7 +645,7 @@ export const ClassroomManager: React.FC<ClassroomManagerProps> = ({
                   value={singleStudentNum}
                   onChange={(e) => setSingleStudentNum(e.target.value)}
                   placeholder="No"
-                  className="col-span-3 px-2.5 py-1.5 text-xs font-mono-num bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-900"
+                  className="ink-input col-span-3 px-2.5 py-1.5 text-xs font-mono-num"
                 />
                 <input
                   type="text"
@@ -645,7 +653,7 @@ export const ClassroomManager: React.FC<ClassroomManagerProps> = ({
                   value={singleFirstName}
                   onChange={(e) => setSingleFirstName(e.target.value)}
                   placeholder="Ad"
-                  className="col-span-4 px-2.5 py-1.5 text-xs bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-900"
+                  className="ink-input col-span-4 px-2.5 py-1.5 text-xs"
                 />
                 <input
                   type="text"
@@ -653,12 +661,12 @@ export const ClassroomManager: React.FC<ClassroomManagerProps> = ({
                   value={singleLastName}
                   onChange={(e) => setSingleLastName(e.target.value)}
                   placeholder="Soyad"
-                  className="col-span-3 px-2.5 py-1.5 text-xs bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-900"
+                  className="ink-input col-span-3 px-2.5 py-1.5 text-xs"
                 />
                 <button
                   type="submit"
                   aria-label="Ekle"
-                  className="col-span-2 py-1.5 text-white bg-blue-900 hover:bg-blue-950 rounded-lg cursor-pointer flex items-center justify-center"
+                  className="ink-btn-stamp col-span-2 py-1.5 cursor-pointer flex items-center justify-center"
                 >
                   <Plus className="w-4 h-4" />
                 </button>
@@ -666,7 +674,7 @@ export const ClassroomManager: React.FC<ClassroomManagerProps> = ({
               {singleStudentError && (
                 <div
                   role="alert"
-                  className="text-xs text-red-700 font-semibold flex items-center gap-1"
+                  className="text-xs text-[var(--accent-carmine)] font-semibold flex items-center gap-1"
                 >
                   <AlertCircle className="w-3.5 h-3.5 shrink-0" />
                   {singleStudentError}
@@ -677,14 +685,14 @@ export const ClassroomManager: React.FC<ClassroomManagerProps> = ({
             {restoreError && (
               <div
                 role="alert"
-                className="p-2.5 rounded-xl bg-red-50 border border-red-200 text-xs text-red-800 font-semibold flex items-center justify-between gap-2"
+                className="ink-notice-carmine p-2.5 text-xs font-semibold flex items-center justify-between gap-2"
               >
                 <span>{restoreError}</span>
                 <button
                   type="button"
                   onClick={() => setRestoreError(null)}
                   aria-label="Kapat"
-                  className="p-1 text-red-700 cursor-pointer"
+                  className="p-1 text-[var(--accent-carmine)] cursor-pointer"
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>
@@ -692,20 +700,20 @@ export const ClassroomManager: React.FC<ClassroomManagerProps> = ({
             )}
 
             {/* Student Table */}
-            <div className="border border-slate-200 rounded-xl overflow-hidden max-h-[520px] overflow-y-auto">
+            <div className="border border-[var(--ink-rule)] rounded-[4px] overflow-hidden max-h-[520px] overflow-y-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
-                  <tr className="bg-slate-50 border-b border-slate-200 text-[11px] font-bold text-slate-500">
-                    <th className="py-2 px-3 w-16">No</th>
-                    <th className="py-2 px-3">Ad</th>
-                    <th className="py-2 px-3">Soyad</th>
-                    <th className="py-2 px-2 w-14 text-center">
+                  <tr className="bg-[var(--paper-recessed)] border-b border-[var(--ink-rule-strong)] text-[11px] font-mono-num uppercase tracking-wider text-[var(--ink-muted)]">
+                    <th className="py-2 px-3 w-16 font-semibold">No</th>
+                    <th className="py-2 px-3 font-semibold">Ad</th>
+                    <th className="py-2 px-3 font-semibold">Soyad</th>
+                    <th className="py-2 px-2 w-14 text-center font-semibold">
                       <History className="w-3.5 h-3.5 mx-auto" />
                     </th>
                     <th className="py-2 px-3 w-20 text-right" />
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-200 text-xs">
+                <tbody className="divide-y divide-[var(--ink-rule)] text-xs">
                   {classStudents.map((stu) => {
                     const split = splitTurkishFullName(stu.fullName);
                     const firstName = stu.firstName || split.firstName;
@@ -718,40 +726,40 @@ export const ClassroomManager: React.FC<ClassroomManagerProps> = ({
                         key={stu.id}
                         className={`${
                           stu.archived
-                            ? 'bg-slate-100/80 text-slate-400'
-                            : 'hover:bg-slate-50/80'
+                            ? 'bg-[var(--paper-recessed)]/70 text-[var(--ink-muted)]'
+                            : 'hover:bg-[var(--paper-hover)]'
                         }`}
                       >
                         {isEditingThis ? (
-                          <td colSpan={5} className="p-2.5 bg-slate-50 space-y-2">
+                          <td colSpan={5} className="p-2.5 bg-[var(--paper-recessed)] space-y-2">
                             <div className="grid grid-cols-12 gap-1.5 items-center">
                               <input
                                 type="text"
                                 aria-label="No"
                                 value={editNum}
                                 onChange={(e) => setEditNum(e.target.value)}
-                                className="col-span-2 px-2 py-1 text-xs font-mono-num bg-white border border-slate-400 rounded-lg"
+                                className="ink-input col-span-2 px-2 py-1 text-xs font-mono-num"
                               />
                               <input
                                 type="text"
                                 aria-label="Ad"
                                 value={editFirst}
                                 onChange={(e) => setEditFirst(e.target.value)}
-                                className="col-span-4 px-2 py-1 text-xs bg-white border border-slate-400 rounded-lg"
+                                className="ink-input col-span-4 px-2 py-1 text-xs"
                               />
                               <input
                                 type="text"
                                 aria-label="Soyad"
                                 value={editLast}
                                 onChange={(e) => setEditLast(e.target.value)}
-                                className="col-span-3 px-2 py-1 text-xs bg-white border border-slate-400 rounded-lg"
+                                className="ink-input col-span-3 px-2 py-1 text-xs"
                               />
                               <div className="col-span-3 flex items-center justify-end gap-1">
                                 <button
                                   type="button"
                                   onClick={() => handleSaveEditStudent(stu)}
                                   aria-label="Kaydet"
-                                  className="p-1.5 text-white bg-blue-900 rounded-lg cursor-pointer"
+                                  className="ink-btn-primary p-1.5 cursor-pointer"
                                 >
                                   <Check className="w-3.5 h-3.5" />
                                 </button>
@@ -762,27 +770,27 @@ export const ClassroomManager: React.FC<ClassroomManagerProps> = ({
                                     setEditError(null);
                                   }}
                                   aria-label="İptal"
-                                  className="p-1.5 text-slate-600 bg-white border border-slate-300 rounded-lg cursor-pointer"
+                                  className="ink-btn-secondary p-1.5 cursor-pointer"
                                 >
                                   <X className="w-3.5 h-3.5" />
                                 </button>
                               </div>
                             </div>
                             {editError && (
-                              <div className="text-xs text-red-700 font-semibold">
+                              <div className="text-xs text-[var(--accent-carmine)] font-semibold">
                                 {editError}
                               </div>
                             )}
                           </td>
                         ) : (
                           <>
-                            <td className="py-2 px-3 font-mono-num font-bold text-slate-600">
+                            <td className="py-2 px-3 font-mono-num font-semibold text-[var(--ink-secondary)]">
                               {stu.studentNumber}
                             </td>
-                            <td className="py-2 px-3 font-medium text-slate-900">
+                            <td className="py-2 px-3 font-medium text-[var(--ink-primary)]">
                               {firstName}
                             </td>
-                            <td className="py-2 px-3 font-semibold text-slate-900">
+                            <td className="py-2 px-3 font-semibold text-[var(--ink-primary)]">
                               {lastName}
                             </td>
                             <td className="py-2 px-2 text-center">
@@ -790,7 +798,7 @@ export const ClassroomManager: React.FC<ClassroomManagerProps> = ({
                                 type="button"
                                 onClick={() => setHistoryStudent(stu)}
                                 aria-label="Geçmiş"
-                                className="inline-flex items-center justify-center min-w-[28px] text-[11px] font-mono-num font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 px-1.5 py-0.5 rounded border border-slate-200 cursor-pointer"
+                                className="inline-flex items-center justify-center min-w-[28px] text-[11px] font-mono-num font-semibold text-[var(--ink-secondary)] bg-[var(--paper-recessed)] hover:bg-[var(--paper-hover)] hover:text-[var(--ink-primary)] px-1.5 py-0.5 rounded-[3px] border border-[var(--ink-rule)] cursor-pointer transition-colors"
                               >
                                 {impact.sessionCount}
                               </button>
@@ -802,7 +810,7 @@ export const ClassroomManager: React.FC<ClassroomManagerProps> = ({
                                     type="button"
                                     onClick={() => handleStartEditStudent(stu)}
                                     aria-label={`${stu.fullName} düzenle`}
-                                    className="p-1.5 text-slate-400 hover:text-blue-900 cursor-pointer"
+                                    className="p-1.5 text-[var(--ink-muted)] hover:text-[var(--ink-primary)] cursor-pointer transition-colors"
                                   >
                                     <Edit3 className="w-3.5 h-3.5" />
                                   </button>
@@ -845,7 +853,7 @@ export const ClassroomManager: React.FC<ClassroomManagerProps> = ({
                                       });
                                     }}
                                     aria-label={`${stu.fullName} çıkar`}
-                                    className="p-1.5 text-blue-900 hover:text-blue-950 cursor-pointer"
+                                    className="p-1.5 text-[var(--accent-pine)] hover:opacity-80 cursor-pointer transition-opacity"
                                   >
                                     <RotateCcw className="w-3.5 h-3.5" />
                                   </button>
@@ -858,10 +866,10 @@ export const ClassroomManager: React.FC<ClassroomManagerProps> = ({
                                         ? `${stu.fullName} arşivle`
                                         : `${stu.fullName} sil`
                                     }
-                                    className="p-1.5 text-slate-400 hover:text-red-600 cursor-pointer"
+                                    className="p-1.5 text-[var(--ink-muted)] hover:text-[var(--accent-carmine)] cursor-pointer transition-colors"
                                   >
                                     {impact.hasHistory ? (
-                                      <Archive className="w-3.5 h-3.5 text-amber-700" />
+                                      <Archive className="w-3.5 h-3.5 text-[var(--accent-ochre)]" />
                                     ) : (
                                       <Trash2 className="w-3.5 h-3.5" />
                                     )}
@@ -878,7 +886,7 @@ export const ClassroomManager: React.FC<ClassroomManagerProps> = ({
                     <tr>
                       <td
                         colSpan={5}
-                        className="py-8 text-center text-sm font-mono-num text-slate-400"
+                        className="py-8 text-center text-sm font-mono-num text-[var(--ink-muted)]"
                       >
                         —
                       </td>
@@ -890,18 +898,18 @@ export const ClassroomManager: React.FC<ClassroomManagerProps> = ({
           </div>
 
           {/* Right: OCR & Text Import */}
-          <div className="lg:col-span-6 bg-white border border-slate-200 rounded-2xl p-4 space-y-3.5">
-            <div className="grid grid-cols-2 gap-1 p-1 bg-slate-100 rounded-xl">
+          <div className="lg:col-span-6 folio-sheet p-4 space-y-3.5">
+            <div className="ink-segment-track grid grid-cols-2 gap-1">
               <button
                 type="button"
                 onClick={() => {
                   setImportTab('local_photo_ocr');
                   setOcrError(null);
                 }}
-                className={`py-2 px-3 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${
+                className={`py-2 px-3 text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${
                   importTab === 'local_photo_ocr'
-                    ? 'bg-blue-900 text-white shadow-2xs'
-                    : 'text-slate-600 hover:text-slate-900'
+                    ? 'ink-segment-active'
+                    : 'ink-segment-idle'
                 }`}
               >
                 <Camera className="w-3.5 h-3.5" />
@@ -913,10 +921,10 @@ export const ClassroomManager: React.FC<ClassroomManagerProps> = ({
                   setImportTab('local_text');
                   setOcrError(null);
                 }}
-                className={`py-2 px-3 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${
+                className={`py-2 px-3 text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${
                   importTab === 'local_text'
-                    ? 'bg-blue-900 text-white shadow-2xs'
-                    : 'text-slate-600 hover:text-slate-900'
+                    ? 'ink-segment-active'
+                    : 'ink-segment-idle'
                 }`}
               >
                 <FileText className="w-3.5 h-3.5" />
@@ -927,7 +935,7 @@ export const ClassroomManager: React.FC<ClassroomManagerProps> = ({
             {importTab === 'local_photo_ocr' ? (
               <Suspense
                 fallback={
-                  <div className="p-8 flex items-center justify-center text-slate-400">
+                  <div className="p-8 flex items-center justify-center text-[var(--ink-muted)]">
                     <Loader2 className="w-5 h-5 animate-spin" />
                   </div>
                 }
@@ -956,14 +964,14 @@ export const ClassroomManager: React.FC<ClassroomManagerProps> = ({
                   value={bulkText}
                   onChange={(e) => setBulkText(e.target.value)}
                   placeholder={'101 Ad Soyad\n102 Ad Soyad'}
-                  className="w-full p-3 text-xs font-mono-num bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-900"
+                  className="ink-input w-full p-3 text-xs font-mono-num"
                 />
 
                 <button
                   type="button"
                   onClick={handleParseLocalRoster}
                   disabled={!bulkText.trim()}
-                  className="w-full py-2 px-4 text-xs font-bold text-white bg-blue-900 hover:bg-blue-950 disabled:opacity-40 rounded-xl cursor-pointer"
+                  className="ink-btn-primary w-full py-2 px-4 text-xs font-semibold disabled:opacity-40 cursor-pointer"
                 >
                   Ayrıştır
                 </button>
@@ -973,17 +981,17 @@ export const ClassroomManager: React.FC<ClassroomManagerProps> = ({
             {ocrError && (
               <div
                 role="alert"
-                className="flex items-center gap-2 text-xs text-red-900 bg-red-50 border border-red-200 rounded-xl px-3 py-2 font-semibold"
+                className="ink-notice-carmine flex items-center gap-2 text-xs px-3 py-2 font-semibold"
               >
-                <AlertCircle className="w-4 h-4 shrink-0 text-red-700" />
+                <AlertCircle className="w-4 h-4 shrink-0" />
                 <span>{ocrError}</span>
               </div>
             )}
 
             {verificationRows.length > 0 && (
-              <div className="border border-slate-200 rounded-xl p-3 bg-slate-50 space-y-2.5">
+              <div className="folio-inset p-3 space-y-2.5">
                 <div className="flex items-center justify-between gap-2 text-xs font-mono-num">
-                  <span className="font-bold text-slate-900">
+                  <span className="font-semibold text-[var(--ink-primary)]">
                     {validRowCount} ✓
                     {invalidRowCount > 0 ? ` · ${invalidRowCount} !` : ''}
                   </span>
@@ -991,26 +999,32 @@ export const ClassroomManager: React.FC<ClassroomManagerProps> = ({
                     type="button"
                     onClick={() => setVerificationRows([])}
                     aria-label="Temizle"
-                    className="p-1 text-slate-400 hover:text-slate-800 cursor-pointer"
+                    className="p-1 text-[var(--ink-muted)] hover:text-[var(--ink-primary)] cursor-pointer"
                   >
                     <X className="w-3.5 h-3.5" />
                   </button>
                 </div>
 
-                <div className="max-h-60 overflow-y-auto border border-slate-200 rounded-lg bg-white">
+                <div className="max-h-60 overflow-y-auto border border-[var(--ink-rule)] rounded-[4px] bg-[var(--paper-sheet)]">
                   <table className="w-full text-left border-collapse text-xs">
                     <thead>
-                      <tr className="bg-slate-100 border-b border-slate-200 text-[10px] font-bold text-slate-600">
-                        <th className="p-2 w-20">No</th>
-                        <th className="p-2">Ad</th>
-                        <th className="p-2">Soyad</th>
+                      <tr className="bg-[var(--paper-recessed)] border-b border-[var(--ink-rule)] text-[10px] font-mono-num uppercase tracking-wider text-[var(--ink-muted)]">
+                        <th className="p-2 w-20 font-semibold">No</th>
+                        <th className="p-2 font-semibold">Ad</th>
+                        <th className="p-2 font-semibold">Soyad</th>
                         <th className="p-2 w-8" />
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-200">
+                    <tbody className="divide-y divide-[var(--ink-rule)]">
                       {verificationRows.map((row, rIdx) => (
                         <React.Fragment key={rIdx}>
-                          <tr className={row.isValid ? 'bg-white' : 'bg-red-50/70'}>
+                          <tr
+                            className={
+                              row.isValid
+                                ? 'bg-[var(--paper-sheet)]'
+                                : 'bg-[var(--accent-carmine-soft)]'
+                            }
+                          >
                             <td className="p-1.5">
                               <input
                                 type="text"
@@ -1029,10 +1043,10 @@ export const ClassroomManager: React.FC<ClassroomManagerProps> = ({
                                   );
                                   setVerificationRows(revalidateRows(updated));
                                 }}
-                                className={`w-full px-2 py-1 text-xs font-mono-num rounded border ${
+                                className={`ink-input w-full px-2 py-1 text-xs font-mono-num ${
                                   !row.studentNumber
-                                    ? 'border-red-400 bg-red-50'
-                                    : 'border-slate-300 bg-white'
+                                    ? 'border-[var(--accent-carmine)]'
+                                    : ''
                                 }`}
                               />
                             </td>
@@ -1051,7 +1065,7 @@ export const ClassroomManager: React.FC<ClassroomManagerProps> = ({
                                   );
                                   setVerificationRows(revalidateRows(updated));
                                 }}
-                                className="w-full px-2 py-1 text-xs rounded border border-slate-300 bg-white"
+                                className="ink-input w-full px-2 py-1 text-xs"
                               />
                             </td>
                             <td className="p-1.5">
@@ -1069,10 +1083,10 @@ export const ClassroomManager: React.FC<ClassroomManagerProps> = ({
                                   );
                                   setVerificationRows(revalidateRows(updated));
                                 }}
-                                className={`w-full px-2 py-1 text-xs rounded border ${
+                                className={`ink-input w-full px-2 py-1 text-xs ${
                                   !row.lastName
-                                    ? 'border-red-400 bg-red-50'
-                                    : 'border-slate-300 bg-white'
+                                    ? 'border-[var(--accent-carmine)]'
+                                    : ''
                                 }`}
                               />
                             </td>
@@ -1086,17 +1100,17 @@ export const ClassroomManager: React.FC<ClassroomManagerProps> = ({
                                   setVerificationRows(revalidateRows(filtered));
                                 }}
                                 aria-label={`${rIdx + 1} sil`}
-                                className="text-slate-400 hover:text-red-600 cursor-pointer"
+                                className="text-[var(--ink-muted)] hover:text-[var(--accent-carmine)] cursor-pointer"
                               >
                                 <Trash2 className="w-3.5 h-3.5" />
                               </button>
                             </td>
                           </tr>
                           {!row.isValid && (
-                            <tr className="bg-red-50/90">
+                            <tr className="bg-[var(--accent-carmine-soft)]">
                               <td
                                 colSpan={4}
-                                className="px-2 py-1 text-[11px] font-semibold text-red-800"
+                                className="px-2 py-1 text-[11px] font-semibold text-[var(--accent-carmine)]"
                               >
                                 {row.validationErrors.join(' · ')}
                               </td>
@@ -1112,7 +1126,7 @@ export const ClassroomManager: React.FC<ClassroomManagerProps> = ({
                   type="button"
                   disabled={validRowCount === 0}
                   onClick={handleCommitVerifiedRoster}
-                  className="w-full py-2 px-4 text-xs font-bold text-white bg-blue-900 hover:bg-blue-950 disabled:opacity-40 rounded-xl flex items-center justify-center gap-1.5 cursor-pointer"
+                  className="ink-btn-stamp w-full py-2 px-4 text-xs font-semibold disabled:opacity-40 flex items-center justify-center gap-1.5 cursor-pointer"
                 >
                   <Check className="w-4 h-4" />
                   Kaydet ({validRowCount})
@@ -1130,18 +1144,18 @@ export const ClassroomManager: React.FC<ClassroomManagerProps> = ({
           aria-modal="true"
           aria-label={historyStudent.fullName}
           onClick={() => setHistoryStudent(null)}
-          className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-[#151310]/65 backdrop-blur-[2px] flex items-center justify-center p-4"
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="bg-white border border-slate-200 rounded-2xl max-w-md w-full p-5 space-y-3.5 shadow-xl"
+            className="folio-modal max-w-md w-full p-5 space-y-3.5"
           >
-            <div className="flex items-center justify-between border-b border-slate-200 pb-2.5">
+            <div className="flex items-center justify-between border-b border-[var(--ink-rule)] pb-2.5">
               <div className="flex items-center gap-2 min-w-0">
-                <span className="font-mono-num text-xs font-bold text-blue-900">
+                <span className="font-mono-num text-xs font-semibold text-[var(--accent-stamp)]">
                   #{historyStudent.studentNumber}
                 </span>
-                <h3 className="text-sm font-bold text-slate-900 truncate">
+                <h3 className="font-display text-base font-semibold text-[var(--ink-primary)] truncate">
                   {historyStudent.fullName}
                 </h3>
               </div>
@@ -1149,7 +1163,7 @@ export const ClassroomManager: React.FC<ClassroomManagerProps> = ({
                 type="button"
                 onClick={() => setHistoryStudent(null)}
                 aria-label="Kapat"
-                className="p-1 text-slate-400 hover:text-slate-900 cursor-pointer"
+                className="p-1 text-[var(--ink-muted)] hover:text-[var(--ink-primary)] cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -1162,15 +1176,15 @@ export const ClassroomManager: React.FC<ClassroomManagerProps> = ({
               );
               return (
                 <div className="grid grid-cols-2 gap-2 text-center text-xs">
-                  <div className="bg-slate-50 border border-slate-200 rounded-xl p-2.5">
-                    <div className="text-[11px] text-slate-500">Oturum</div>
-                    <div className="font-mono-num text-base font-extrabold text-slate-900">
+                  <div className="folio-inset p-2.5">
+                    <div className="text-[11px] text-[var(--ink-muted)]">Oturum</div>
+                    <div className="font-mono-num text-base font-semibold text-[var(--ink-primary)]">
                       {impact.sessionCount}
                     </div>
                   </div>
-                  <div className="bg-slate-50 border border-slate-200 rounded-xl p-2.5">
-                    <div className="text-[11px] text-slate-500">Grup</div>
-                    <div className="font-mono-num text-base font-extrabold text-slate-900">
+                  <div className="folio-inset p-2.5">
+                    <div className="text-[11px] text-[var(--ink-muted)]">Grup</div>
+                    <div className="font-mono-num text-base font-semibold text-[var(--ink-primary)]">
                       {impact.groupCount}
                     </div>
                   </div>
@@ -1179,20 +1193,20 @@ export const ClassroomManager: React.FC<ClassroomManagerProps> = ({
             })()}
 
             {historyStudent.auditLog && historyStudent.auditLog.length > 0 ? (
-              <div className="max-h-48 overflow-y-auto divide-y divide-slate-200 border border-slate-200 rounded-xl text-xs">
+              <div className="max-h-48 overflow-y-auto divide-y divide-[var(--ink-rule)] border border-[var(--ink-rule)] rounded-[4px] text-xs">
                 {historyStudent.auditLog.map((entry, idx) => (
-                  <div key={idx} className="p-2.5 bg-white">
-                    <div className="font-mono-num text-[10px] text-slate-400">
+                  <div key={idx} className="p-2.5 bg-[var(--paper-sheet)]">
+                    <div className="font-mono-num text-[10px] text-[var(--ink-muted)]">
                       {entry.timestamp.slice(0, 19).replace('T', ' ')}
                     </div>
-                    <div className="text-slate-800 font-medium mt-0.5">
+                    <div className="text-[var(--ink-primary)] font-medium mt-0.5">
                       {entry.details}
                     </div>
                   </div>
                 ))}
               </div>
             ) : (
-              <p className="text-center text-xs font-mono-num text-slate-400 py-2">
+              <p className="text-center text-xs font-mono-num text-[var(--ink-muted)] py-2">
                 —
               </p>
             )}

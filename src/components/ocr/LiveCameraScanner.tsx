@@ -273,19 +273,21 @@ export const LiveCameraScanner: React.FC<LiveCameraScannerProps> = ({
   return (
     <div
       data-testid="live-camera-scanner-panel"
-      className="border-2 border-blue-900 bg-slate-950 text-white rounded-2xl overflow-hidden shadow-lg space-y-2.5 p-3"
+      className="border border-[#3D362D] bg-[#151310] text-[#F2ECE1] rounded-[6px] overflow-hidden shadow-[var(--shadow-float)] space-y-2.5 p-3"
     >
       {/* Top Scanner Controls */}
-      <div className="flex items-center justify-between gap-2 pb-2 border-b border-slate-800">
+      <div className="flex items-center justify-between gap-2 pb-2 border-b border-[#2E2922]">
         <div className="flex items-center gap-2">
-          <ScanLine className="w-4 h-4 text-blue-300" />
-          <span className="text-xs font-bold text-white">Kamera</span>
+          <ScanLine className="w-4 h-4 text-[#DF5E46]" />
+          <span className="text-xs font-semibold tracking-wide text-[#F2ECE1]">
+            Kamera
+          </span>
           {cameraError && (
             <button
               type="button"
               onClick={() => startHardwareCamera(facingMode)}
               aria-label="Yeniden dene"
-              className="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[11px] font-semibold text-slate-300 inline-flex items-center gap-1 cursor-pointer"
+              className="px-2 py-0.5 rounded-[3px] bg-[#27231D] hover:bg-[#342F27] border border-[#3D362D] text-[11px] font-medium text-[#C5BBAB] inline-flex items-center gap-1 cursor-pointer"
             >
               <RefreshCw className="w-3 h-3" />
               {cameraError}
@@ -302,7 +304,7 @@ export const LiveCameraScanner: React.FC<LiveCameraScannerProps> = ({
               )
             }
             aria-label="Kamera değiştir"
-            className="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 flex items-center justify-center cursor-pointer"
+            className="w-8 h-8 rounded-[4px] bg-[#27231D] hover:bg-[#342F27] border border-[#3D362D] text-[#E9E1D2] flex items-center justify-center cursor-pointer"
           >
             <FlipHorizontal className="w-3.5 h-3.5" />
           </button>
@@ -315,12 +317,12 @@ export const LiveCameraScanner: React.FC<LiveCameraScannerProps> = ({
               )
             }
             aria-label="Çerçeve"
-            className="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 flex items-center justify-center cursor-pointer"
+            className="w-8 h-8 rounded-[4px] bg-[#27231D] hover:bg-[#342F27] border border-[#3D362D] text-[#E9E1D2] flex items-center justify-center cursor-pointer"
           >
             {scanCropMode === 'full_table' ? (
-              <Minimize2 className="w-3.5 h-3.5 text-blue-300" />
+              <Minimize2 className="w-3.5 h-3.5 text-[#DF5E46]" />
             ) : (
-              <Maximize2 className="w-3.5 h-3.5 text-amber-400" />
+              <Maximize2 className="w-3.5 h-3.5 text-[#E2A94B]" />
             )}
           </button>
 
@@ -332,10 +334,10 @@ export const LiveCameraScanner: React.FC<LiveCameraScannerProps> = ({
             }}
             aria-pressed={autoScanEnabled}
             aria-label="Otomatik"
-            className={`px-2.5 h-8 rounded-lg text-xs font-bold flex items-center gap-1 cursor-pointer border ${
+            className={`px-2.5 h-8 rounded-[4px] text-xs font-semibold flex items-center gap-1 cursor-pointer border transition-colors ${
               autoScanEnabled
-                ? 'bg-blue-700 text-white border-blue-400'
-                : 'bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700'
+                ? 'bg-[#B53924] text-[#FAF6EE] border-[#DF5E46]'
+                : 'bg-[#27231D] text-[#C5BBAB] border-[#3D362D] hover:bg-[#342F27]'
             }`}
           >
             <Zap className="w-3.5 h-3.5" />
@@ -349,7 +351,7 @@ export const LiveCameraScanner: React.FC<LiveCameraScannerProps> = ({
               onClose();
             }}
             aria-label="Kapat"
-            className="w-8 h-8 rounded-lg bg-slate-800 hover:bg-red-900/70 text-slate-200 flex items-center justify-center cursor-pointer"
+            className="w-8 h-8 rounded-[4px] bg-[#27231D] hover:bg-[#7A2020] border border-[#3D362D] text-[#E9E1D2] flex items-center justify-center cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -357,7 +359,7 @@ export const LiveCameraScanner: React.FC<LiveCameraScannerProps> = ({
       </div>
 
       {/* Viewfinder */}
-      <div className="relative bg-black rounded-xl overflow-hidden border border-slate-800 min-h-[240px] max-h-[400px] flex items-center justify-center">
+      <div className="relative bg-[#0C0B09] rounded-[4px] overflow-hidden border border-[#2E2922] min-h-[240px] max-h-[400px] flex items-center justify-center">
         <video
           ref={videoRef}
           playsInline
@@ -377,30 +379,30 @@ export const LiveCameraScanner: React.FC<LiveCameraScannerProps> = ({
         />
 
         <div
-          className={`pointer-events-none absolute transition-all duration-200 border-2 rounded-xl ${
+          className={`pointer-events-none absolute transition-all duration-200 border-2 rounded-[3px] ${
             readiness.isReadyToScan
-              ? 'border-blue-400 shadow-[0_0_0_9999px_rgba(2,6,23,0.45)]'
-              : 'border-slate-400/80 shadow-[0_0_0_9999px_rgba(2,6,23,0.45)]'
+              ? 'border-[#5CB68D] shadow-[0_0_0_9999px_rgba(12,11,9,0.52)]'
+              : 'border-[#C5BBAB]/70 shadow-[0_0_0_9999px_rgba(12,11,9,0.52)]'
           } ${
             scanCropMode === 'tight_rows'
               ? 'inset-x-[6%] inset-y-[8%]'
               : 'inset-x-[2.5%] inset-y-[3%]'
           }`}
         >
-          <div className="absolute -top-0.5 -left-0.5 w-5 h-5 border-t-4 border-l-4 border-blue-400 rounded-tl-lg" />
-          <div className="absolute -top-0.5 -right-0.5 w-5 h-5 border-t-4 border-r-4 border-blue-400 rounded-tr-lg" />
-          <div className="absolute -bottom-0.5 -left-0.5 w-5 h-5 border-b-4 border-l-4 border-blue-400 rounded-bl-lg" />
-          <div className="absolute -bottom-0.5 -right-0.5 w-5 h-5 border-b-4 border-r-4 border-blue-400 rounded-br-lg" />
+          <div className="absolute -top-0.5 -left-0.5 w-5 h-5 border-t-[3px] border-l-[3px] border-[#DF5E46]" />
+          <div className="absolute -top-0.5 -right-0.5 w-5 h-5 border-t-[3px] border-r-[3px] border-[#DF5E46]" />
+          <div className="absolute -bottom-0.5 -left-0.5 w-5 h-5 border-b-[3px] border-l-[3px] border-[#DF5E46]" />
+          <div className="absolute -bottom-0.5 -right-0.5 w-5 h-5 border-b-[3px] border-r-[3px] border-[#DF5E46]" />
 
-          <div className="grid grid-cols-12 border-b border-slate-500/40 bg-slate-950/75 text-[10px] font-mono-num text-slate-200 px-2 py-1">
+          <div className="grid grid-cols-12 border-b border-[#C5BBAB]/30 bg-[#151310]/80 text-[10px] font-mono-num text-[#F2ECE1] px-2 py-1">
             <div className="col-span-2">#</div>
-            <div className="col-span-3 border-l border-slate-500/40 pl-2">
+            <div className="col-span-3 border-l border-[#C5BBAB]/30 pl-2">
               No
             </div>
-            <div className="col-span-4 border-l border-slate-500/40 pl-2">
+            <div className="col-span-4 border-l border-[#C5BBAB]/30 pl-2">
               Ad
             </div>
-            <div className="col-span-3 border-l border-slate-500/40 pl-2">
+            <div className="col-span-3 border-l border-[#C5BBAB]/30 pl-2">
               Soyad
             </div>
           </div>
@@ -411,12 +413,12 @@ export const LiveCameraScanner: React.FC<LiveCameraScannerProps> = ({
       <div className="flex items-center justify-between gap-2 pt-0.5">
         <div className="flex items-center gap-1.5 text-xs font-mono-num">
           {readiness.isReadyToScan ? (
-            <CheckCircle2 className="w-4 h-4 text-blue-300" />
+            <CheckCircle2 className="w-4 h-4 text-[#5CB68D]" />
           ) : (
-            <Focus className="w-4 h-4 text-amber-300" />
+            <Focus className="w-4 h-4 text-[#E2A94B]" />
           )}
           {autoScanEnabled && readiness.isReadyToScan && (
-            <span className="text-blue-200 font-bold">
+            <span className="text-[#5CB68D] font-semibold">
               {steadyReadyTicks}/3
             </span>
           )}
@@ -428,9 +430,9 @@ export const LiveCameraScanner: React.FC<LiveCameraScannerProps> = ({
               type="button"
               onClick={() => startSimulationCamera()}
               aria-label="Örnek"
-              className="px-2.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold flex items-center gap-1 cursor-pointer"
+              className="px-2.5 py-2 rounded-[4px] bg-[#27231D] hover:bg-[#342F27] border border-[#3D362D] text-[#F2ECE1] text-xs font-semibold flex items-center gap-1 cursor-pointer"
             >
-              <Sparkles className="w-3.5 h-3.5 text-blue-300" />
+              <Sparkles className="w-3.5 h-3.5 text-[#E2A94B]" />
               Örnek
             </button>
           )}
@@ -440,9 +442,9 @@ export const LiveCameraScanner: React.FC<LiveCameraScannerProps> = ({
             onClick={handleCaptureAndScan}
             disabled={disabled || !cameraActive}
             data-testid="capture-and-scan-roster-btn"
-            className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer shadow-sm disabled:opacity-40"
+            className="ink-btn-stamp px-4 py-2 text-xs font-semibold flex items-center gap-1.5 cursor-pointer disabled:opacity-40"
           >
-            <Camera className="w-4 h-4 stroke-[2.5]" />
+            <Camera className="w-4 h-4 stroke-[2.2]" />
             Tara
           </button>
         </div>

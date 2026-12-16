@@ -19,8 +19,8 @@ interface ProgressAndReportsProps {
 }
 
 type View = 'sessions' | 'students' | 'groups';
-const inputStyle = 'rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-800';
-const buttonStyle = 'inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-50 cursor-pointer';
+const inputStyle = 'ink-input px-3 py-1.5 text-xs font-medium';
+const buttonStyle = 'ink-btn-secondary inline-flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-semibold disabled:opacity-50 cursor-pointer';
 
 export const ProgressAndReports: React.FC<ProgressAndReportsProps> = ({ classrooms, students, rubrics, sessions, activeClassId, onSelectClass, onUpdateSession, onArchiveSession, institutionSettings }) => {
   const [view, setView] = useState<View>('sessions');
@@ -113,9 +113,16 @@ export const ProgressAndReports: React.FC<ProgressAndReportsProps> = ({ classroo
   };
 
   return (
-    <div className="w-full max-w-7xl mx-auto space-y-4 px-4 py-6 sm:px-6 lg:px-8">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4">
-        <h1 className="text-xl font-extrabold text-slate-900 tracking-tight">Raporlar</h1>
+    <div className="w-full max-w-[1440px] mx-auto space-y-5 px-4 py-6 sm:px-6 lg:px-8 sm:py-8">
+      <div className="flex flex-wrap items-end justify-between gap-3 border-b border-[var(--ink-rule)] pb-4">
+        <div>
+          <p className="text-[11px] font-mono-num uppercase tracking-[0.14em] text-[var(--ink-muted)]">
+            Gelişim &amp; Döküm
+          </p>
+          <h1 className="font-display text-2xl sm:text-3xl font-semibold text-[var(--ink-primary)] tracking-tight mt-0.5">
+            Raporlar
+          </h1>
+        </div>
         <div className="flex flex-wrap items-center gap-2">
           <select aria-label="Sınıf" className={inputStyle} value={classroom?.id || ''} disabled={!classroom} onChange={e => { onSelectClass(e.target.value); setSelectedSessionId(''); setSelectedStudentId(''); }}>
             {!classroom && <option value="">—</option>}
@@ -142,7 +149,7 @@ export const ProgressAndReports: React.FC<ProgressAndReportsProps> = ({ classroo
       </div>
 
       {termManagerOpen && (
-        <section aria-label="Dönemler" className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4">
+        <section aria-label="Dönemler" className="space-y-3 folio-sheet p-4">
           <form onSubmit={addTerm} className="flex flex-wrap items-center gap-2">
             <input aria-label="Yıl" className={`${inputStyle} w-32 font-mono-num`} value={termYear} onChange={e => setTermYear(e.target.value)} placeholder="2026-2027" />
             <select aria-label="Yarıyıl" className={inputStyle} value={semester} onChange={e => setSemester(e.target.value === 'Bahar' ? 'Bahar' : 'Güz')}>
@@ -153,16 +160,16 @@ export const ProgressAndReports: React.FC<ProgressAndReportsProps> = ({ classroo
               <Plus className="w-3.5 h-3.5" />
               Ekle
             </button>
-            <button className="w-8 h-8 rounded-xl border border-slate-300 bg-white text-slate-500 hover:text-slate-900 inline-flex items-center justify-center cursor-pointer" type="button" aria-label="Sıfırla" onClick={() => { setManagedTerms(ensureAutoAcademicTerms(DEFAULT_ACADEMIC_TERM_OPTIONS, allClassSessions, classroom)); setTermError(''); }}>
+            <button className="w-8 h-8 ink-btn-secondary inline-flex items-center justify-center cursor-pointer" type="button" aria-label="Sıfırla" onClick={() => { setManagedTerms(ensureAutoAcademicTerms(DEFAULT_ACADEMIC_TERM_OPTIONS, allClassSessions, classroom)); setTermError(''); }}>
               <RotateCcw className="w-3.5 h-3.5" />
             </button>
           </form>
-          {termError && <p role="alert" className="text-xs font-bold text-rose-700">{termError}</p>}
+          {termError && <p role="alert" className="text-xs font-semibold text-[var(--accent-carmine)]">{termError}</p>}
           <div className="flex flex-wrap gap-1.5">
             {managedTerms.map(term => (
-              <span key={term} className="inline-flex items-center gap-1.5 rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-800">
+              <span key={term} className="inline-flex items-center gap-1.5 rounded-[3px] bg-[var(--paper-recessed)] border border-[var(--ink-rule)] px-2.5 py-1 text-xs font-semibold text-[var(--ink-primary)]">
                 {term}
-                <button type="button" aria-label={`${term} sil`} className="text-slate-400 hover:text-rose-700 cursor-pointer" onClick={() => removeTerm(term)}>
+                <button type="button" aria-label={`${term} sil`} className="text-[var(--ink-muted)] hover:text-[var(--accent-carmine)] cursor-pointer" onClick={() => removeTerm(term)}>
                   <X className="w-3 h-3" />
                 </button>
               </span>
@@ -172,15 +179,15 @@ export const ProgressAndReports: React.FC<ProgressAndReportsProps> = ({ classroo
       )}
 
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <nav aria-label="Görünüm" className="inline-flex rounded-xl bg-slate-100 p-1 gap-0.5">
+        <nav aria-label="Görünüm" className="ink-segment-track inline-flex gap-0.5">
           {([['sessions', 'Oturumlar'], ['students', 'Öğrenciler'], ['groups', 'Gruplar']] as const).map(([key, label]) => (
             <button
               key={key}
               type="button"
               aria-current={view === key ? 'page' : undefined}
               onClick={() => { setView(key); setError(''); }}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
-                view === key ? 'bg-blue-900 text-white shadow-2xs' : 'text-slate-600 hover:text-slate-900'
+              className={`px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+                view === key ? 'ink-segment-active' : 'ink-segment-idle'
               }`}
             >
               {label}
@@ -194,7 +201,7 @@ export const ProgressAndReports: React.FC<ProgressAndReportsProps> = ({ classroo
               <SlidersHorizontal className="w-3.5 h-3.5" />
               PDF
             </summary>
-            <div className="absolute right-0 mt-1.5 z-20 w-56 rounded-xl border border-slate-200 bg-white p-3 shadow-lg space-y-2">
+            <div className="absolute right-0 mt-1.5 z-20 w-56 folio-modal p-3 space-y-2">
               <select aria-label="PDF içeriği" className={`${inputStyle} w-full`} value={preset} onChange={e => setPreset(e.target.value as PdfColumnPreset)}>
                 <option value="with_scores">Puan</option>
                 <option value="with_notes">Puan + Not</option>
@@ -209,7 +216,7 @@ export const ProgressAndReports: React.FC<ProgressAndReportsProps> = ({ classroo
           </details>
 
           {view === 'sessions' && (
-            <button className="inline-flex items-center gap-1.5 rounded-xl bg-blue-900 hover:bg-blue-950 px-3 py-1.5 text-xs font-bold text-white disabled:opacity-50 cursor-pointer" disabled={!classroom || downloading} onClick={() => void downloadPdf('class')}>
+            <button className="ink-btn-stamp inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold disabled:opacity-50 cursor-pointer" disabled={!classroom || downloading} onClick={() => void downloadPdf('class')}>
               <Download className="w-3.5 h-3.5" />
               Özet
             </button>
@@ -217,24 +224,24 @@ export const ProgressAndReports: React.FC<ProgressAndReportsProps> = ({ classroo
         </div>
       </div>
 
-      {error && <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-bold text-rose-800">{error}</p>}
+      {error && <p role="alert" className="ink-notice-carmine px-3 py-2 text-xs font-semibold">{error}</p>}
 
       {view === 'sessions' && (
         <section className="space-y-3" aria-label="Oturumlar">
           {sortedSessions.length === 0 ? (
-            <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm font-mono-num text-slate-400">
+            <div className="folio-sheet p-10 text-center text-sm font-mono-num text-[var(--ink-muted)]">
               —
             </div>
           ) : (
-            <div className="divide-y divide-slate-200 overflow-hidden rounded-2xl border border-slate-200 bg-white">
+            <div className="divide-y divide-[var(--ink-rule)] overflow-hidden folio-sheet">
               {sortedSessions.map(session => {
                 const rubric = getEffectiveSessionRubric(session, rubricMap);
                 const stats = rubric ? getSessionProgressStats(classStudents, session.evaluations, rubric) : null;
                 return (
-                  <div key={session.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+                  <div key={session.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5 hover:bg-[var(--paper-hover)] transition-colors">
                     <div className="min-w-0">
-                      <h3 className="text-sm font-bold text-slate-900 truncate">{session.title}</h3>
-                      <p className="mt-0.5 text-xs text-slate-500 font-mono-num truncate">
+                      <h3 className="text-sm font-semibold text-[var(--ink-primary)] truncate">{session.title}</h3>
+                      <p className="mt-0.5 text-xs text-[var(--ink-muted)] font-mono-num truncate">
                         {session.date} · {rubric?.title || '—'}
                         {stats && ` · ${stats.fullyEvaluatedCount}/${stats.totalStudents}`}
                       </p>
@@ -255,7 +262,7 @@ export const ProgressAndReports: React.FC<ProgressAndReportsProps> = ({ classroo
                         <button
                           type="button"
                           aria-label="Arşivle"
-                          className="w-8 h-8 rounded-xl border border-slate-200 text-slate-500 hover:text-slate-900 hover:bg-slate-50 inline-flex items-center justify-center cursor-pointer"
+                          className="w-8 h-8 ink-btn-secondary inline-flex items-center justify-center cursor-pointer"
                           onClick={() => archive(session)}
                         >
                           <Archive className="h-3.5 w-3.5" />
@@ -269,24 +276,24 @@ export const ProgressAndReports: React.FC<ProgressAndReportsProps> = ({ classroo
           )}
 
           {selectedSession && (
-            <section className="rounded-2xl border border-slate-200 bg-white p-4" aria-label="Puanlar">
-              <div className="mb-3 flex items-center justify-between gap-3">
-                <h3 className="text-sm font-bold text-slate-900">{selectedSession.title}</h3>
+            <section className="folio-sheet p-5" aria-label="Puanlar">
+              <div className="mb-3 pb-2.5 border-b border-[var(--ink-rule)] flex items-center justify-between gap-3">
+                <h3 className="font-display text-lg font-semibold text-[var(--ink-primary)]">{selectedSession.title}</h3>
                 <button
                   type="button"
                   aria-label="Kapat"
-                  className="w-8 h-8 rounded-xl border border-slate-200 text-slate-500 hover:text-slate-900 inline-flex items-center justify-center cursor-pointer"
+                  className="w-8 h-8 ink-btn-secondary inline-flex items-center justify-center cursor-pointer"
                   onClick={() => setSelectedSessionId('')}
                 >
                   <X className="w-4 h-4" />
                 </button>
               </div>
               {!selectedRubric ? (
-                <p className="text-xs text-slate-400 font-mono-num">—</p>
+                <p className="text-xs text-[var(--ink-muted)] font-mono-num">—</p>
               ) : (
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-xs">
-                    <thead className="border-b border-slate-200 text-slate-500">
+                    <thead className="border-b border-[var(--ink-rule-strong)] text-[var(--ink-muted)]">
                       <tr>
                         <th className="p-2">Öğrenci</th>
                         <th className="p-2 text-center">Ölçüt</th>
@@ -298,17 +305,17 @@ export const ProgressAndReports: React.FC<ProgressAndReportsProps> = ({ classroo
                       {classStudents.map(s => {
                         const { effectiveCalc } = getStudentEvaluationBreakdown(selectedRubric, selectedSession.evaluations[s.id]);
                         return (
-                          <tr key={s.id} className="border-b border-slate-100">
-                            <td className="p-2 font-semibold text-slate-900">
-                              <span className="font-mono-num text-slate-400 mr-1.5">{s.studentNumber}</span>
+                          <tr key={s.id} className="border-b border-[var(--ink-rule-soft)] hover:bg-[var(--paper-hover)]">
+                            <td className="p-2 font-semibold text-[var(--ink-primary)]">
+                              <span className="font-mono-num text-[var(--ink-muted)] mr-1.5">{s.studentNumber}</span>
                               {s.fullName}
                             </td>
-                            <td className="p-2 text-center font-mono-num text-slate-500">
+                            <td className="p-2 text-center font-mono-num text-[var(--ink-secondary)]">
                               {effectiveCalc.completedCriteriaCount}/{effectiveCalc.totalCriteriaCount}
                             </td>
-                            <td className="p-2 text-right font-mono-num font-bold">{effectiveCalc.finalScoreOutOf100 ?? '—'}</td>
+                            <td className="p-2 text-right font-mono-num font-bold text-[var(--ink-primary)]">{effectiveCalc.finalScoreOutOf100 ?? '—'}</td>
                             {isDualBookSpeakingRubric(selectedRubric) && (
-                              <td className="p-2 text-right font-mono-num font-bold">
+                              <td className="p-2 text-right font-mono-num font-bold text-[var(--ink-primary)]">
                                 {effectiveCalc.dualResult?.finalSpeakingScoreOutOf100 ?? '—'}
                               </td>
                             )}
@@ -317,7 +324,7 @@ export const ProgressAndReports: React.FC<ProgressAndReportsProps> = ({ classroo
                       })}
                     </tbody>
                   </table>
-                  {!classStudents.length && <p className="p-3 text-center text-xs text-slate-400">—</p>}
+                  {!classStudents.length && <p className="p-3 text-center text-xs text-[var(--ink-muted)]">—</p>}
                 </div>
               )}
             </section>
@@ -340,60 +347,60 @@ export const ProgressAndReports: React.FC<ProgressAndReportsProps> = ({ classroo
 
           {student && (
             <>
-              <div className="grid grid-cols-3 gap-3">
-                <div className="rounded-2xl border border-slate-200 bg-white px-4 py-3 text-center">
-                  <div className="text-[11px] font-semibold text-slate-500">Oturum</div>
-                  <div className="font-mono-num text-xl font-extrabold text-slate-900">{history.length}</div>
+              <div className="folio-sheet grid grid-cols-3 divide-x divide-[var(--ink-rule)]">
+                <div className="px-4 py-3.5 text-center">
+                  <div className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--ink-muted)]">Oturum</div>
+                  <div className="font-mono-num text-2xl font-bold text-[var(--ink-primary)] mt-0.5">{history.length}</div>
                 </div>
-                <div className="rounded-2xl border border-slate-200 bg-white px-4 py-3 text-center">
-                  <div className="text-[11px] font-semibold text-slate-500">Ortalama</div>
-                  <div className="font-mono-num text-xl font-extrabold text-blue-900">
+                <div className="px-4 py-3.5 text-center">
+                  <div className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--ink-muted)]">Ortalama</div>
+                  <div className="font-mono-num text-2xl font-bold text-[var(--accent-stamp)] mt-0.5">
                     {history.length ? Math.round(history.reduce((sum, item) => sum + item.scoreOutOf100, 0) / history.length) : '—'}
                   </div>
                 </div>
-                <div className="rounded-2xl border border-slate-200 bg-white px-4 py-3 text-center">
-                  <div className="text-[11px] font-semibold text-slate-500">Son</div>
-                  <div className="font-mono-num text-xl font-extrabold text-slate-900">{history.at(-1)?.scoreOutOf100 ?? '—'}</div>
+                <div className="px-4 py-3.5 text-center">
+                  <div className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--ink-muted)]">Son</div>
+                  <div className="font-mono-num text-2xl font-bold text-[var(--ink-primary)] mt-0.5">{history.at(-1)?.scoreOutOf100 ?? '—'}</div>
                 </div>
               </div>
 
-              <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white divide-y divide-slate-100">
+              <div className="overflow-hidden folio-sheet divide-y divide-[var(--ink-rule)]">
                 {history.length ? [...history].reverse().map(item => (
-                  <details key={item.sessionId} className="px-4 py-3">
+                  <details key={item.sessionId} className="px-4 py-3.5">
                     <summary className="flex cursor-pointer flex-wrap items-center justify-between gap-2 text-xs">
                       <span>
-                        <strong className="text-slate-900">{item.sessionTitle}</strong>
-                        <span className="ml-2 font-mono-num text-slate-400">{item.date}</span>
+                        <strong className="text-[var(--ink-primary)] font-semibold">{item.sessionTitle}</strong>
+                        <span className="ml-2 font-mono-num text-[var(--ink-muted)]">{item.date}</span>
                       </span>
-                      <span className="font-mono-num font-bold text-blue-900">
+                      <span className="font-mono-num font-bold text-[var(--accent-stamp)]">
                         {item.isDualEvaluation
                           ? `${item.bookPresentationScoreOutOf100 ?? '—'} / ${item.speakingExamScoreOutOf100 ?? '—'}`
                           : `${item.finalScoreOutOf100}/100`}
                       </span>
                     </summary>
-                    <div className="mt-2.5 grid gap-1 text-xs text-slate-700 sm:grid-cols-2">
+                    <div className="mt-3 pt-2.5 border-t border-[var(--ink-rule-soft)] grid gap-1.5 text-xs text-[var(--ink-secondary)] sm:grid-cols-2">
                       {item.criterionBreakdown.map((c, i) => (
                         <div key={i} className="flex justify-between gap-2">
                           <span className="truncate">{c.criterionTitle}</span>
-                          <span className="shrink-0 font-mono-num font-bold">{c.selectedPoints}/{c.maxPoints}</span>
+                          <span className="shrink-0 font-mono-num font-bold text-[var(--ink-primary)]">{c.selectedPoints}/{c.maxPoints}</span>
                         </div>
                       ))}
                     </div>
-                    {item.note && <p className="mt-2 text-xs text-slate-600">{item.note}</p>}
-                    {item.groupNote && <p className="mt-1 text-xs text-slate-500">{item.groupNote}</p>}
+                    {item.note && <p className="mt-2 text-xs text-[var(--ink-secondary)]">{item.note}</p>}
+                    {item.groupNote && <p className="mt-1 text-xs text-[var(--ink-muted)]">{item.groupNote}</p>}
                   </details>
                 )) : (
-                  <p className="p-6 text-center text-sm font-mono-num text-slate-400">—</p>
+                  <p className="p-8 text-center text-sm font-mono-num text-[var(--ink-muted)]">—</p>
                 )}
               </div>
             </>
           )}
 
-          <details className="rounded-2xl border border-slate-200 bg-white p-4">
-            <summary className="cursor-pointer text-xs font-bold text-slate-800">Karşılaştır</summary>
+          <details className="folio-sheet p-4">
+            <summary className="cursor-pointer text-xs font-semibold text-[var(--ink-primary)]">Karşılaştır</summary>
             <div className="mt-3 overflow-x-auto">
               <table className="w-full text-left text-xs">
-                <thead className="border-b border-slate-200 text-slate-500">
+                <thead className="border-b border-[var(--ink-rule-strong)] text-[var(--ink-muted)]">
                   <tr>
                     <th className="p-2">Öğrenci</th>
                     <th className="p-2 text-right">{comparison.previousTerm}</th>
@@ -404,15 +411,15 @@ export const ProgressAndReports: React.FC<ProgressAndReportsProps> = ({ classroo
                 </thead>
                 <tbody>
                   {comparison.rows.map(row => (
-                    <tr key={row.studentId} className="border-b border-slate-100">
-                      <td className="p-2 font-semibold text-slate-900">
-                        <span className="font-mono-num text-slate-400 mr-1.5">{row.studentNumber}</span>
+                    <tr key={row.studentId} className="border-b border-[var(--ink-rule-soft)] hover:bg-[var(--paper-hover)]">
+                      <td className="p-2 font-semibold text-[var(--ink-primary)]">
+                        <span className="font-mono-num text-[var(--ink-muted)] mr-1.5">{row.studentNumber}</span>
                         {row.fullName}
                       </td>
-                      <td className="p-2 text-right font-mono-num">{row.previousAverage ?? '—'}</td>
-                      <td className="p-2 text-right font-mono-num">{row.currentAverage ?? '—'}</td>
-                      <td className="p-2 text-right font-mono-num font-bold">{row.pointDelta ?? '—'}</td>
-                      <td className="p-2 text-right font-mono-num">{row.percentageChange === null ? '—' : `%${row.percentageChange}`}</td>
+                      <td className="p-2 text-right font-mono-num text-[var(--ink-secondary)]">{row.previousAverage ?? '—'}</td>
+                      <td className="p-2 text-right font-mono-num text-[var(--ink-secondary)]">{row.currentAverage ?? '—'}</td>
+                      <td className="p-2 text-right font-mono-num font-bold text-[var(--ink-primary)]">{row.pointDelta ?? '—'}</td>
+                      <td className="p-2 text-right font-mono-num text-[var(--ink-secondary)]">{row.percentageChange === null ? '—' : `%${row.percentageChange}`}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -425,24 +432,24 @@ export const ProgressAndReports: React.FC<ProgressAndReportsProps> = ({ classroo
       {view === 'groups' && (
         <section className="space-y-3" aria-label="Gruplar">
           {groups.length ? (
-            <div className="divide-y divide-slate-200 rounded-2xl border border-slate-200 bg-white">
+            <div className="divide-y divide-[var(--ink-rule)] folio-sheet">
               {[...groups].reverse().map((g, i) => (
-                <div key={`${g.sessionId}-${g.groupId}-${i}`} className="px-4 py-3 text-xs">
+                <div key={`${g.sessionId}-${g.groupId}-${i}`} className="px-4 py-3.5 text-xs hover:bg-[var(--paper-hover)] transition-colors">
                   <div className="flex flex-wrap justify-between gap-2">
-                    <strong className="text-sm text-slate-900">{g.groupName} · {g.sessionTitle}</strong>
-                    <span className="font-mono-num font-bold text-blue-900">
+                    <strong className="text-sm font-semibold text-[var(--ink-primary)]">{g.groupName} · {g.sessionTitle}</strong>
+                    <span className="font-mono-num font-bold text-[var(--accent-stamp)]">
                       {g.isComplete ? `${g.scoreOutOf100}/100` : `${g.provisionalScoreOutOf100}`}
                     </span>
                   </div>
-                  <p className="mt-0.5 text-slate-500">
+                  <p className="mt-0.5 text-[var(--ink-muted)]">
                     <span className="font-mono-num">{g.date}</span> · {g.memberIds.map(id => students.find(s => s.id === id)?.fullName).filter(Boolean).join(', ') || '—'}
                   </p>
-                  {g.groupNote && <p className="mt-1 text-slate-700">{g.groupNote}</p>}
+                  {g.groupNote && <p className="mt-1 text-[var(--ink-secondary)]">{g.groupNote}</p>}
                 </div>
               ))}
             </div>
           ) : (
-            <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm font-mono-num text-slate-400">
+            <div className="folio-sheet p-10 text-center text-sm font-mono-num text-[var(--ink-muted)]">
               —
             </div>
           )}

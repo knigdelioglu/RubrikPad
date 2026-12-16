@@ -12,7 +12,7 @@ export const ScoringEntryModeSwitch: React.FC<ScoringEntryModeSwitchProps> = ({
 }) => {
   return (
     <div
-      className="inline-flex items-center rounded-lg bg-slate-100 p-0.5 border border-slate-300 shrink-0"
+      className="ink-segment-track inline-flex items-center shrink-0 gap-0.5"
       role="group"
       aria-label="Mod"
       data-testid="scoring-entry-mode-switch"
@@ -22,10 +22,8 @@ export const ScoringEntryModeSwitch: React.FC<ScoringEntryModeSwitchProps> = ({
         onClick={() => onChange('classic')}
         aria-pressed={mode === 'classic'}
         data-testid="scoring-mode-classic-btn"
-        className={`px-2.5 py-1 rounded-md text-xs font-bold whitespace-nowrap shrink-0 transition-colors cursor-pointer min-h-[28px] ${
-          mode === 'classic'
-            ? 'bg-blue-900 text-white shadow-2xs'
-            : 'text-slate-700 hover:text-slate-950 hover:bg-white/80'
+        className={`px-2.5 py-1 text-xs font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer min-h-[28px] ${
+          mode === 'classic' ? 'ink-segment-active' : 'ink-segment-idle'
         }`}
       >
         Klasik
@@ -35,10 +33,8 @@ export const ScoringEntryModeSwitch: React.FC<ScoringEntryModeSwitchProps> = ({
         onClick={() => onChange('deduct_from_100')}
         aria-pressed={mode === 'deduct_from_100'}
         data-testid="scoring-mode-deduct-btn"
-        className={`px-2.5 py-1 rounded-md text-xs font-mono-num font-bold whitespace-nowrap shrink-0 transition-colors cursor-pointer min-h-[28px] ${
-          mode === 'deduct_from_100'
-            ? 'bg-blue-900 text-white shadow-2xs'
-            : 'text-slate-700 hover:text-slate-950 hover:bg-white/80'
+        className={`px-2.5 py-1 text-xs font-mono-num font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer min-h-[28px] ${
+          mode === 'deduct_from_100' ? 'ink-segment-active' : 'ink-segment-idle'
         }`}
       >
         100−

@@ -217,9 +217,9 @@ export const LocalOcrVerificationPanel: React.FC<
         ctx.fillText(label, Math.max(2, bx), Math.max(10, by - 3));
       };
 
-      drawCellBox(inspectedRow.cellBboxes.studentNumber, '#1e3a8a', 'No');
-      drawCellBox(inspectedRow.cellBboxes.firstName, '#0369a1', 'Ad');
-      drawCellBox(inspectedRow.cellBboxes.lastName, '#334155', 'Soyad');
+      drawCellBox(inspectedRow.cellBboxes.studentNumber, '#B53924', 'No');
+      drawCellBox(inspectedRow.cellBboxes.firstName, '#245B43', 'Ad');
+      drawCellBox(inspectedRow.cellBboxes.lastName, '#1A1714', 'Soyad');
     }
   }, [ocrOutput, inspectedRow, zoomScale]);
 
@@ -242,7 +242,7 @@ export const LocalOcrVerificationPanel: React.FC<
     );
 
     for (const col of tableAnalysis.columns) {
-      ctx.strokeStyle = 'rgba(30, 58, 138, 0.45)';
+      ctx.strokeStyle = 'rgba(181, 57, 36, 0.45)';
       ctx.lineWidth = 1.5;
       ctx.setLineDash([5, 4]);
       ctx.strokeRect(col.x0, 8, col.x1 - col.x0, procImg.height - 16);
@@ -253,10 +253,10 @@ export const LocalOcrVerificationPanel: React.FC<
       const isSelected = r.rowId === inspectedRow?.rowId;
       ctx.strokeStyle =
         r.rowKind === 'missing_gap_candidate'
-          ? '#d97706'
+          ? '#966011'
           : isSelected
-          ? '#1e3a8a'
-          : 'rgba(71, 85, 105, 0.45)';
+          ? '#B53924'
+          : 'rgba(77, 70, 61, 0.45)';
       ctx.lineWidth = isSelected ? 2.5 : 1.2;
       ctx.strokeRect(
         r.rowBbox.x0 - 4,
@@ -593,7 +593,7 @@ export const LocalOcrVerificationPanel: React.FC<
           value={activeEngineId}
           onChange={(e) => handleEngineChange(e.target.value)}
           disabled={ocrLoading}
-          className="flex-1 px-2.5 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-900"
+          className="ink-input flex-1 px-2.5 py-1.5 text-xs font-semibold cursor-pointer"
         >
           {defaultLocalOcrRegistry.listAdapters().map((adapter) => (
             <option key={adapter.engineId} value={adapter.engineId}>
@@ -606,10 +606,10 @@ export const LocalOcrVerificationPanel: React.FC<
           type="button"
           onClick={() => setShowGroundTruthHarness((prev) => !prev)}
           data-testid="toggle-ground-truth-harness-btn"
-          className={`px-2.5 py-1.5 rounded-xl border text-xs font-bold cursor-pointer transition-colors ${
+          className={`px-2.5 py-1.5 rounded-[4px] border text-xs font-semibold cursor-pointer transition-colors ${
             showGroundTruthHarness
-              ? 'bg-blue-900 text-white border-blue-900'
-              : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+              ? 'bg-[var(--ink-primary)] text-[var(--paper-sheet)] border-[var(--ink-primary)]'
+              : 'bg-[var(--paper-sheet)] text-[var(--ink-secondary)] border-[var(--ink-rule-strong)] hover:bg-[var(--paper-recessed)]'
           }`}
         >
           Test
@@ -620,7 +620,7 @@ export const LocalOcrVerificationPanel: React.FC<
       {showGroundTruthHarness && (
         <div
           data-testid="ground-truth-harness-panel"
-          className="border border-slate-200 bg-slate-50 rounded-xl p-3 space-y-2"
+          className="folio-inset p-3 space-y-2"
         >
           <div className="flex items-center justify-end">
             <button
@@ -628,7 +628,7 @@ export const LocalOcrVerificationPanel: React.FC<
               onClick={handleEvaluateUploadedPhotoGroundTruth}
               disabled={rows.length === 0}
               data-testid="run-ground-truth-eval-btn"
-              className="px-3 py-1.5 rounded-lg bg-blue-900 hover:bg-blue-950 disabled:opacity-40 text-white text-xs font-bold cursor-pointer font-mono-num"
+              className="ink-btn-primary px-3 py-1.5 disabled:opacity-40 text-xs font-semibold cursor-pointer font-mono-num"
             >
               Doğrula ({rows.length})
             </button>
@@ -640,11 +640,11 @@ export const LocalOcrVerificationPanel: React.FC<
             value={groundTruthInput}
             onChange={(e) => setGroundTruthInput(e.target.value)}
             placeholder="No | Ad | Soyad"
-            className="w-full p-2 text-xs font-mono-num border border-slate-300 rounded-lg bg-white"
+            className="ink-input w-full p-2 text-xs font-mono-num"
           />
 
           {customPhotoAccuracy && (
-            <div className="flex flex-wrap items-center gap-2 text-xs font-mono-num font-bold text-slate-800">
+            <div className="flex flex-wrap items-center gap-2 text-xs font-mono-num font-semibold text-[var(--ink-primary)]">
               <span>%{customPhotoAccuracy.characterAccuracyPercent}</span>
               <span>·</span>
               <span>No %{customPhotoAccuracy.studentNumberExactMatchRate}</span>
@@ -662,15 +662,15 @@ export const LocalOcrVerificationPanel: React.FC<
           onClick={() => setShowLiveCameraScanner((prev) => !prev)}
           disabled={ocrLoading}
           data-testid="open-live-camera-scanner-btn"
-          className="rounded-xl py-3.5 px-3 bg-blue-900 hover:bg-blue-950 text-white flex flex-col items-center justify-center gap-1 cursor-pointer shadow-xs"
+          className="ink-btn-primary py-3.5 px-3 flex flex-col items-center justify-center gap-1 cursor-pointer"
         >
-          <ScanLine className="w-5 h-5 text-blue-200" />
-          <span className="text-xs font-bold">
+          <ScanLine className="w-5 h-5 text-[#DF5E46]" />
+          <span className="text-xs font-semibold">
             {showLiveCameraScanner ? 'Kapat' : 'Kamera'}
           </span>
         </button>
 
-        <label className="border-2 border-dashed border-slate-300 hover:border-blue-900 rounded-xl py-3.5 px-3 bg-slate-50/70 flex flex-col items-center justify-center gap-1 cursor-pointer transition-colors">
+        <label className="border border-dashed border-[var(--ink-rule-strong)] hover:border-[var(--accent-stamp)] rounded-[4px] py-3.5 px-3 bg-[var(--paper-recessed)]/65 hover:bg-[var(--paper-recessed)] flex flex-col items-center justify-center gap-1 cursor-pointer transition-colors">
           <input
             type="file"
             accept="image/*,.jpg,.jpeg,.png,.webp,.bmp,.heic,.heif"
@@ -679,11 +679,11 @@ export const LocalOcrVerificationPanel: React.FC<
             disabled={ocrLoading}
           />
           {ocrLoading ? (
-            <Loader2 className="w-5 h-5 text-blue-900 animate-spin" />
+            <Loader2 className="w-5 h-5 text-[var(--accent-stamp)] animate-spin" />
           ) : (
-            <Camera className="w-5 h-5 text-blue-900" />
+            <Camera className="w-5 h-5 text-[var(--accent-stamp)]" />
           )}
-          <span className="text-xs font-bold text-slate-900">
+          <span className="text-xs font-semibold text-[var(--ink-primary)]">
             {ocrLoading ? '...' : 'Yükle'}
           </span>
         </label>
@@ -695,39 +695,39 @@ export const LocalOcrVerificationPanel: React.FC<
           type="button"
           onClick={handleLoadReferenceSample}
           disabled={ocrLoading || benchmarkRunning}
-          className="py-1.5 px-2 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-[11px] font-bold flex items-center justify-center gap-1 cursor-pointer"
+          className="ink-btn-secondary py-1.5 px-2 text-[11px] font-semibold flex items-center justify-center gap-1 cursor-pointer"
         >
-          <FileSpreadsheet className="w-3 h-3 text-blue-900 shrink-0" />
+          <FileSpreadsheet className="w-3 h-3 text-[var(--accent-stamp)] shrink-0" />
           Tablo
         </button>
         <button
           type="button"
           onClick={handleLoadRealisticCameraSample}
           disabled={ocrLoading || benchmarkRunning}
-          className="py-1.5 px-2 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-[11px] font-bold flex items-center justify-center gap-1 cursor-pointer"
+          className="ink-btn-secondary py-1.5 px-2 text-[11px] font-semibold flex items-center justify-center gap-1 cursor-pointer"
         >
-          <Camera className="w-3 h-3 text-blue-900 shrink-0" />
+          <Camera className="w-3 h-3 text-[var(--accent-stamp)] shrink-0" />
           Foto
         </button>
         <button
           type="button"
           onClick={handleLoadChallengingSample}
           disabled={ocrLoading || benchmarkRunning}
-          className="py-1.5 px-2 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-[11px] font-bold flex items-center justify-center gap-1 cursor-pointer"
+          className="ink-btn-secondary py-1.5 px-2 text-[11px] font-semibold flex items-center justify-center gap-1 cursor-pointer"
         >
-          <Sparkles className="w-3 h-3 text-slate-600 shrink-0" />
+          <Sparkles className="w-3 h-3 text-[var(--ink-secondary)] shrink-0" />
           Eğik
         </button>
         <button
           type="button"
           onClick={handleRunRealisticBenchmarkSuite}
           disabled={ocrLoading || benchmarkRunning}
-          className="py-1.5 px-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 text-[11px] font-bold flex items-center justify-center gap-1 cursor-pointer"
+          className="ink-btn-secondary py-1.5 px-2 text-[11px] font-semibold flex items-center justify-center gap-1 cursor-pointer"
         >
           {benchmarkRunning ? (
-            <Loader2 className="w-3 h-3 text-blue-900 animate-spin shrink-0" />
+            <Loader2 className="w-3 h-3 text-[var(--accent-stamp)] animate-spin shrink-0" />
           ) : (
-            <CheckCircle2 className="w-3 h-3 text-blue-900 shrink-0" />
+            <CheckCircle2 className="w-3 h-3 text-[var(--accent-pine)] shrink-0" />
           )}
           Test
         </button>
@@ -748,9 +748,9 @@ export const LocalOcrVerificationPanel: React.FC<
 
       {/* Benchmark Summary */}
       {benchmarkSummary && (
-        <div className="border border-slate-200 bg-slate-50 rounded-xl p-3 space-y-2 text-xs font-mono-num">
+        <div className="folio-inset p-3 space-y-2 text-xs font-mono-num">
           <div className="flex items-center justify-between gap-2">
-            <span className="font-bold text-blue-900">
+            <span className="font-semibold text-[var(--accent-pine)]">
               %{benchmarkSummary.averageCharacterAccuracyPercent} · %
               {benchmarkSummary.averageRowIdentityMatchRate}
             </span>
@@ -758,7 +758,7 @@ export const LocalOcrVerificationPanel: React.FC<
               type="button"
               onClick={() => setBenchmarkSummary(null)}
               aria-label="Kapat"
-              className="p-1 text-slate-400 hover:text-slate-800 cursor-pointer"
+              className="p-1 text-[var(--ink-muted)] hover:text-[var(--ink-primary)] cursor-pointer"
             >
               <X className="w-3.5 h-3.5" />
             </button>
@@ -767,12 +767,12 @@ export const LocalOcrVerificationPanel: React.FC<
             {benchmarkSummary.scenarios.map((sc) => (
               <div
                 key={sc.scenarioId}
-                className="bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 flex items-center justify-between text-[11px]"
+                className="folio-flat px-2.5 py-1.5 flex items-center justify-between text-[11px]"
               >
-                <span className="font-sans font-semibold text-slate-800 truncate">
+                <span className="font-sans font-semibold text-[var(--ink-primary)] truncate">
                   {sc.title}
                 </span>
-                <span className="font-bold text-blue-900 shrink-0 ml-1">
+                <span className="font-semibold text-[var(--accent-stamp)] shrink-0 ml-1">
                   %{sc.accuracy.characterAccuracyPercent}
                 </span>
               </div>
@@ -784,9 +784,9 @@ export const LocalOcrVerificationPanel: React.FC<
       {ocrError && (
         <div
           role="alert"
-          className="flex items-center gap-2 text-xs text-red-900 bg-red-50 border border-red-200 rounded-xl px-3 py-2 font-semibold"
+          className="ink-notice-carmine flex items-center gap-2 text-xs px-3 py-2 font-semibold"
         >
-          <AlertCircle className="w-4 h-4 shrink-0 text-red-700" />
+          <AlertCircle className="w-4 h-4 shrink-0" />
           <span>{ocrError}</span>
         </div>
       )}
@@ -795,26 +795,26 @@ export const LocalOcrVerificationPanel: React.FC<
         <div
           role="status"
           data-testid="mlkit-fallback-alert"
-          className="flex items-center gap-2 text-xs text-amber-950 bg-amber-50 border border-amber-300 rounded-xl px-3 py-2 font-semibold"
+          className="ink-notice-ochre flex items-center gap-2 text-xs px-3 py-2 font-semibold"
         >
-          <AlertCircle className="w-4 h-4 shrink-0 text-amber-700" />
+          <AlertCircle className="w-4 h-4 shrink-0" />
           <span className="truncate">{ocrOutput.engineName}</span>
         </div>
       )}
 
       {/* Image Tools */}
       {ocrOutput && tableAnalysis && (
-        <div className="border border-slate-200 rounded-xl p-3 bg-slate-50/80 space-y-2.5">
+        <div className="folio-inset p-3 space-y-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div
               data-testid="actual-running-ocr-engine"
-              className="flex items-center gap-1.5 text-[11px] font-mono-num font-bold text-slate-600"
+              className="flex items-center gap-1.5 text-[11px] font-mono-num font-semibold text-[var(--ink-secondary)]"
             >
               <span>{ocrOutput.engineName}</span>
               {tableAnalysis.surnameOrderAlignmentApplied && (
                 <span
                   data-testid="surname-order-alignment-badge"
-                  className="px-1.5 py-0.5 rounded bg-white border border-slate-200 text-blue-900"
+                  className="px-1.5 py-0.5 rounded-[3px] bg-[var(--paper-sheet)] border border-[var(--ink-rule)] text-[var(--accent-stamp)]"
                 >
                   {tableAnalysis.surnameOrderAlignmentPairs?.length ?? 0}
                 </span>
@@ -826,7 +826,7 @@ export const LocalOcrVerificationPanel: React.FC<
                 type="button"
                 onClick={handleRotate90}
                 aria-label="90 derece döndür"
-                className="px-2 py-1 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 text-xs font-mono-num font-bold text-slate-700 flex items-center gap-1 cursor-pointer"
+                className="ink-btn-secondary px-2 py-1 text-xs font-mono-num font-semibold flex items-center gap-1 cursor-pointer"
               >
                 <RotateCw className="w-3.5 h-3.5" />
                 {manualRotation}°
@@ -835,10 +835,10 @@ export const LocalOcrVerificationPanel: React.FC<
               <button
                 type="button"
                 onClick={() => setShowColumnMapper(!showColumnMapper)}
-                className={`px-2 py-1 rounded-lg border text-xs font-bold flex items-center gap-1 cursor-pointer ${
+                className={`px-2 py-1 rounded-[4px] border text-xs font-semibold flex items-center gap-1 cursor-pointer transition-colors ${
                   showColumnMapper || tableAnalysis.headerlessRecoveryRequired
-                    ? 'bg-amber-100 border-amber-400 text-amber-950'
-                    : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-100'
+                    ? 'bg-[var(--accent-ochre-soft)] border-[var(--accent-ochre-rule)] text-[var(--accent-ochre)]'
+                    : 'bg-[var(--paper-sheet)] border-[var(--ink-rule-strong)] text-[var(--ink-secondary)] hover:bg-[var(--paper-hover)]'
                 }`}
               >
                 <Columns className="w-3.5 h-3.5" />
@@ -849,10 +849,10 @@ export const LocalOcrVerificationPanel: React.FC<
                 type="button"
                 onClick={() => setShowFullPhotoOverlay(!showFullPhotoOverlay)}
                 aria-label="Harita"
-                className={`p-1.5 rounded-lg border cursor-pointer ${
+                className={`p-1.5 rounded-[4px] border cursor-pointer transition-colors ${
                   showFullPhotoOverlay
-                    ? 'bg-blue-900 border-blue-900 text-white'
-                    : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-100'
+                    ? 'bg-[var(--ink-primary)] border-[var(--ink-primary)] text-[var(--paper-sheet)]'
+                    : 'bg-[var(--paper-sheet)] border-[var(--ink-rule-strong)] text-[var(--ink-secondary)] hover:bg-[var(--paper-hover)]'
                 }`}
               >
                 <Eye className="w-3.5 h-3.5" />
@@ -861,15 +861,15 @@ export const LocalOcrVerificationPanel: React.FC<
           </div>
 
           {(showColumnMapper || tableAnalysis.headerlessRecoveryRequired) && (
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 bg-white border border-amber-200 rounded-xl p-2.5">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 bg-[var(--paper-sheet)] border border-[var(--accent-ochre-rule)] rounded-[4px] p-2.5">
               {tableAnalysis.columns
                 .filter((col) => col.role !== 'gender')
                 .map((col) => (
                   <div
                     key={col.columnIndex}
-                    className="p-1.5 rounded-lg bg-slate-50 border border-slate-200 space-y-1"
+                    className="folio-inset p-1.5 space-y-1"
                   >
-                    <div className="text-[10px] font-mono-num font-bold text-slate-500 truncate">
+                    <div className="text-[10px] font-mono-num font-semibold text-[var(--ink-muted)] truncate">
                       #{col.columnIndex + 1} {col.headerText}
                     </div>
                     <select
@@ -881,7 +881,7 @@ export const LocalOcrVerificationPanel: React.FC<
                           e.target.value as ColumnRole
                         )
                       }
-                      className="w-full px-1.5 py-1 text-xs font-semibold bg-white border border-slate-300 rounded"
+                      className="ink-input w-full px-1.5 py-1 text-xs font-semibold"
                     >
                       {Object.entries(COLUMN_ROLE_LABELS).map(
                         ([roleKey, label]) => (
@@ -897,19 +897,19 @@ export const LocalOcrVerificationPanel: React.FC<
           )}
 
           {showFullPhotoOverlay && (
-            <div className="bg-white border border-slate-200 rounded-xl p-2 overflow-x-auto">
+            <div className="folio-flat p-2 overflow-x-auto">
               <canvas
                 ref={fullPhotoCanvasRef}
-                className="max-w-full h-auto rounded"
+                className="max-w-full h-auto rounded-[2px]"
               />
             </div>
           )}
 
           {inspectedRow && (
-            <div className="bg-white border border-slate-200 rounded-xl p-2.5 space-y-2">
+            <div className="folio-flat p-2.5 space-y-2">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-mono-num font-bold text-slate-800 flex items-center gap-1.5">
-                  <ZoomIn className="w-3.5 h-3.5 text-blue-900" />#
+                <span className="text-xs font-mono-num font-semibold text-[var(--ink-primary)] flex items-center gap-1.5">
+                  <ZoomIn className="w-3.5 h-3.5 text-[var(--accent-stamp)]" />#
                   {inspectedRow.rowIndex}
                 </span>
                 <div className="flex items-center gap-2">
@@ -922,24 +922,24 @@ export const LocalOcrVerificationPanel: React.FC<
                     step="0.15"
                     value={zoomScale}
                     onChange={(e) => setZoomScale(Number(e.target.value))}
-                    className="w-20 accent-blue-900 cursor-pointer"
+                    className="w-20 accent-[var(--accent-stamp)] cursor-pointer"
                   />
                   <button
                     type="button"
                     onClick={() => handleReReadSingleRow(inspectedRow.rowId)}
                     aria-label="Yeniden oku"
-                    className="p-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 cursor-pointer"
+                    className="ink-btn-secondary p-1.5 cursor-pointer"
                   >
                     <RefreshCw className="w-3.5 h-3.5" />
                   </button>
                 </div>
               </div>
 
-              <div className="overflow-x-auto bg-slate-100/80 border border-slate-200 rounded-lg p-1.5 flex items-center justify-center">
+              <div className="overflow-x-auto bg-[var(--paper-recessed)] border border-[var(--ink-rule)] rounded-[3px] p-1.5 flex items-center justify-center">
                 <canvas
                   ref={rowCropCanvasRef}
                   data-testid="ocr-row-crop-canvas"
-                  className="max-w-full h-auto rounded bg-white"
+                  className="max-w-full h-auto rounded-[2px] bg-[#FAF6EE]"
                 />
               </div>
             </div>
@@ -949,9 +949,9 @@ export const LocalOcrVerificationPanel: React.FC<
 
       {/* Verification Table */}
       {rows.length > 0 && (
-        <div className="border border-slate-200 rounded-xl p-3 bg-white space-y-3">
-          <div className="flex items-center justify-between gap-2 pb-2 border-b border-slate-200">
-            <span className="text-xs font-mono-num font-bold text-blue-900">
+        <div className="folio-flat p-3 space-y-3">
+          <div className="flex items-center justify-between gap-2 pb-2 border-b border-[var(--ink-rule)]">
+            <span className="text-xs font-mono-num font-semibold text-[var(--accent-stamp)]">
               {approvedCount}/{rows.length}
             </span>
 
@@ -967,9 +967,9 @@ export const LocalOcrVerificationPanel: React.FC<
                   setRows(res.rows);
                 }}
                 disabled={highReliabilityCount === 0}
-                className="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-900 border border-slate-200 hover:bg-slate-200 disabled:opacity-40 flex items-center gap-1 cursor-pointer font-mono-num"
+                className="ink-btn-secondary px-2.5 py-1.5 text-xs font-semibold disabled:opacity-40 flex items-center gap-1 cursor-pointer font-mono-num"
               >
-                <CheckCircle2 className="w-3.5 h-3.5 text-blue-900" />
+                <CheckCircle2 className="w-3.5 h-3.5 text-[var(--accent-pine)]" />
                 Onayla ({highReliabilityCount})
               </button>
 
@@ -983,7 +983,7 @@ export const LocalOcrVerificationPanel: React.FC<
                   setOcrError(null);
                 }}
                 aria-label="Temizle"
-                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-800 border border-slate-200 cursor-pointer"
+                className="ink-btn-secondary p-1.5 cursor-pointer"
               >
                 <Trash2 className="w-3.5 h-3.5" />
               </button>
@@ -999,30 +999,30 @@ export const LocalOcrVerificationPanel: React.FC<
                 <div
                   key={row.rowId}
                   onClick={() => setInspectedRowId(row.rowId)}
-                  className={`p-2.5 rounded-xl border transition-all space-y-2 ${
+                  className={`p-2.5 rounded-[4px] border transition-colors space-y-2 ${
                     isGapCandidate
-                      ? 'bg-amber-50/90 border-amber-300'
+                      ? 'bg-[var(--accent-ochre-soft)] border-[var(--accent-ochre-rule)]'
                       : row.validationErrors.length > 0
-                      ? 'bg-red-50/70 border-red-300'
+                      ? 'bg-[var(--accent-carmine-soft)] border-[var(--accent-carmine-rule)]'
                       : row.approvedByTeacher
-                      ? 'bg-slate-50 border-slate-300'
+                      ? 'bg-[var(--accent-pine-soft)] border-[var(--accent-pine-rule)]'
                       : isInspected
-                      ? 'bg-slate-50 border-2 border-blue-900'
-                      : 'bg-white border-slate-200 hover:border-slate-300'
+                      ? 'bg-[var(--paper-recessed)] border-[var(--ink-primary)] border-l-[3px] border-l-[var(--accent-stamp)]'
+                      : 'bg-[var(--paper-sheet)] border-[var(--ink-rule)] hover:border-[var(--ink-rule-strong)]'
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2 text-[11px] font-mono-num">
-                      <span className="font-bold text-slate-900">
+                      <span className="font-semibold text-[var(--ink-primary)]">
                         #{row.rowIndex}
                       </span>
                       <span
-                        className={`font-bold ${
+                        className={`font-semibold ${
                           row.reliabilityLevel === 'high'
-                            ? 'text-emerald-700'
+                            ? 'text-[var(--accent-pine)]'
                             : row.reliabilityLevel === 'review_required'
-                            ? 'text-amber-700'
-                            : 'text-red-700'
+                            ? 'text-[var(--accent-ochre)]'
+                            : 'text-[var(--accent-carmine)]'
                         }`}
                       >
                         %{row.confidence}
@@ -1037,7 +1037,7 @@ export const LocalOcrVerificationPanel: React.FC<
                           setInspectedRowId(row.rowId);
                         }}
                         aria-label="Yakınlaştır"
-                        className="p-1.5 rounded-lg text-slate-500 bg-slate-100 hover:bg-slate-200 cursor-pointer"
+                        className="ink-btn-secondary p-1.5 cursor-pointer"
                       >
                         <ZoomIn className="w-3.5 h-3.5" />
                       </button>
@@ -1057,12 +1057,12 @@ export const LocalOcrVerificationPanel: React.FC<
                           );
                         }}
                         aria-label={row.approvedByTeacher ? 'Onaylı' : 'Onayla'}
-                        className={`px-2 py-1 rounded-lg text-xs font-bold flex items-center gap-1 cursor-pointer transition-colors ${
+                        className={`px-2 py-1 rounded-[4px] text-xs font-semibold flex items-center gap-1 cursor-pointer transition-colors ${
                           row.approvedByTeacher
-                            ? 'bg-blue-900 text-white'
+                            ? 'ink-btn-pine'
                             : row.validationErrors.length > 0
-                            ? 'bg-slate-100 text-slate-400 cursor-not-allowed'
-                            : 'bg-slate-800 text-white hover:bg-slate-900'
+                            ? 'bg-[var(--paper-recessed)] text-[var(--ink-faint)] border border-[var(--ink-rule)] cursor-not-allowed'
+                            : 'ink-btn-primary'
                         }`}
                       >
                         <Check className="w-3.5 h-3.5" />
@@ -1075,7 +1075,7 @@ export const LocalOcrVerificationPanel: React.FC<
                           handleDeleteCandidateRow(row.rowId);
                         }}
                         aria-label="Sil"
-                        className="p-1.5 text-slate-400 hover:text-red-600 rounded-lg cursor-pointer"
+                        className="p-1.5 text-[var(--ink-muted)] hover:text-[var(--accent-carmine)] rounded-[3px] cursor-pointer"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
@@ -1100,11 +1100,11 @@ export const LocalOcrVerificationPanel: React.FC<
                           )
                         )
                       }
-                      className={`col-span-3 px-2 py-1 text-xs font-mono-num font-bold rounded-lg border ${
+                      className={`ink-input col-span-3 px-2 py-1 text-xs font-mono-num font-semibold ${
                         !row.studentNumber ||
                         row.uncertaintyFlags.includes('DUPLICATE_STUDENT_NUMBER')
-                          ? 'border-red-400 bg-white'
-                          : 'border-slate-300 bg-white'
+                          ? 'border-[var(--accent-carmine)]'
+                          : ''
                       }`}
                     />
 
@@ -1125,10 +1125,10 @@ export const LocalOcrVerificationPanel: React.FC<
                           )
                         )
                       }
-                      className={`col-span-5 px-2 py-1 text-xs font-semibold rounded-lg border ${
+                      className={`ink-input col-span-5 px-2 py-1 text-xs font-medium ${
                         row.firstName.trim().length < 2
-                          ? 'border-red-400 bg-white'
-                          : 'border-slate-300 bg-white'
+                          ? 'border-[var(--accent-carmine)]'
+                          : ''
                       }`}
                     />
 
@@ -1149,10 +1149,10 @@ export const LocalOcrVerificationPanel: React.FC<
                           )
                         )
                       }
-                      className={`col-span-4 px-2 py-1 text-xs font-semibold rounded-lg border ${
+                      className={`ink-input col-span-4 px-2 py-1 text-xs font-medium ${
                         row.lastName.trim().length < 2
-                          ? 'border-red-400 bg-white'
-                          : 'border-slate-300 bg-white'
+                          ? 'border-[var(--accent-carmine)]'
+                          : ''
                       }`}
                     />
                   </div>
@@ -1175,7 +1175,7 @@ export const LocalOcrVerificationPanel: React.FC<
                               )
                             );
                           }}
-                          className="px-2 py-0.5 rounded-md bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 text-[11px] font-semibold cursor-pointer"
+                          className="ink-notice-ochre px-2 py-0.5 text-[11px] font-semibold cursor-pointer hover:opacity-85"
                         >
                           {sug.suggestedText}
                         </button>
@@ -1184,7 +1184,7 @@ export const LocalOcrVerificationPanel: React.FC<
                   )}
 
                   {row.validationErrors.length > 0 && (
-                    <div className="text-[11px] font-semibold text-red-700 flex items-center gap-1">
+                    <div className="text-[11px] font-semibold text-[var(--accent-carmine)] flex items-center gap-1">
                       <AlertCircle className="w-3 h-3 shrink-0" />
                       <span>{row.validationErrors.join(' · ')}</span>
                     </div>
@@ -1198,7 +1198,7 @@ export const LocalOcrVerificationPanel: React.FC<
             type="button"
             onClick={handleAtomicCommit}
             disabled={!canCommitApprovedRows}
-            className="w-full py-2.5 px-4 rounded-xl text-xs font-bold text-white bg-blue-900 hover:bg-blue-950 disabled:opacity-40 cursor-pointer flex items-center justify-center gap-1.5"
+            className="ink-btn-stamp w-full py-2.5 px-4 text-xs font-semibold disabled:opacity-40 cursor-pointer flex items-center justify-center gap-1.5"
           >
             <Check className="w-4 h-4" />
             Kaydet ({approvedCount})

@@ -222,27 +222,32 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
   };
 
   return (
-    <div className="w-full max-w-2xl mx-auto px-4 sm:px-6 py-6 space-y-5">
-      <h1 className="text-xl font-extrabold text-slate-900 tracking-tight">
-        Ayarlar
-      </h1>
+    <div className="w-full max-w-2xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
+      <div className="border-b border-[var(--ink-rule)] pb-4">
+        <p className="text-[11px] font-mono-num uppercase tracking-[0.14em] text-[var(--ink-muted)]">
+          Tercihler &amp; Kurum
+        </p>
+        <h1 className="font-display text-2xl sm:text-3xl font-semibold text-[var(--ink-primary)] tracking-tight mt-0.5">
+          Ayarlar
+        </h1>
+      </div>
 
       {saveNotice && (
         <div
           role="status"
           aria-live="polite"
           data-testid="settings-save-notice"
-          className="bg-emerald-50 border border-emerald-200 text-emerald-950 px-3.5 py-2.5 rounded-xl text-xs font-bold flex items-center justify-between gap-2"
+          className="ink-notice-pine px-3.5 py-2.5 text-xs font-semibold flex items-center justify-between gap-2"
         >
           <div className="flex items-center gap-1.5">
-            <Check className="w-4 h-4 text-emerald-700 shrink-0" />
+            <Check className="w-4 h-4 shrink-0" />
             <span>{saveNotice}</span>
           </div>
           <button
             type="button"
             onClick={() => setSaveNotice(null)}
             aria-label="Kapat"
-            className="p-1 text-emerald-800 hover:text-emerald-950 cursor-pointer"
+            className="p-1 opacity-75 hover:opacity-100 cursor-pointer"
           >
             <X className="w-3.5 h-3.5" />
           </button>
@@ -253,14 +258,14 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
       <section
         aria-label="Görünüm"
         data-testid="settings-theme-card"
-        className="bg-white border border-slate-200 rounded-2xl divide-y divide-slate-200 shadow-xs"
+        className="folio-sheet divide-y divide-[var(--ink-rule)]"
       >
         <div className="flex items-center justify-between gap-4 px-5 py-4">
-          <div className="flex items-center gap-2.5 text-sm font-bold text-slate-900">
+          <div className="flex items-center gap-2.5 text-sm font-semibold text-[var(--ink-primary)]">
             {isDarkMode ? (
-              <Moon className="w-4 h-4 text-blue-600" />
+              <Moon className="w-4 h-4 text-[var(--accent-stamp)]" />
             ) : (
-              <Sun className="w-4 h-4 text-amber-600" />
+              <Sun className="w-4 h-4 text-[var(--accent-ochre)]" />
             )}
             <span>Koyu</span>
           </div>
@@ -272,29 +277,29 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
             aria-label="Gece Modu"
             data-testid="settings-dark-mode-toggle"
             onClick={handleToggleDarkMode}
-            className={`relative inline-flex h-8 w-15 shrink-0 items-center rounded-full border transition-colors cursor-pointer ${
+            className={`relative inline-flex h-8 w-14 shrink-0 items-center rounded-[4px] border transition-colors cursor-pointer ${
               isDarkMode
-                ? 'bg-blue-600 border-blue-400'
-                : 'bg-slate-200 border-slate-300'
+                ? 'bg-[var(--accent-stamp)] border-[var(--accent-stamp-hover)]'
+                : 'bg-[var(--paper-recessed)] border-[var(--ink-rule-strong)]'
             }`}
           >
             <span
-              className={`theme-switch-thumb inline-flex h-6 w-6 transform items-center justify-center rounded-full bg-white text-slate-900 shadow-xs transition-transform ${
-                isDarkMode ? 'translate-x-7.5' : 'translate-x-1'
+              className={`theme-switch-thumb inline-flex h-6 w-6 transform items-center justify-center rounded-[2px] bg-[var(--paper-sheet)] text-[var(--ink-primary)] border border-[var(--ink-rule)] transition-transform ${
+                isDarkMode ? 'translate-x-7' : 'translate-x-0.5'
               }`}
             >
               {isDarkMode ? (
-                <Moon className="w-3.5 h-3.5 text-blue-700" />
+                <Moon className="w-3.5 h-3.5 text-[var(--accent-stamp)]" />
               ) : (
-                <Sun className="w-3.5 h-3.5 text-amber-600" />
+                <Sun className="w-3.5 h-3.5 text-[var(--accent-ochre)]" />
               )}
             </span>
           </button>
         </div>
 
         <div className="flex items-center justify-between gap-4 px-5 py-4">
-          <div className="flex items-center gap-2.5 text-sm font-bold text-slate-900">
-            <Monitor className="w-4 h-4 text-slate-500" />
+          <div className="flex items-center gap-2.5 text-sm font-semibold text-[var(--ink-primary)]">
+            <Monitor className="w-4 h-4 text-[var(--ink-muted)]" />
             <span>Sistem</span>
           </div>
 
@@ -305,20 +310,22 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
             aria-label="Cihaz Ayarı"
             data-testid="settings-system-theme-toggle"
             onClick={handleToggleSystemMode}
-            className={`relative inline-flex h-8 w-15 shrink-0 items-center rounded-full border transition-colors cursor-pointer ${
+            className={`relative inline-flex h-8 w-14 shrink-0 items-center rounded-[4px] border transition-colors cursor-pointer ${
               isSystemMode
-                ? 'bg-blue-600 border-blue-400'
-                : 'bg-slate-200 border-slate-300'
+                ? 'bg-[var(--accent-stamp)] border-[var(--accent-stamp-hover)]'
+                : 'bg-[var(--paper-recessed)] border-[var(--ink-rule-strong)]'
             }`}
           >
             <span
-              className={`theme-switch-thumb inline-flex h-6 w-6 transform items-center justify-center rounded-full bg-white text-slate-900 shadow-xs transition-transform ${
-                isSystemMode ? 'translate-x-7.5' : 'translate-x-1'
+              className={`theme-switch-thumb inline-flex h-6 w-6 transform items-center justify-center rounded-[2px] bg-[var(--paper-sheet)] text-[var(--ink-primary)] border border-[var(--ink-rule)] transition-transform ${
+                isSystemMode ? 'translate-x-7' : 'translate-x-0.5'
               }`}
             >
               <Monitor
                 className={`w-3.5 h-3.5 ${
-                  isSystemMode ? 'text-blue-700' : 'text-slate-600'
+                  isSystemMode
+                    ? 'text-[var(--accent-stamp)]'
+                    : 'text-[var(--ink-muted)]'
                 }`}
               />
             </span>
@@ -329,8 +336,8 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
           data-testid="settings-swipe-grading-card"
           className="flex items-center justify-between gap-4 px-5 py-4"
         >
-          <div className="flex items-center gap-2.5 text-sm font-bold text-slate-900">
-            <Layers className="w-4 h-4 text-blue-900" />
+          <div className="flex items-center gap-2.5 text-sm font-semibold text-[var(--ink-primary)]">
+            <Layers className="w-4 h-4 text-[var(--accent-stamp)]" />
             <span>Kaydır</span>
           </div>
 
@@ -341,20 +348,22 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
             aria-label="Kart Kaydırma Modu"
             data-testid="settings-swipe-grading-toggle"
             onClick={handleToggleSwipeGrading}
-            className={`relative inline-flex h-8 w-15 shrink-0 items-center rounded-full border transition-colors cursor-pointer ${
+            className={`relative inline-flex h-8 w-14 shrink-0 items-center rounded-[4px] border transition-colors cursor-pointer ${
               activeSwipeGradingEnabled
-                ? 'bg-blue-900 border-blue-950'
-                : 'bg-slate-200 border-slate-300'
+                ? 'bg-[var(--ink-primary)] border-[var(--ink-primary)]'
+                : 'bg-[var(--paper-recessed)] border-[var(--ink-rule-strong)]'
             }`}
           >
             <span
-              className={`theme-switch-thumb inline-flex h-6 w-6 transform items-center justify-center rounded-full bg-white text-slate-900 shadow-xs transition-transform ${
-                activeSwipeGradingEnabled ? 'translate-x-7.5' : 'translate-x-1'
+              className={`theme-switch-thumb inline-flex h-6 w-6 transform items-center justify-center rounded-[2px] bg-[var(--paper-sheet)] text-[var(--ink-primary)] border border-[var(--ink-rule)] transition-transform ${
+                activeSwipeGradingEnabled ? 'translate-x-7' : 'translate-x-0.5'
               }`}
             >
               <Layers
                 className={`w-3.5 h-3.5 ${
-                  activeSwipeGradingEnabled ? 'text-blue-900' : 'text-slate-500'
+                  activeSwipeGradingEnabled
+                    ? 'text-[var(--ink-primary)]'
+                    : 'text-[var(--ink-muted)]'
                 }`}
               />
             </span>
@@ -363,18 +372,23 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
       </section>
 
       {onMigrateSpeakingScores && (
-        <section className="rounded-2xl border border-slate-200 bg-white px-5 py-4 flex flex-wrap items-center justify-between gap-3 shadow-xs">
-          <span className="text-sm font-bold text-slate-900">Konuşma</span>
+        <section className="folio-sheet px-5 py-4 flex flex-wrap items-center justify-between gap-3">
+          <span className="text-sm font-semibold text-[var(--ink-primary)]">
+            Konuşma
+          </span>
           <div className="flex items-center gap-3">
             {migrationNotice && (
-              <span role="status" className="text-xs font-medium text-slate-600">
+              <span
+                role="status"
+                className="text-xs font-medium text-[var(--ink-secondary)]"
+              >
                 {migrationNotice}
               </span>
             )}
             <button
               type="button"
               disabled={migrationBusy}
-              className="rounded-xl bg-slate-900 px-3.5 py-2 text-xs font-bold text-white disabled:opacity-50 cursor-pointer"
+              className="ink-btn-primary px-3.5 py-2 text-xs font-semibold disabled:opacity-50 cursor-pointer"
               onClick={async () => {
                 setMigrationBusy(true);
                 try {
@@ -393,16 +407,13 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
       )}
 
       {/* Kurum Bilgileri */}
-      <form
-        onSubmit={handleSubmit}
-        className="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs space-y-4"
-      >
+      <form onSubmit={handleSubmit} className="folio-sheet p-5 space-y-4">
         <div className="space-y-3">
           <div className="relative flex items-center">
             <label htmlFor="settings-school-name" className="sr-only">
               Okul
             </label>
-            <Building2 className="w-4 h-4 text-slate-400 absolute left-3.5 pointer-events-none" />
+            <Building2 className="w-4 h-4 text-[var(--ink-muted)] absolute left-3.5 pointer-events-none" />
             <input
               id="settings-school-name"
               data-testid="settings-school-name-input"
@@ -412,7 +423,7 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
               onChange={(e) => handleFieldChange('schoolName', e.target.value)}
               onBlur={() => handleFieldBlur('schoolName')}
               placeholder="Okul"
-              className="w-full pl-10 pr-3.5 py-2.5 text-sm font-medium bg-slate-50 border border-slate-300 rounded-xl text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-900"
+              className="ink-input w-full pl-10 pr-3.5 py-2.5 text-sm font-medium"
             />
           </div>
 
@@ -421,7 +432,7 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
               <label htmlFor="settings-teacher-name" className="sr-only">
                 Öğretmen
               </label>
-              <UserCheck className="w-4 h-4 text-slate-400 absolute left-3.5 pointer-events-none" />
+              <UserCheck className="w-4 h-4 text-[var(--ink-muted)] absolute left-3.5 pointer-events-none" />
               <input
                 id="settings-teacher-name"
                 data-testid="settings-teacher-name-input"
@@ -433,7 +444,7 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
                 }
                 onBlur={() => handleFieldBlur('teacherName')}
                 placeholder="Öğretmen"
-                className="w-full pl-10 pr-3.5 py-2.5 text-sm font-medium bg-slate-50 border border-slate-300 rounded-xl text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-900"
+                className="ink-input w-full pl-10 pr-3.5 py-2.5 text-sm font-medium"
               />
             </div>
 
@@ -441,7 +452,7 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
               <label htmlFor="settings-principal-name" className="sr-only">
                 Müdür
               </label>
-              <Award className="w-4 h-4 text-slate-400 absolute left-3.5 pointer-events-none" />
+              <Award className="w-4 h-4 text-[var(--ink-muted)] absolute left-3.5 pointer-events-none" />
               <input
                 id="settings-principal-name"
                 data-testid="settings-principal-name-input"
@@ -453,19 +464,19 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
                 }
                 onBlur={() => handleFieldBlur('principalName')}
                 placeholder="Müdür"
-                className="w-full pl-10 pr-3.5 py-2.5 text-sm font-medium bg-slate-50 border border-slate-300 rounded-xl text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-900"
+                className="ink-input w-full pl-10 pr-3.5 py-2.5 text-sm font-medium"
               />
             </div>
           </div>
         </div>
 
-        <div className="pt-2 border-t border-slate-200 flex items-center justify-between gap-3">
+        <div className="pt-3 border-t border-[var(--ink-rule)] flex items-center justify-between gap-3">
           <button
             type="button"
             data-testid="settings-reset-button"
             onClick={handleReset}
             aria-label="Temizle"
-            className="w-9 h-9 text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl inline-flex items-center justify-center cursor-pointer"
+            className="w-9 h-9 ink-btn-secondary inline-flex items-center justify-center cursor-pointer"
           >
             <RotateCcw className="w-4 h-4" />
           </button>
@@ -473,7 +484,7 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
           <button
             type="submit"
             data-testid="settings-save-button"
-            className="px-4 py-2 text-xs font-bold text-white bg-blue-900 hover:bg-blue-950 rounded-xl inline-flex items-center gap-1.5 cursor-pointer shadow-xs"
+            className="ink-btn-stamp px-4 py-2 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
           >
             <Check className="w-4 h-4" />
             <span>Kaydet</span>

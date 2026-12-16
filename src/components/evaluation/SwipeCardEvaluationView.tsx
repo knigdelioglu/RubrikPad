@@ -434,7 +434,7 @@ export const SwipeCardEvaluationView: React.FC<SwipeCardEvaluationViewProps> = (
         <button
           type="button"
           onClick={onExitSwipeMode}
-          className="px-4 py-2.5 rounded-xl bg-blue-900 hover:bg-blue-950 text-white text-sm font-bold inline-flex items-center gap-1.5 cursor-pointer"
+          className="ink-btn-primary px-4 py-2.5 text-sm font-semibold inline-flex items-center gap-1.5 cursor-pointer"
         >
           <ArrowLeft className="w-4 h-4" />
           Geri
@@ -474,12 +474,12 @@ export const SwipeCardEvaluationView: React.FC<SwipeCardEvaluationViewProps> = (
 
   const cardBorderTone =
     visualDirection === 'right' && visualProgress > 0.2
-      ? 'border-emerald-400 ring-2 ring-emerald-500/20'
+      ? 'border-[var(--accent-pine)] ring-2 ring-[var(--accent-pine-soft)]'
       : visualDirection === 'up' && visualProgress > 0.2
-      ? 'border-amber-400 ring-2 ring-amber-500/20'
+      ? 'border-[var(--accent-ochre)] ring-2 ring-[var(--accent-ochre-soft)]'
       : visualDirection === 'left' && visualProgress > 0.2
-      ? 'border-rose-400 ring-2 ring-rose-500/20'
-      : 'border-slate-200';
+      ? 'border-[var(--accent-carmine)] ring-2 ring-[var(--accent-carmine-soft)]'
+      : 'border-[var(--ink-rule-strong)]';
 
   const topLevelDescriptor = activeCriterion
     ? activeCriterion.levels.reduce(
@@ -506,17 +506,17 @@ export const SwipeCardEvaluationView: React.FC<SwipeCardEvaluationViewProps> = (
       {/* Top Single-Student Identity & Progress Strip */}
       <div className="w-full max-w-xl space-y-2.5">
         <div className="flex items-center justify-between gap-3">
-          <div className="flex items-baseline gap-2 min-w-0">
-            <span className="font-mono-num text-sm font-bold text-blue-900 shrink-0">
+          <div className="flex items-baseline gap-2.5 min-w-0">
+            <span className="font-mono-num text-sm font-bold text-[var(--accent-stamp)] shrink-0">
               #{selectedStudent.studentNumber}
             </span>
             <h1
               data-testid="swipe-active-student-name"
-              className="text-lg sm:text-xl font-extrabold text-slate-900 tracking-tight truncate"
+              className="font-display text-xl sm:text-2xl font-semibold text-[var(--ink-primary)] tracking-tight truncate"
             >
               {selectedStudent.fullName}
             </h1>
-            <span className="font-mono-num text-xs text-slate-400 shrink-0">
+            <span className="font-mono-num text-xs text-[var(--ink-muted)] shrink-0">
               {currentStudentIndex + 1}/{classStudents.length}
             </span>
           </div>
@@ -525,10 +525,10 @@ export const SwipeCardEvaluationView: React.FC<SwipeCardEvaluationViewProps> = (
             <div className="text-right" aria-live="polite">
               <div
                 data-testid="swipe-live-score"
-                className="font-mono-num text-xl sm:text-2xl font-extrabold text-slate-900 leading-none"
+                className="font-mono-num text-2xl sm:text-3xl font-bold text-[var(--ink-primary)] leading-none"
               >
                 {deckProgress?.displayScoreOutOf100 ?? 0}
-                <span className="text-xs font-semibold text-slate-400 ml-0.5">
+                <span className="text-xs font-medium text-[var(--ink-muted)] ml-0.5">
                   /100
                 </span>
               </div>
@@ -539,7 +539,7 @@ export const SwipeCardEvaluationView: React.FC<SwipeCardEvaluationViewProps> = (
               onClick={onExitSwipeMode}
               data-testid="exit-swipe-mode-btn"
               aria-label="Kapat"
-              className="w-9 h-9 rounded-xl bg-white border border-slate-200 hover:border-slate-400 text-slate-600 hover:text-slate-950 inline-flex items-center justify-center cursor-pointer transition-colors shrink-0"
+              className="w-9 h-9 ink-btn-secondary inline-flex items-center justify-center cursor-pointer shrink-0"
             >
               <X className="w-4 h-4" />
             </button>
@@ -550,7 +550,7 @@ export const SwipeCardEvaluationView: React.FC<SwipeCardEvaluationViewProps> = (
         {deckProgress && (
           <div className="space-y-1">
             <div
-              className="flex items-center gap-1.5"
+              className="flex items-center gap-1"
               role="progressbar"
               aria-label="Ölçüt ilerlemesi"
               aria-valuenow={deckProgress.completedCount}
@@ -561,23 +561,23 @@ export const SwipeCardEvaluationView: React.FC<SwipeCardEvaluationViewProps> = (
                 const isCurrent = idx === activeCriterionIndex;
                 const tone =
                   seg.state === 'right'
-                    ? 'bg-emerald-600'
+                    ? 'bg-[var(--accent-pine)]'
                     : seg.state === 'up'
-                    ? 'bg-amber-500'
+                    ? 'bg-[var(--accent-ochre)]'
                     : seg.state === 'left'
-                    ? 'bg-rose-500'
+                    ? 'bg-[var(--accent-carmine)]'
                     : isCurrent
-                    ? 'bg-blue-900'
-                    : 'bg-slate-200';
+                    ? 'bg-[var(--accent-stamp)]'
+                    : 'bg-[var(--ink-rule)]';
                 return (
                   <div
                     key={seg.criterionId}
-                    className={`h-1.5 flex-1 rounded-full transition-colors duration-150 ${tone}`}
+                    className={`h-1 flex-1 rounded-[1px] transition-colors duration-150 ${tone}`}
                   />
                 );
               })}
             </div>
-            <div className="flex items-center justify-between text-[11px] font-mono-num font-semibold text-slate-400">
+            <div className="flex items-center justify-between text-[11px] font-mono-num font-semibold text-[var(--ink-muted)]">
               <span data-testid="swipe-criterion-counter">
                 {activeCriterionIndex !== null
                   ? `${activeCriterionIndex + 1}/${deckProgress.totalCount}`
@@ -592,20 +592,20 @@ export const SwipeCardEvaluationView: React.FC<SwipeCardEvaluationViewProps> = (
         )}
       </div>
 
-      {/* Center Single-Card Interactive Stage */}
+      {/* Center Single-Card Interactive Stage (Archival Index Card Stack) */}
       <div className="w-full max-w-xl flex-1 flex flex-col items-center justify-center py-5 sm:py-6">
         {activeCriterion && directionMapping ? (
           <div className="relative w-full max-w-[440px] min-h-[340px] sm:min-h-[370px] flex items-center justify-center">
             {remainingCardCount >= 2 && (
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-x-6 top-6 bottom-0 rounded-3xl bg-white/60 border border-slate-200/80 shadow-xs translate-y-4 scale-[0.93]"
+                className="pointer-events-none absolute inset-x-6 top-6 bottom-0 rounded-[6px] bg-[var(--paper-recessed)] border border-[var(--ink-rule)] translate-y-4 scale-[0.93]"
               />
             )}
             {remainingCardCount >= 1 && (
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-x-3 top-3 bottom-0 rounded-3xl bg-white/85 border border-slate-200 shadow-xs translate-y-2 scale-[0.965]"
+                className="pointer-events-none absolute inset-x-3 top-3 bottom-0 rounded-[6px] bg-[var(--paper-sheet)]/90 border border-[var(--ink-rule)] translate-y-2 scale-[0.965]"
               />
             )}
 
@@ -622,8 +622,9 @@ export const SwipeCardEvaluationView: React.FC<SwipeCardEvaluationViewProps> = (
                 transform: cardTransform,
                 opacity: cardOpacity,
                 transition: cardTransition,
+                boxShadow: 'var(--shadow-float)',
               }}
-              className={`relative w-full min-h-[330px] sm:min-h-[360px] rounded-3xl bg-white border-2 ${cardBorderTone} shadow-lg p-6 sm:p-8 flex flex-col justify-between touch-none select-none cursor-grab active:cursor-grabbing will-change-transform`}
+              className={`relative w-full min-h-[330px] sm:min-h-[360px] rounded-[6px] bg-[var(--paper-sheet)] border-2 ${cardBorderTone} p-6 sm:p-8 flex flex-col justify-between touch-none select-none cursor-grab active:cursor-grabbing will-change-transform`}
             >
               {visualDirection && visualProgress > 0.14 && (
                 <div
@@ -631,11 +632,11 @@ export const SwipeCardEvaluationView: React.FC<SwipeCardEvaluationViewProps> = (
                   style={{ opacity: Math.min(1, visualProgress * 1.25) }}
                   className={`pointer-events-none absolute z-10 top-5 ${
                     visualDirection === 'right'
-                      ? 'left-5 border-emerald-600 bg-emerald-50 text-emerald-800 -rotate-6'
+                      ? 'left-5 border-[var(--accent-pine)] bg-[var(--accent-pine-soft)] text-[var(--accent-pine)] -rotate-6'
                       : visualDirection === 'left'
-                      ? 'right-5 border-rose-600 bg-rose-50 text-rose-800 rotate-6'
-                      : 'left-1/2 -translate-x-1/2 border-amber-600 bg-amber-50 text-amber-900'
-                  } border-2 rounded-xl px-3 py-1 flex items-center gap-1.5 shadow-sm font-mono-num`}
+                      ? 'right-5 border-[var(--accent-carmine)] bg-[var(--accent-carmine-soft)] text-[var(--accent-carmine)] rotate-6'
+                      : 'left-1/2 -translate-x-1/2 border-[var(--accent-ochre)] bg-[var(--accent-ochre-soft)] text-[var(--accent-ochre)]'
+                  } border-2 rounded-[4px] px-3 py-1 flex items-center gap-1.5 font-mono-num`}
                 >
                   {visualDirection === 'right' && (
                     <>
@@ -665,37 +666,37 @@ export const SwipeCardEvaluationView: React.FC<SwipeCardEvaluationViewProps> = (
               )}
 
               {/* Card Top Metadata */}
-              <div className="flex items-center justify-between text-xs font-mono-num font-bold text-slate-400">
+              <div className="flex items-center justify-between pb-2 border-b border-[var(--ink-rule-soft)] text-xs font-mono-num font-semibold text-[var(--ink-muted)]">
                 <span>
-                  {String((activeCriterionIndex ?? 0) + 1).padStart(2, '0')}
+                  ÖLÇÜT {String((activeCriterionIndex ?? 0) + 1).padStart(2, '0')}
                 </span>
-                <span>{directionMapping.right.maxPoints}</span>
+                <span>{directionMapping.right.maxPoints} PUAN</span>
               </div>
 
               {/* Card Center Criterion Focus */}
               <div className="my-auto py-6 space-y-3 text-center">
                 <h2
                   data-testid="swipe-active-criterion-title"
-                  className="text-2xl sm:text-[28px] font-extrabold text-slate-900 leading-tight tracking-tight text-balance"
+                  className="font-display text-2xl sm:text-[28px] font-semibold text-[var(--ink-primary)] leading-tight tracking-tight text-balance"
                 >
                   {activeCriterion.title}
                 </h2>
                 {topLevelDescriptor && (
-                  <p className="text-sm sm:text-[15px] text-slate-600 leading-relaxed max-w-md mx-auto">
+                  <p className="text-sm sm:text-[15px] text-[var(--ink-secondary)] leading-relaxed max-w-md mx-auto">
                     {topLevelDescriptor}
                   </p>
                 )}
               </div>
 
               {/* Card Bottom Directional Vector Cue */}
-              <div className="pt-4 border-t border-slate-100 flex items-center justify-between text-xs font-mono-num font-bold">
-                <span className="text-rose-700">
+              <div className="pt-3.5 border-t border-[var(--ink-rule)] flex items-center justify-between text-xs font-mono-num font-bold">
+                <span className="text-[var(--accent-carmine)]">
                   ← {directionMapping.left.earnedPoints}
                 </span>
-                <span className="text-amber-700">
+                <span className="text-[var(--accent-ochre)]">
                   ↑ {directionMapping.up.earnedPoints}
                 </span>
-                <span className="text-emerald-700">
+                <span className="text-[var(--accent-pine)]">
                   → {directionMapping.right.earnedPoints}
                 </span>
               </div>
@@ -705,29 +706,29 @@ export const SwipeCardEvaluationView: React.FC<SwipeCardEvaluationViewProps> = (
           /* Completed Card */
           <div
             data-testid="swipe-student-complete-card"
-            className="w-full max-w-[440px] rounded-3xl bg-white border border-slate-200 shadow-lg p-7 sm:p-9 text-center space-y-5"
+            className="w-full max-w-[440px] folio-modal p-7 sm:p-9 text-center space-y-5"
           >
-            <div className="w-14 h-14 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-700 flex items-center justify-center mx-auto">
-              <CheckCircle2 className="w-8 h-8" />
+            <div className="w-12 h-12 rounded-[4px] ink-notice-pine flex items-center justify-center mx-auto">
+              <CheckCircle2 className="w-7 h-7" />
             </div>
 
             <div className="space-y-1">
-              <h2 className="text-2xl font-extrabold text-slate-900 tracking-tight">
+              <h2 className="font-display text-2xl font-semibold text-[var(--ink-primary)] tracking-tight">
                 {selectedStudent.fullName}
               </h2>
               <div className="flex items-baseline justify-center gap-1 pt-1">
                 <span
                   data-testid="swipe-complete-final-score"
-                  className="font-mono-num text-5xl font-extrabold text-slate-900 tracking-tight"
+                  className="font-mono-num text-5xl font-bold text-[var(--ink-primary)] tracking-tight"
                 >
                   {deckProgress?.displayScoreOutOf100 ?? 0}
                 </span>
-                <span className="font-mono-num text-base font-semibold text-slate-400">
+                <span className="font-mono-num text-base font-medium text-[var(--ink-muted)]">
                   /100
                 </span>
               </div>
               {studentBreakdown?.effectiveCalc.performanceLabel && (
-                <p className="text-sm font-bold text-blue-900">
+                <p className="text-sm font-semibold text-[var(--accent-stamp)]">
                   {studentBreakdown.effectiveCalc.performanceLabel}
                 </p>
               )}
@@ -739,7 +740,7 @@ export const SwipeCardEvaluationView: React.FC<SwipeCardEvaluationViewProps> = (
                   type="button"
                   onClick={handleAdvanceToNextPending}
                   data-testid="swipe-next-student-btn"
-                  className="w-full min-h-[48px] px-5 py-3 rounded-2xl bg-blue-900 hover:bg-blue-950 text-white text-sm font-bold flex items-center justify-center gap-2 cursor-pointer transition-colors shadow-xs"
+                  className="ink-btn-stamp w-full min-h-[46px] px-5 py-3 text-sm font-semibold flex items-center justify-center gap-2 cursor-pointer"
                 >
                   <span className="truncate">{nextPendingStudent.fullName}</span>
                   <ArrowRight className="w-4 h-4 shrink-0" />
@@ -749,7 +750,7 @@ export const SwipeCardEvaluationView: React.FC<SwipeCardEvaluationViewProps> = (
                   type="button"
                   onClick={onExitSwipeMode}
                   data-testid="swipe-finish-class-btn"
-                  className="w-full min-h-[48px] px-5 py-3 rounded-2xl bg-blue-900 hover:bg-blue-950 text-white text-sm font-bold flex items-center justify-center gap-2 cursor-pointer transition-colors shadow-xs"
+                  className="ink-btn-stamp w-full min-h-[46px] px-5 py-3 text-sm font-semibold flex items-center justify-center gap-2 cursor-pointer"
                 >
                   <span>Bitir</span>
                   <ArrowRight className="w-4 h-4" />
@@ -763,7 +764,7 @@ export const SwipeCardEvaluationView: React.FC<SwipeCardEvaluationViewProps> = (
                   resetStudentScores(selectedStudent.id);
                 }}
                 data-testid="swipe-rescore-student-btn"
-                className="w-full min-h-[42px] px-4 py-2 rounded-2xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-xs font-bold text-slate-700 flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
+                className="ink-btn-secondary w-full min-h-[40px] px-4 py-2 text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
                 <span>Sıfırla</span>
@@ -786,13 +787,13 @@ export const SwipeCardEvaluationView: React.FC<SwipeCardEvaluationViewProps> = (
               onClick={() => triggerSwipeDecision('left')}
               data-testid="swipe-action-left"
               aria-label={`${directionMapping.left.shortActionLabel} ${directionMapping.left.earnedPoints}`}
-              className="min-h-[58px] rounded-2xl bg-white border-2 border-rose-200 hover:border-rose-500 hover:bg-rose-50 active:scale-[0.97] text-rose-800 px-2.5 py-2 flex flex-col items-center justify-center gap-0.5 cursor-pointer transition-all shadow-2xs"
+              className="min-h-[56px] rounded-[4px] bg-[var(--paper-sheet)] border border-[var(--accent-carmine-rule)] hover:border-[var(--accent-carmine)] hover:bg-[var(--accent-carmine-soft)] active:scale-[0.98] text-[var(--accent-carmine)] px-2.5 py-2 flex flex-col items-center justify-center gap-0.5 cursor-pointer transition-all"
             >
-              <div className="flex items-center gap-1 text-xs sm:text-sm font-extrabold">
+              <div className="flex items-center gap-1 text-xs sm:text-sm font-bold">
                 <ArrowLeft className="w-4 h-4 shrink-0" />
                 <span>{directionMapping.left.shortActionLabel}</span>
               </div>
-              <span className="font-mono-num text-[11px] font-bold text-rose-700">
+              <span className="font-mono-num text-[11px] font-semibold">
                 {directionMapping.left.earnedPoints}
               </span>
             </button>
@@ -802,13 +803,13 @@ export const SwipeCardEvaluationView: React.FC<SwipeCardEvaluationViewProps> = (
               onClick={() => triggerSwipeDecision('up')}
               data-testid="swipe-action-up"
               aria-label={`${directionMapping.up.shortActionLabel} ${directionMapping.up.earnedPoints}`}
-              className="min-h-[58px] rounded-2xl bg-white border-2 border-amber-200 hover:border-amber-500 hover:bg-amber-50 active:scale-[0.97] text-amber-900 px-2.5 py-2 flex flex-col items-center justify-center gap-0.5 cursor-pointer transition-all shadow-2xs"
+              className="min-h-[56px] rounded-[4px] bg-[var(--paper-sheet)] border border-[var(--accent-ochre-rule)] hover:border-[var(--accent-ochre)] hover:bg-[var(--accent-ochre-soft)] active:scale-[0.98] text-[var(--accent-ochre)] px-2.5 py-2 flex flex-col items-center justify-center gap-0.5 cursor-pointer transition-all"
             >
-              <div className="flex items-center gap-1 text-xs sm:text-sm font-extrabold">
+              <div className="flex items-center gap-1 text-xs sm:text-sm font-bold">
                 <ArrowUp className="w-4 h-4 shrink-0" />
                 <span>{directionMapping.up.shortActionLabel}</span>
               </div>
-              <span className="font-mono-num text-[11px] font-bold text-amber-800">
+              <span className="font-mono-num text-[11px] font-semibold">
                 {directionMapping.up.earnedPoints}
               </span>
             </button>
@@ -818,13 +819,13 @@ export const SwipeCardEvaluationView: React.FC<SwipeCardEvaluationViewProps> = (
               onClick={() => triggerSwipeDecision('right')}
               data-testid="swipe-action-right"
               aria-label={`${directionMapping.right.shortActionLabel} +${directionMapping.right.earnedPoints}`}
-              className="min-h-[58px] rounded-2xl bg-emerald-700 hover:bg-emerald-800 border-2 border-emerald-800 active:scale-[0.97] text-white px-2.5 py-2 flex flex-col items-center justify-center gap-0.5 cursor-pointer transition-all shadow-xs"
+              className="min-h-[56px] ink-btn-pine active:scale-[0.98] px-2.5 py-2 flex flex-col items-center justify-center gap-0.5 cursor-pointer"
             >
-              <div className="flex items-center gap-1 text-xs sm:text-sm font-extrabold">
+              <div className="flex items-center gap-1 text-xs sm:text-sm font-bold">
                 <span>{directionMapping.right.shortActionLabel}</span>
                 <ArrowRight className="w-4 h-4 shrink-0" />
               </div>
-              <span className="font-mono-num text-[11px] font-bold text-emerald-100">
+              <span className="font-mono-num text-[11px] font-semibold opacity-90">
                 +{directionMapping.right.earnedPoints}
               </span>
             </button>
@@ -838,7 +839,7 @@ export const SwipeCardEvaluationView: React.FC<SwipeCardEvaluationViewProps> = (
             onClick={handleUndoLastSwipe}
             data-testid="swipe-undo-btn"
             aria-label="Geri al"
-            className="w-10 h-10 rounded-xl bg-white border border-slate-200 hover:border-slate-400 text-slate-700 disabled:opacity-35 disabled:cursor-not-allowed inline-flex items-center justify-center cursor-pointer transition-colors"
+            className="w-10 h-10 ink-btn-secondary disabled:opacity-35 disabled:cursor-not-allowed inline-flex items-center justify-center cursor-pointer"
           >
             <Undo2 className="w-4 h-4" />
           </button>

@@ -376,12 +376,17 @@ export const RubricBuilder: React.FC<RubricBuilderProps> = ({
   }, [activeRubric, rubrics, sessions]);
 
   return (
-    <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-4">
+    <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-5">
       {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4">
-        <h1 className="text-xl font-extrabold text-slate-900 tracking-tight">
-          Rubrikler
-        </h1>
+      <div className="flex flex-wrap items-end justify-between gap-3 border-b border-[var(--ink-rule-strong)] pb-4">
+        <div>
+          <div className="text-[11px] font-mono-num uppercase tracking-[0.14em] text-[var(--ink-muted)]">
+            Ölçüt Kütüphanesi &amp; Dereceli Puanlama
+          </div>
+          <h1 className="font-display text-2xl sm:text-3xl font-semibold text-[var(--ink-primary)] tracking-tight mt-0.5">
+            Rubrikler
+          </h1>
+        </div>
 
         {!isEditing && (
           <div className="flex flex-wrap items-center gap-2">
@@ -395,7 +400,7 @@ export const RubricBuilder: React.FC<RubricBuilderProps> = ({
                   `${sanitizeExportFilename(activeRubric.title, 'rubrik')}.pdf`
                 )
               }
-              className="px-3 py-1.5 text-xs font-bold text-slate-800 bg-white border border-slate-300 hover:bg-slate-50 rounded-xl flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
+              className="ink-btn-secondary px-3 py-1.5 text-xs font-semibold flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
             >
               <FileDown className="w-3.5 h-3.5" />
               PDF
@@ -406,7 +411,7 @@ export const RubricBuilder: React.FC<RubricBuilderProps> = ({
               onClick={() =>
                 void exportRubrics(allRubrics ?? rubrics, 'tum_rubrikler.pdf')
               }
-              className="px-3 py-1.5 text-xs font-bold text-slate-800 bg-white border border-slate-300 hover:bg-slate-50 rounded-xl flex items-center gap-1.5 disabled:opacity-50 cursor-pointer font-mono-num"
+              className="ink-btn-secondary px-3 py-1.5 text-xs font-semibold flex items-center gap-1.5 disabled:opacity-50 cursor-pointer font-mono-num"
             >
               <FileDown className="w-3.5 h-3.5" />
               Tümü ({(allRubrics ?? rubrics).length})
@@ -414,7 +419,7 @@ export const RubricBuilder: React.FC<RubricBuilderProps> = ({
             <button
               type="button"
               onClick={handleStartCreateNew}
-              className="px-3.5 py-1.5 text-xs font-bold text-white bg-blue-900 hover:bg-blue-950 rounded-xl flex items-center gap-1.5 cursor-pointer shadow-xs"
+              className="ink-btn-stamp px-3.5 py-1.5 text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5" />
               Rubrik
@@ -426,10 +431,10 @@ export const RubricBuilder: React.FC<RubricBuilderProps> = ({
       {pdfExportMessage && (
         <p
           role={pdfExportMessage.error ? 'alert' : 'status'}
-          className={`rounded-xl border px-3 py-2 text-xs font-bold ${
+          className={`px-3 py-2 text-xs font-semibold ${
             pdfExportMessage.error
-              ? 'border-rose-200 bg-rose-50 text-rose-800'
-              : 'border-blue-200 bg-blue-50 text-blue-900'
+              ? 'ink-notice-carmine'
+              : 'ink-notice-pine'
           }`}
         >
           {pdfExportMessage.text}
@@ -438,14 +443,14 @@ export const RubricBuilder: React.FC<RubricBuilderProps> = ({
 
       {/* Filter & Blank Sheet Bar */}
       {!isEditing && (
-        <div className="bg-white border border-slate-200 rounded-2xl p-3.5 shadow-2xs space-y-2.5">
+        <div className="folio-sheet p-3.5 space-y-2.5">
           <div className="flex flex-wrap items-center gap-2">
             <select
               id="rubric-grade-filter"
               aria-label="Kademe"
               value={activeGradeFilter}
               onChange={(e) => handleSetGradeFilter(e.target.value)}
-              className="px-3 py-1.5 text-xs font-bold text-slate-900 bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-900 cursor-pointer"
+              className="ink-input px-3 py-1.5 text-xs font-semibold cursor-pointer"
             >
               <option value="">Kademe</option>
               {STANDARD_GRADE_LEVELS.map((grade) => (
@@ -460,7 +465,7 @@ export const RubricBuilder: React.FC<RubricBuilderProps> = ({
               aria-label="Ders"
               value={activeSubjectFilter}
               onChange={(e) => handleSetSubjectFilter(e.target.value)}
-              className="px-3 py-1.5 text-xs font-bold text-slate-900 bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-900 cursor-pointer"
+              className="ink-input px-3 py-1.5 text-xs font-semibold cursor-pointer"
             >
               <option value="">Ders</option>
               {STANDARD_SUBJECTS.map((subj) => (
@@ -482,10 +487,10 @@ export const RubricBuilder: React.FC<RubricBuilderProps> = ({
                     handleSetGradeFilter(item.gradeLevel);
                     handleSetSubjectFilter(item.subject);
                   }}
-                  className={`px-2.5 py-1.5 rounded-xl text-xs font-bold border transition-colors cursor-pointer flex items-center gap-1.5 ${
+                  className={`px-2.5 py-1.5 rounded-[4px] text-xs font-semibold border transition-colors cursor-pointer flex items-center gap-1.5 ${
                     isActiveGroup
-                      ? 'bg-blue-900 text-white border-blue-950'
-                      : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+                      ? 'bg-[var(--ink-primary)] text-[var(--paper-sheet)] border-[var(--ink-primary)]'
+                      : 'bg-[var(--paper-recessed)] text-[var(--ink-secondary)] border-[var(--ink-rule)] hover:text-[var(--ink-primary)]'
                   }`}
                 >
                   <span>
@@ -504,7 +509,7 @@ export const RubricBuilder: React.FC<RubricBuilderProps> = ({
                 aria-label="Boş çizelge sınıfı"
                 value={sheetClassId}
                 onChange={(event) => setSheetClassId(event.target.value)}
-                className="px-2.5 py-1.5 text-xs font-medium bg-slate-50 border border-slate-300 rounded-xl max-w-[160px]"
+                className="ink-input px-2.5 py-1.5 text-xs font-medium max-w-[160px] cursor-pointer"
               >
                 <option value="">Sınıf</option>
                 {classrooms.map((item) => (
@@ -526,7 +531,7 @@ export const RubricBuilder: React.FC<RubricBuilderProps> = ({
                   )
                 }
                 onClick={() => void exportBlankSheet()}
-                className="w-8 h-8 text-white bg-blue-900 hover:bg-blue-950 rounded-xl flex items-center justify-center disabled:opacity-40 cursor-pointer shrink-0"
+                className="ink-btn-primary w-8 h-8 flex items-center justify-center disabled:opacity-40 cursor-pointer shrink-0"
               >
                 <FileDown className="w-3.5 h-3.5" />
               </button>
@@ -534,7 +539,7 @@ export const RubricBuilder: React.FC<RubricBuilderProps> = ({
           </div>
 
           {classrooms.length > 0 && (
-            <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-slate-100 text-xs">
+            <div className="flex flex-wrap items-center gap-1.5 pt-2.5 border-t border-[var(--ink-rule)] text-xs">
               {classrooms.map((cls) => {
                 const isMatched =
                   normalizeGradeLevel(activeGradeFilter) ===
@@ -549,10 +554,10 @@ export const RubricBuilder: React.FC<RubricBuilderProps> = ({
                       handleSetGradeFilter(normalizeGradeLevel(cls.gradeLevel));
                       handleSetSubjectFilter(normalizeSubjectName(cls.subject));
                     }}
-                    className={`px-2.5 py-1 rounded-lg font-bold cursor-pointer border ${
+                    className={`px-2.5 py-1 rounded-[3px] font-semibold cursor-pointer border transition-colors ${
                       isMatched
-                        ? 'bg-slate-800 text-white border-slate-900'
-                        : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
+                        ? 'bg-[var(--ink-primary)] text-[var(--paper-sheet)] border-[var(--ink-primary)]'
+                        : 'bg-[var(--paper-sheet)] text-[var(--ink-secondary)] border-[var(--ink-rule)] hover:border-[var(--ink-rule-strong)]'
                     }`}
                   >
                     {cls.name}
@@ -568,9 +573,9 @@ export const RubricBuilder: React.FC<RubricBuilderProps> = ({
         <div
           role="status"
           aria-live="polite"
-          className="bg-slate-100 border border-slate-300 text-slate-900 px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5"
+          className="ink-notice-pine px-3.5 py-2 text-xs font-semibold flex items-center gap-1.5"
         >
-          <Check className="w-4 h-4 text-blue-900 shrink-0" />
+          <Check className="w-4 h-4 shrink-0" />
           {saveNotification}
         </div>
       )}
@@ -578,9 +583,11 @@ export const RubricBuilder: React.FC<RubricBuilderProps> = ({
       {/* EDITOR VIEW */}
       {isEditing && draftRubric ? (
         <form onSubmit={handleSaveDraft} className="space-y-4">
-          <div className="bg-white border border-slate-200 rounded-2xl p-5 space-y-4">
-            <div className="flex items-center justify-between gap-3 border-b border-slate-200 pb-3">
-              <h2 className="text-base font-bold text-slate-900">Düzenle</h2>
+          <div className="folio-sheet p-5 space-y-4">
+            <div className="flex items-center justify-between gap-3 border-b border-[var(--ink-rule)] pb-3">
+              <h2 className="font-display text-lg font-semibold text-[var(--ink-primary)]">
+                Düzenle
+              </h2>
               <div className="flex items-center gap-2">
                 <button
                   type="button"
@@ -589,13 +596,13 @@ export const RubricBuilder: React.FC<RubricBuilderProps> = ({
                     setDraftRubric(null);
                     setValidationErrors([]);
                   }}
-                  className="px-3 py-1.5 text-xs font-semibold text-slate-600 bg-slate-100 rounded-xl hover:bg-slate-200 cursor-pointer"
+                  className="ink-btn-secondary px-3 py-1.5 text-xs font-semibold cursor-pointer"
                 >
                   İptal
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-1.5 text-xs font-bold text-white bg-blue-900 rounded-xl hover:bg-blue-950 flex items-center gap-1.5 cursor-pointer shadow-xs"
+                  className="ink-btn-stamp px-4 py-1.5 text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
                 >
                   <Check className="w-3.5 h-3.5" />
                   Kaydet
@@ -606,10 +613,10 @@ export const RubricBuilder: React.FC<RubricBuilderProps> = ({
             {validationErrors.length > 0 && (
               <div
                 role="alert"
-                className="bg-red-50 border border-red-300 text-red-900 px-4 py-3 rounded-xl text-xs space-y-2"
+                className="ink-notice-carmine px-4 py-3 text-xs space-y-2"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-bold flex items-center gap-1.5 text-red-800">
+                  <span className="font-semibold flex items-center gap-1.5">
                     <AlertTriangle className="w-4 h-4 shrink-0" />
                     {validationErrors.length}
                   </span>
@@ -618,13 +625,13 @@ export const RubricBuilder: React.FC<RubricBuilderProps> = ({
                       <button
                         type="button"
                         onClick={handleBalanceWeights}
-                        className="px-2.5 py-1 text-xs font-bold text-white bg-red-700 hover:bg-red-800 rounded-lg cursor-pointer"
+                        className="ink-btn-danger px-2.5 py-1 text-xs font-semibold cursor-pointer"
                       >
                         Eşitle
                       </button>
                     )}
                 </div>
-                <ul className="list-disc list-inside space-y-0.5 text-red-800">
+                <ul className="list-disc list-inside space-y-0.5">
                   {validationErrors.map((err, i) => (
                     <li key={i}>{err}</li>
                   ))}
@@ -643,7 +650,7 @@ export const RubricBuilder: React.FC<RubricBuilderProps> = ({
                 onChange={(e) =>
                   setDraftRubric({ ...draftRubric, title: e.target.value })
                 }
-                className="w-full px-3 py-2 text-sm font-semibold bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-900"
+                className="ink-input w-full px-3 py-2 text-sm font-semibold"
               />
               {(() => {
                 const probeAssigned = RubrikService.assignCourseToRubric(
@@ -667,7 +674,7 @@ export const RubricBuilder: React.FC<RubricBuilderProps> = ({
                           gradeLevel: e.target.value,
                         })
                       }
-                      className="w-full px-3 py-2 text-xs font-semibold bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-900 disabled:bg-slate-100 disabled:text-slate-500 disabled:cursor-not-allowed"
+                      className="ink-input w-full px-3 py-2 text-xs font-semibold"
                     >
                       {STANDARD_GRADE_LEVELS.map((grade) => (
                         <option key={grade} value={grade}>
@@ -686,7 +693,7 @@ export const RubricBuilder: React.FC<RubricBuilderProps> = ({
                           subject: e.target.value,
                         })
                       }
-                      className="w-full px-3 py-2 text-xs font-semibold bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-900 disabled:bg-slate-100 disabled:text-slate-500 disabled:cursor-not-allowed"
+                      className="ink-input w-full px-3 py-2 text-xs font-semibold"
                     >
                       {STANDARD_SUBJECTS.map((subj) => (
                         <option key={subj} value={subj}>
@@ -708,33 +715,33 @@ export const RubricBuilder: React.FC<RubricBuilderProps> = ({
               onChange={(e) =>
                 setDraftRubric({ ...draftRubric, description: e.target.value })
               }
-              className="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-900"
+              className="ink-input w-full px-3 py-2 text-xs"
             />
 
             {/* Points & Weight Summary Bar */}
-            <div className="flex flex-wrap items-center justify-between gap-3 bg-slate-50 border border-slate-200 rounded-xl p-3">
-              <div className="flex items-center gap-2 font-mono-num text-xs font-bold">
-                <Scale className="w-4 h-4 text-slate-500" />
+            <div className="folio-inset flex flex-wrap items-center justify-between gap-3 p-3">
+              <div className="flex items-center gap-2 font-mono-num text-xs font-semibold">
+                <Scale className="w-4 h-4 text-[var(--ink-muted)]" />
                 {isDualBookSpeakingRubric(draftRubric) ? (
-                  <span className="px-2 py-0.5 rounded bg-blue-900 text-white">
+                  <span className="px-2 py-0.5 rounded-[3px] bg-[var(--ink-primary)] text-[var(--paper-sheet)]">
                     70 + 100
                   </span>
                 ) : (
                   <>
                     <span
-                      className={`px-2 py-0.5 rounded ${
+                      className={`px-2 py-0.5 rounded-[3px] border ${
                         totalDraftPoints === 100
-                          ? 'bg-blue-900 text-white'
-                          : 'bg-amber-100 text-amber-900'
+                          ? 'bg-[var(--accent-pine)] text-[#FAF6EE] border-[var(--accent-pine)]'
+                          : 'bg-[var(--accent-ochre-soft)] text-[var(--accent-ochre)] border-[var(--accent-ochre-rule)]'
                       }`}
                     >
                       {totalDraftPoints}/100
                     </span>
                     <span
-                      className={`px-2 py-0.5 rounded ${
+                      className={`px-2 py-0.5 rounded-[3px] border ${
                         totalDraftWeight === 100
-                          ? 'bg-slate-800 text-white'
-                          : 'bg-amber-100 text-amber-900'
+                          ? 'bg-[var(--ink-primary)] text-[var(--paper-sheet)] border-[var(--ink-primary)]'
+                          : 'bg-[var(--accent-ochre-soft)] text-[var(--accent-ochre)] border-[var(--accent-ochre-rule)]'
                       }`}
                     >
                       %{totalDraftWeight}
@@ -748,7 +755,7 @@ export const RubricBuilder: React.FC<RubricBuilderProps> = ({
                   <button
                     type="button"
                     onClick={handleBalanceWeights}
-                    className="px-3 py-1.5 text-xs font-bold text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-100 cursor-pointer"
+                    className="ink-btn-secondary px-3 py-1.5 text-xs font-semibold cursor-pointer"
                   >
                     Eşitle
                   </button>
@@ -756,7 +763,7 @@ export const RubricBuilder: React.FC<RubricBuilderProps> = ({
                 <button
                   type="button"
                   onClick={handleAddCriterionToDraft}
-                  className="px-3 py-1.5 text-xs font-bold text-white bg-blue-900 rounded-lg hover:bg-blue-950 flex items-center gap-1 cursor-pointer font-mono-num"
+                  className="ink-btn-primary px-3 py-1.5 text-xs font-semibold flex items-center gap-1 cursor-pointer font-mono-num"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   Ölçüt ({draftRubric.criteria.length})
@@ -770,11 +777,11 @@ export const RubricBuilder: React.FC<RubricBuilderProps> = ({
             {draftRubric.criteria.map((crit, cIdx) => (
               <div
                 key={crit.id}
-                className="bg-white border border-slate-200 rounded-2xl p-4 space-y-3"
+                className="folio-sheet p-4 space-y-3"
               >
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-2.5 border-b border-slate-100">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-2.5 border-b border-[var(--ink-rule)]">
                   <div className="flex items-center gap-2 flex-1">
-                    <span className="font-mono-num text-xs font-bold px-2 py-1 rounded-lg bg-slate-100 text-slate-700">
+                    <span className="font-mono-num text-xs font-semibold px-2 py-1 rounded-[3px] bg-[var(--paper-recessed)] text-[var(--ink-secondary)] border border-[var(--ink-rule)]">
                       {String(cIdx + 1).padStart(2, '0')}
                     </span>
                     <input
@@ -788,7 +795,7 @@ export const RubricBuilder: React.FC<RubricBuilderProps> = ({
                         setDraftRubric({ ...draftRubric, criteria: updated });
                       }}
                       placeholder="Ölçüt"
-                      className="flex-1 px-3 py-1.5 text-sm font-bold text-slate-900 bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-900"
+                      className="ink-input flex-1 px-3 py-1.5 text-sm font-semibold"
                     />
                     <input
                       type="text"
@@ -801,14 +808,14 @@ export const RubricBuilder: React.FC<RubricBuilderProps> = ({
                         setDraftRubric({ ...draftRubric, criteria: updated });
                       }}
                       placeholder="Kategori"
-                      className="w-32 px-2.5 py-1.5 text-xs text-slate-700 bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-900"
+                      className="ink-input w-32 px-2.5 py-1.5 text-xs"
                     />
                   </div>
 
                   <div className="flex items-center gap-2">
                     <label
                       htmlFor={`crit-points-${crit.id}`}
-                      className="text-xs font-mono-num font-bold text-slate-700 bg-slate-100 px-2 py-1 rounded-lg flex items-center gap-1"
+                      className="text-xs font-mono-num font-semibold text-[var(--ink-secondary)] bg-[var(--paper-recessed)] border border-[var(--ink-rule)] px-2 py-1 rounded-[3px] flex items-center gap-1"
                     >
                       <input
                         id={`crit-points-${crit.id}`}
@@ -825,14 +832,14 @@ export const RubricBuilder: React.FC<RubricBuilderProps> = ({
                           );
                           setDraftRubric({ ...draftRubric, criteria: updated });
                         }}
-                        className="w-12 px-1.5 py-0.5 text-xs font-mono-num font-bold text-slate-900 bg-white border border-slate-300 rounded text-right"
+                        className="ink-input w-12 px-1.5 py-0.5 text-xs font-mono-num font-semibold text-right"
                       />
                       <span>P</span>
                     </label>
 
                     <label
                       htmlFor={`crit-weight-${crit.id}`}
-                      className="text-xs font-mono-num font-semibold text-slate-500 flex items-center gap-1"
+                      className="text-xs font-mono-num font-semibold text-[var(--ink-muted)] flex items-center gap-1"
                     >
                       <input
                         id={`crit-weight-${crit.id}`}
@@ -849,7 +856,7 @@ export const RubricBuilder: React.FC<RubricBuilderProps> = ({
                           );
                           setDraftRubric({ ...draftRubric, criteria: updated });
                         }}
-                        className="w-12 px-1.5 py-0.5 text-xs font-mono-num font-bold text-slate-900 bg-white border border-slate-300 rounded text-right"
+                        className="ink-input w-12 px-1.5 py-0.5 text-xs font-mono-num font-semibold text-right"
                       />
                       <span>%</span>
                     </label>
@@ -864,7 +871,7 @@ export const RubricBuilder: React.FC<RubricBuilderProps> = ({
                           setDraftRubric({ ...draftRubric, criteria: updated });
                         }}
                         aria-label={`${crit.title} sil`}
-                        className="p-1.5 text-slate-400 hover:text-red-600 cursor-pointer"
+                        className="p-1.5 text-[var(--ink-muted)] hover:text-[var(--accent-carmine)] cursor-pointer transition-colors"
                       >
                         <Trash2 className="w-4 h-4" />
                       </button>
@@ -885,9 +892,9 @@ export const RubricBuilder: React.FC<RubricBuilderProps> = ({
                   {crit.levels.map((lvl, lIdx) => (
                     <div
                       key={lvl.level}
-                      className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5"
+                      className="folio-inset p-2.5 space-y-1.5"
                     >
-                      <div className="flex items-center justify-between gap-2 text-xs font-bold text-slate-800">
+                      <div className="flex items-center justify-between gap-2 text-xs font-semibold text-[var(--ink-primary)]">
                         <span className="truncate">{lvl.label}</span>
                         <input
                           id={`lvl-pts-${crit.id}-${lvl.level}`}
@@ -912,7 +919,7 @@ export const RubricBuilder: React.FC<RubricBuilderProps> = ({
                               ),
                             });
                           }}
-                          className="w-11 px-1.5 py-0.5 text-xs font-mono-num font-bold text-slate-900 bg-white border border-slate-300 rounded text-right"
+                          className="ink-input w-11 px-1.5 py-0.5 text-xs font-mono-num font-semibold text-right"
                         />
                       </div>
                       <textarea
@@ -935,7 +942,7 @@ export const RubricBuilder: React.FC<RubricBuilderProps> = ({
                             ),
                           });
                         }}
-                        className="w-full text-xs text-slate-700 border border-slate-200 rounded-lg p-1.5 bg-white focus:outline-none focus:ring-1 focus:ring-blue-900"
+                        className="ink-input w-full text-xs p-1.5"
                       />
                     </div>
                   ))}
@@ -948,11 +955,11 @@ export const RubricBuilder: React.FC<RubricBuilderProps> = ({
         /* RUBRIC VIEWER & LIST */
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
           {/* Left: Rubric List */}
-          <aside className="lg:col-span-4 bg-white border border-slate-200 rounded-2xl p-3.5 space-y-2.5">
-            <div className="flex items-center justify-between text-xs font-mono-num font-bold text-slate-500 px-1">
+          <aside className="lg:col-span-4 folio-sheet p-3.5 space-y-2.5">
+            <div className="flex items-center justify-between text-xs font-mono-num font-semibold text-[var(--ink-muted)] px-1 pb-1.5 border-b border-[var(--ink-rule)]">
               <span className="flex items-center gap-1.5">
-                <BookOpen className="w-3.5 h-3.5 text-blue-900" />
-                {filteredRubrics.length}
+                <BookOpen className="w-3.5 h-3.5 text-[var(--accent-stamp)]" />
+                {filteredRubrics.length} Rubrik
               </span>
             </div>
             <div className="space-y-1.5">
@@ -971,25 +978,25 @@ export const RubricBuilder: React.FC<RubricBuilderProps> = ({
                       setSelectedRubricId(rub.id);
                       setConfirmDeleteRubricId(null);
                     }}
-                    className={`w-full text-left p-3 rounded-xl border transition-colors cursor-pointer ${
+                    className={`w-full text-left p-3 rounded-[4px] border transition-colors cursor-pointer ${
                       isSelected
-                        ? 'bg-slate-100 border-2 border-blue-900 text-slate-900 shadow-2xs'
-                        : 'bg-white border-slate-200 hover:bg-slate-50 text-slate-700'
+                        ? 'bg-[var(--paper-recessed)] border-[var(--ink-primary)] border-l-[3px] border-l-[var(--accent-stamp)] text-[var(--ink-primary)]'
+                        : 'bg-[var(--paper-sheet)] border-[var(--ink-rule)] hover:bg-[var(--paper-hover)] text-[var(--ink-secondary)]'
                     }`}
                   >
-                    <div className="flex items-center justify-between text-[11px] text-slate-500 mb-0.5 font-mono-num">
-                      <span>{rub.criteria.length}</span>
+                    <div className="flex items-center justify-between text-[11px] text-[var(--ink-muted)] mb-1 font-mono-num">
+                      <span>{rub.criteria.length} ölçüt</span>
                       {vCheck.isValid ? (
-                        <span className="font-bold text-slate-700">
+                        <span className="font-semibold text-[var(--ink-primary)]">
                           {isDualBookSpeakingRubric(rub)
                             ? '100+100'
-                            : `${totalRubricPts}`}
+                            : `${totalRubricPts}P`}
                         </span>
                       ) : (
-                        <span className="font-bold text-amber-700">!</span>
+                        <span className="font-semibold text-[var(--accent-ochre)]">!</span>
                       )}
                     </div>
-                    <div className="text-xs font-bold text-slate-900">
+                    <div className="text-xs font-semibold text-[var(--ink-primary)] leading-snug">
                       {rub.title}
                     </div>
                   </button>
@@ -1003,7 +1010,7 @@ export const RubricBuilder: React.FC<RubricBuilderProps> = ({
                       handleSetGradeFilter('11. Sınıf');
                       handleSetSubjectFilter('Türk Dili ve Edebiyatı');
                     }}
-                    className="px-3 py-1.5 rounded-xl bg-blue-900 text-white text-xs font-bold hover:bg-blue-950 cursor-pointer"
+                    className="ink-btn-stamp px-3 py-1.5 text-xs font-semibold cursor-pointer"
                   >
                     11 · Edebiyat
                   </button>
@@ -1013,25 +1020,25 @@ export const RubricBuilder: React.FC<RubricBuilderProps> = ({
           </aside>
 
           {/* Right: Active Rubric Matrix Table */}
-          <div className="lg:col-span-8 bg-white border border-slate-200 rounded-2xl p-5 space-y-4">
+          <div className="lg:col-span-8 folio-sheet p-5 space-y-4">
             {activeRubric ? (
               <>
-                <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 pb-3.5 border-b border-slate-200">
+                <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 pb-3.5 border-b border-[var(--ink-rule)]">
                   <div className="min-w-0">
-                    <div className="text-[11px] text-slate-500 mb-1 flex flex-wrap items-center gap-1.5 font-mono-num">
-                      <span className="px-1.5 py-0.5 rounded bg-blue-50 text-blue-950 border border-blue-200 font-bold">
+                    <div className="text-[11px] text-[var(--ink-muted)] mb-1.5 flex flex-wrap items-center gap-1.5 font-mono-num">
+                      <span className="px-1.5 py-0.5 rounded-[3px] bg-[var(--accent-stamp-soft)] text-[var(--accent-stamp)] border border-[var(--accent-stamp-rule)] font-semibold">
                         {getEffectiveRubricGradeLevel(activeRubric)}
                       </span>
-                      <span className="font-sans font-semibold text-slate-600">
+                      <span className="font-sans font-medium text-[var(--ink-secondary)]">
                         {activeRubric.subject}
                       </span>
                       {deletionImpact && deletionImpact.usedInSessionsCount > 0 && (
-                        <span className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 font-bold">
+                        <span className="px-1.5 py-0.5 rounded-[3px] bg-[var(--paper-recessed)] text-[var(--ink-primary)] border border-[var(--ink-rule)] font-semibold">
                           {deletionImpact.usedInSessionsCount}×
                         </span>
                       )}
                     </div>
-                    <h2 className="text-lg font-extrabold text-slate-900">
+                    <h2 className="font-display text-xl font-semibold text-[var(--ink-primary)] leading-snug">
                       {activeRubric.title}
                     </h2>
                   </div>
@@ -1040,7 +1047,7 @@ export const RubricBuilder: React.FC<RubricBuilderProps> = ({
                     <button
                       type="button"
                       onClick={() => handleStartEdit(activeRubric)}
-                      className="px-3 py-1.5 text-xs font-bold text-white bg-blue-900 rounded-xl hover:bg-blue-950 flex items-center gap-1.5 cursor-pointer"
+                      className="ink-btn-primary px-3 py-1.5 text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
                     >
                       <Edit3 className="w-3.5 h-3.5" />
                       Düzenle
@@ -1049,7 +1056,7 @@ export const RubricBuilder: React.FC<RubricBuilderProps> = ({
                       type="button"
                       onClick={() => handleDuplicateRubric(activeRubric)}
                       aria-label="Çoğalt"
-                      className="w-8 h-8 text-slate-600 bg-white border border-slate-200 rounded-xl hover:bg-slate-50 flex items-center justify-center cursor-pointer"
+                      className="ink-btn-secondary w-8 h-8 flex items-center justify-center cursor-pointer"
                     >
                       <Copy className="w-3.5 h-3.5" />
                     </button>
@@ -1057,7 +1064,7 @@ export const RubricBuilder: React.FC<RubricBuilderProps> = ({
                       type="button"
                       onClick={() => setConfirmDeleteRubricId(activeRubric.id)}
                       aria-label={`${activeRubric.title} sil`}
-                      className="w-8 h-8 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-xl flex items-center justify-center cursor-pointer"
+                      className="w-8 h-8 text-[var(--ink-muted)] hover:text-[var(--accent-carmine)] hover:bg-[var(--accent-carmine-soft)] rounded-[4px] flex items-center justify-center cursor-pointer transition-colors"
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>
@@ -1065,8 +1072,8 @@ export const RubricBuilder: React.FC<RubricBuilderProps> = ({
                 </div>
 
                 {confirmDeleteRubricId === activeRubric.id && (
-                  <div className="bg-amber-50 border border-amber-300 rounded-xl px-4 py-3 flex items-center justify-between gap-3 text-xs">
-                    <span className="font-bold text-amber-950 truncate">
+                  <div className="ink-notice-ochre px-4 py-3 flex items-center justify-between gap-3 text-xs">
+                    <span className="font-semibold truncate">
                       {activeRubric.title}
                     </span>
                     <div className="flex items-center gap-1.5 shrink-0">
@@ -1074,7 +1081,7 @@ export const RubricBuilder: React.FC<RubricBuilderProps> = ({
                         type="button"
                         onClick={() => setConfirmDeleteRubricId(null)}
                         aria-label="İptal"
-                        className="p-1.5 text-slate-600 bg-white border border-slate-300 rounded-lg cursor-pointer"
+                        className="ink-btn-secondary p-1.5 cursor-pointer"
                       >
                         <X className="w-3.5 h-3.5" />
                       </button>
@@ -1090,7 +1097,7 @@ export const RubricBuilder: React.FC<RubricBuilderProps> = ({
                           }
                           setConfirmDeleteRubricId(null);
                         }}
-                        className="px-3 py-1.5 text-xs font-bold text-white bg-red-600 hover:bg-red-700 rounded-lg cursor-pointer"
+                        className="ink-btn-danger px-3 py-1.5 text-xs font-semibold cursor-pointer"
                       >
                         Sil
                       </button>
@@ -1104,15 +1111,15 @@ export const RubricBuilder: React.FC<RubricBuilderProps> = ({
                   return (
                     <div
                       data-testid="rubric-dual-scoring-banner"
-                      className="flex flex-wrap items-center gap-1.5 font-mono-num text-xs font-bold"
+                      className="flex flex-wrap items-center gap-1.5 font-mono-num text-xs font-semibold"
                     >
                       {profileDescription.badges.map((badge) => (
                         <span
                           key={badge.label}
-                          className={`px-2.5 py-1 rounded-lg text-white ${
+                          className={`px-2.5 py-1 rounded-[3px] border ${
                             badge.tone === 'primary'
-                              ? 'bg-blue-900'
-                              : 'bg-emerald-800'
+                              ? 'bg-[var(--ink-primary)] text-[var(--paper-sheet)] border-[var(--ink-primary)]'
+                              : 'bg-[var(--accent-pine)] text-[#FAF6EE] border-[var(--accent-pine)]'
                           }`}
                         >
                           {badge.label}
@@ -1123,22 +1130,22 @@ export const RubricBuilder: React.FC<RubricBuilderProps> = ({
                 })()}
 
                 {/* Rubric Matrix Table */}
-                <div className="border border-slate-200 rounded-xl overflow-x-auto">
+                <div className="border border-[var(--ink-rule)] rounded-[4px] overflow-x-auto">
                   <table className="w-full text-left border-collapse min-w-[680px]">
                     <thead>
-                      <tr className="bg-slate-50 border-b border-slate-200 text-xs font-bold text-slate-700">
-                        <th className="py-2.5 px-3.5 w-44">Ölçüt</th>
+                      <tr className="bg-[var(--paper-recessed)] border-b border-[var(--ink-rule-strong)] text-[11px] font-mono-num uppercase tracking-wider text-[var(--ink-secondary)]">
+                        <th className="py-2.5 px-3.5 w-44 font-semibold">Ölçüt</th>
                         {(activeRubric.criteria[0]?.levels || []).map((lvl) => (
                           <th
                             key={lvl.level}
-                            className="py-2.5 px-3 border-l border-slate-200"
+                            className="py-2.5 px-3 border-l border-[var(--ink-rule)] font-semibold"
                           >
                             {lvl.label}
                           </th>
                         ))}
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-200 text-xs">
+                    <tbody className="divide-y divide-[var(--ink-rule)] text-xs">
                       {activeRubric.criteria.map((crit, idx) => {
                         const critMaxPts = crit.maxPoints ?? crit.weight;
                         const maxLvlPts = Math.max(
@@ -1153,28 +1160,28 @@ export const RubricBuilder: React.FC<RubricBuilderProps> = ({
                           : null;
                         return (
                           <tr key={crit.id} className="align-top">
-                            <td className="py-3 px-3.5 bg-slate-50/50">
+                            <td className="py-3 px-3.5 bg-[var(--paper-recessed)]/45">
                               <div className="flex items-center gap-1.5">
-                                <span className="font-mono-num text-[11px] font-bold text-slate-400">
+                                <span className="font-mono-num text-[11px] font-semibold text-[var(--ink-muted)]">
                                   {String(idx + 1).padStart(2, '0')}
                                 </span>
                                 {isDual && (
                                   <span
-                                    className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${
+                                    className={`px-1.5 py-0.5 rounded-[3px] text-[10px] font-semibold border ${
                                       critSec === 'speaking'
-                                        ? 'bg-emerald-100 text-emerald-900'
-                                        : 'bg-blue-100 text-blue-900'
+                                        ? 'bg-[var(--accent-pine-soft)] text-[var(--accent-pine)] border-[var(--accent-pine-rule)]'
+                                        : 'bg-[var(--accent-stamp-soft)] text-[var(--accent-stamp)] border-[var(--accent-stamp-rule)]'
                                     }`}
                                   >
                                     {critSec === 'speaking' ? 'Konuşma' : 'Kitap'}
                                   </span>
                                 )}
                               </div>
-                              <div className="font-bold text-slate-900 text-xs mt-1">
+                              <div className="font-semibold text-[var(--ink-primary)] text-xs mt-1">
                                 {crit.title}
                               </div>
-                              <div className="font-mono-num text-[11px] font-bold text-blue-900 mt-1">
-                                {critMaxPts}
+                              <div className="font-mono-num text-[11px] font-semibold text-[var(--accent-stamp)] mt-1">
+                                {critMaxPts} P
                               </div>
                             </td>
                             {crit.levels.map((lvl) => {
@@ -1184,10 +1191,10 @@ export const RubricBuilder: React.FC<RubricBuilderProps> = ({
                               return (
                                 <td
                                   key={lvl.level}
-                                  className="py-3 px-3 text-slate-600 leading-relaxed border-l border-slate-100"
+                                  className="py-3 px-3 text-[var(--ink-secondary)] leading-relaxed border-l border-[var(--ink-rule)]"
                                 >
                                   <div className="mb-1">
-                                    <span className="font-mono-num text-[11px] font-bold text-slate-800">
+                                    <span className="font-mono-num text-[11px] font-semibold text-[var(--ink-primary)]">
                                       {isThreeLevel ? earnedPts : lvl.points}
                                     </span>
                                   </div>
@@ -1210,7 +1217,7 @@ export const RubricBuilder: React.FC<RubricBuilderProps> = ({
                     handleSetGradeFilter('11. Sınıf');
                     handleSetSubjectFilter('Türk Dili ve Edebiyatı');
                   }}
-                  className="px-4 py-2 text-xs font-bold text-white bg-blue-900 hover:bg-blue-950 rounded-xl inline-flex items-center gap-1.5 cursor-pointer"
+                  className="ink-btn-primary px-4 py-2 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                 >
                   <BookOpen className="w-3.5 h-3.5" />
                   11 · Edebiyat
@@ -1218,7 +1225,7 @@ export const RubricBuilder: React.FC<RubricBuilderProps> = ({
                 <button
                   type="button"
                   onClick={handleStartCreateNew}
-                  className="px-4 py-2 text-xs font-bold text-slate-800 bg-slate-100 hover:bg-slate-200 rounded-xl inline-flex items-center gap-1.5 cursor-pointer"
+                  className="ink-btn-secondary px-4 py-2 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   Rubrik

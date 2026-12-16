@@ -52,25 +52,25 @@ export const MatrixEvaluationView: React.FC<MatrixEvaluationViewProps> = ({
 
   return (
     <div className="w-full px-3 sm:px-5 py-2">
-      <div className="bg-white border border-slate-300 rounded-xl overflow-hidden flex flex-col h-[calc(100vh-76px)] min-h-[500px] shadow-xs">
-        <div className="px-3.5 py-2 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 shrink-0">
-          <div className="flex flex-wrap items-center gap-2">
+      <div className="folio-sheet overflow-hidden flex flex-col h-[calc(100vh-76px)] min-h-[500px]">
+        <div className="px-3.5 py-2.5 bg-[var(--paper-recessed)]/55 border-b border-[var(--ink-rule)] flex flex-wrap items-center justify-between gap-2 shrink-0">
+          <div className="flex flex-wrap items-center gap-2.5">
             <button
               type="button"
               onClick={exitFastMode}
               aria-label="Geri"
-              className="w-9 h-9 rounded-xl bg-blue-900 text-white hover:bg-blue-950 flex items-center justify-center cursor-pointer shadow-2xs"
+              className="w-9 h-9 ink-btn-primary flex items-center justify-center cursor-pointer"
             >
               <ArrowLeft className="w-4 h-4" />
             </button>
-            <h2 className="text-sm font-bold text-slate-900 truncate max-w-xs sm:max-w-md">
+            <h2 className="font-display text-base font-semibold text-[var(--ink-primary)] truncate max-w-xs sm:max-w-md">
               {activeClassroom ? `${activeClassroom.name} · ` : ''}
               {activeRubric.title}
             </h2>
             {sessionClassrooms.length > 1 && (
               <div
                 data-testid="matrix-view-class-switcher"
-                className="flex items-center gap-1 bg-white border border-slate-300 rounded-lg p-0.5"
+                className="ink-segment-track flex items-center gap-0.5"
               >
                 {sessionClassrooms.map((cls) => {
                   const isSelectedCls = activeClassroom?.id === cls.id;
@@ -80,10 +80,8 @@ export const MatrixEvaluationView: React.FC<MatrixEvaluationViewProps> = ({
                       type="button"
                       data-testid={`matrix-class-tab-${cls.id}`}
                       onClick={() => selectSessionClassroom(cls.id)}
-                      className={`px-2.5 py-1 rounded-md text-xs font-bold transition-colors cursor-pointer ${
-                        isSelectedCls
-                          ? 'bg-blue-900 text-white'
-                          : 'text-slate-700 hover:bg-slate-100'
+                      className={`px-2.5 py-1 text-xs font-semibold transition-colors cursor-pointer ${
+                        isSelectedCls ? 'ink-segment-active' : 'ink-segment-idle'
                       }`}
                     >
                       {cls.name}
@@ -97,9 +95,9 @@ export const MatrixEvaluationView: React.FC<MatrixEvaluationViewProps> = ({
           <div className="flex flex-wrap items-center gap-2">
             {distributeControl}
             {currentCriterion && (
-              <div className="flex items-center gap-1 bg-white border border-slate-300 rounded-xl px-2 py-1">
-                <Zap className="w-3.5 h-3.5 text-blue-900 shrink-0" />
-                <span className="font-mono-num text-[11px] font-bold text-slate-600 mr-0.5">
+              <div className="flex items-center gap-1 bg-[var(--paper-sheet)] border border-[var(--ink-rule)] rounded-[4px] px-2 py-1">
+                <Zap className="w-3.5 h-3.5 text-[var(--accent-stamp)] shrink-0" />
+                <span className="font-mono-num text-[11px] font-semibold text-[var(--ink-muted)] mr-0.5">
                   {String(safeCriterionIdx + 1).padStart(2, '0')}
                 </span>
                 {currentCriterion.levels.map((lvl) => {
@@ -121,7 +119,7 @@ export const MatrixEvaluationView: React.FC<MatrixEvaluationViewProps> = ({
                           true
                         )
                       }
-                      className={`px-2 py-0.5 text-[11px] font-mono-num font-bold rounded border transition-colors cursor-pointer ${theme.compactUnselected}`}
+                      className={`px-2 py-0.5 text-[11px] font-mono-num font-bold rounded-[3px] border transition-colors cursor-pointer ${theme.compactUnselected}`}
                     >
                       {isThreeLevel ? lvl.label : lvl.points}
                     </button>
@@ -136,49 +134,49 @@ export const MatrixEvaluationView: React.FC<MatrixEvaluationViewProps> = ({
 
         <div className="flex-1 overflow-auto">
           <table className="w-full text-left border-collapse min-w-[820px]">
-            <thead className="sticky top-0 z-20 bg-slate-100 border-b border-slate-200 text-xs font-semibold text-slate-700">
+            <thead className="sticky top-0 z-20 bg-[var(--paper-recessed)] border-b border-[var(--ink-rule-strong)] text-xs font-semibold text-[var(--ink-secondary)]">
               <tr>
-                <th className="py-2.5 px-3 w-52 sticky left-0 bg-slate-100 z-20 border-r border-slate-200">
+                <th className="py-2.5 px-3 w-52 sticky left-0 bg-[var(--paper-recessed)] z-20 border-r border-[var(--ink-rule)]">
                   Öğrenci
                 </th>
                 {activeRubric.criteria.map((c, idx) => (
                   <th
                     key={c.id}
                     onClick={() => selectCell(selectedStudentId, idx)}
-                    className={`py-2 px-2.5 border-r border-slate-200 cursor-pointer transition-colors ${
+                    className={`py-2 px-2.5 min-w-[164px] border-r border-[var(--ink-rule)] cursor-pointer transition-colors ${
                       idx === safeCriterionIdx
-                        ? 'bg-blue-50 text-blue-950 border-b-2 border-b-blue-900'
-                        : 'hover:bg-slate-200/60'
+                        ? 'bg-[var(--accent-stamp-soft)] text-[var(--ink-primary)] border-b-2 border-b-[var(--accent-stamp)]'
+                        : 'hover:bg-[var(--paper-hover)]'
                     }`}
                   >
-                    <div className="flex items-center justify-between gap-1 text-[10px] font-mono-num text-slate-500">
+                    <div className="flex items-center justify-between gap-1 text-[10px] font-mono-num text-[var(--ink-muted)]">
                       <span>{String(idx + 1).padStart(2, '0')}</span>
-                      <span className="font-bold text-slate-800">
+                      <span className="font-bold text-[var(--ink-primary)]">
                         {c.maxPoints ?? c.weight}
                       </span>
                     </div>
-                    <div className="text-slate-900 font-bold text-xs line-clamp-1">
+                    <div className="text-[var(--ink-primary)] font-semibold text-xs line-clamp-1">
                       {c.title}
                     </div>
                   </th>
                 ))}
                 {isDualRubric ? (
                   <>
-                    <th className="py-2.5 px-3 w-20 text-right bg-slate-100 border-r border-slate-200">
+                    <th className="py-2.5 px-3 w-20 text-right bg-[var(--paper-recessed)] border-r border-[var(--ink-rule)]">
                       Kitap
                     </th>
-                    <th className="py-2.5 px-3 w-20 text-right bg-slate-100">
+                    <th className="py-2.5 px-3 w-20 text-right bg-[var(--paper-recessed)]">
                       Konuşma
                     </th>
                   </>
                 ) : (
-                  <th className="py-2.5 px-3 w-20 text-right bg-slate-100">
+                  <th className="py-2.5 px-3 w-20 text-right bg-[var(--paper-recessed)]">
                     Puan
                   </th>
                 )}
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-200 text-xs">
+            <tbody className="divide-y divide-[var(--ink-rule)] text-xs">
               {classStudents.map((stu) => {
                 const ev = activeSession.evaluations[stu.id];
                 const breakdown = getStudentBreakdown(stu.id);
@@ -193,24 +191,26 @@ export const MatrixEvaluationView: React.FC<MatrixEvaluationViewProps> = ({
                     key={stu.id}
                     className={`transition-colors ${
                       isActiveRow
-                        ? 'bg-blue-50/40'
+                        ? 'bg-[var(--accent-stamp-soft)]/50'
                         : calc.isComplete
-                        ? 'bg-slate-50/60 hover:bg-slate-100/60'
-                        : 'hover:bg-slate-50/70'
+                        ? 'bg-[var(--paper-recessed)]/35 hover:bg-[var(--paper-hover)]'
+                        : 'bg-[var(--paper-sheet)] hover:bg-[var(--paper-hover)]'
                     }`}
                   >
                     <td
                       onClick={() => selectCell(stu.id, safeCriterionIdx)}
-                      className={`py-2 px-3 sticky left-0 z-10 border-r border-slate-200 cursor-pointer ${
-                        isActiveRow ? 'bg-blue-50/80' : 'bg-white'
+                      className={`py-2 px-3 sticky left-0 z-10 border-r border-[var(--ink-rule)] cursor-pointer ${
+                        isActiveRow
+                          ? 'bg-[var(--paper-recessed)]'
+                          : 'bg-[var(--paper-sheet)]'
                       }`}
                     >
                       <div className="flex items-center justify-between gap-1.5">
                         <div className="truncate">
-                          <span className="font-mono-num text-[11px] font-bold text-slate-400 mr-1">
+                          <span className="font-mono-num text-[11px] font-semibold text-[var(--ink-muted)] mr-1.5">
                             #{stu.studentNumber}
                           </span>
-                          <span className="font-semibold text-slate-900">
+                          <span className="font-semibold text-[var(--ink-primary)]">
                             {stu.fullName}
                           </span>
                         </div>
@@ -224,19 +224,19 @@ export const MatrixEvaluationView: React.FC<MatrixEvaluationViewProps> = ({
                               }}
                               data-testid="low-score-observation-reminder"
                               aria-label="Uyarı"
-                              className="inline-flex items-center justify-center w-6 h-6 rounded bg-amber-100 text-amber-800 border border-amber-300 cursor-pointer"
+                              className="inline-flex items-center justify-center w-6 h-6 ink-notice-ochre cursor-pointer"
                             >
                               <AlertTriangle className="w-3 h-3" />
                             </button>
                           )}
                           {activeSource === 'group' &&
                             calc.completedCriteriaCount > 0 && (
-                              <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-slate-700 border border-slate-300">
+                              <span className="px-1.5 py-0.5 rounded-[2px] text-[10px] font-bold bg-[var(--paper-recessed)] text-[var(--ink-secondary)] border border-[var(--ink-rule)]">
                                 G
                               </span>
                             )}
                           {calc.isComplete && (
-                            <span className="inline-flex items-center justify-center w-5 h-5 rounded bg-slate-700 text-white">
+                            <span className="inline-flex items-center justify-center w-5 h-5 rounded-[2px] bg-[var(--accent-pine)] text-[#FAF6EE]">
                               <Check className="w-3 h-3" />
                             </span>
                           )}
@@ -248,10 +248,10 @@ export const MatrixEvaluationView: React.FC<MatrixEvaluationViewProps> = ({
                             }}
                             data-testid={`matrix-quick-note-icon-${stu.id}`}
                             aria-label={`${stu.fullName} not`}
-                            className={`p-1 rounded border transition-colors cursor-pointer relative ${
+                            className={`p-1 rounded-[3px] border transition-colors cursor-pointer relative ${
                               hasStudentObservationData(ev)
-                                ? 'bg-slate-800 text-white border-slate-900 hover:bg-slate-900'
-                                : 'bg-white text-slate-500 border-slate-200 hover:border-blue-900 hover:text-blue-900'
+                                ? 'bg-[var(--ink-primary)] text-[var(--paper-sheet)] border-[var(--ink-primary)]'
+                                : 'bg-[var(--paper-sheet)] text-[var(--ink-muted)] border-[var(--ink-rule)] hover:border-[var(--accent-stamp)] hover:text-[var(--accent-stamp)]'
                             }`}
                           >
                             <MessageSquare className="w-3 h-3" />
@@ -277,17 +277,17 @@ export const MatrixEvaluationView: React.FC<MatrixEvaluationViewProps> = ({
                         <td
                           key={c.id}
                           onClick={() => selectCell(stu.id, colIdx)}
-                          className={`py-1.5 px-2 border-r border-slate-100 ${
+                          className={`py-1.5 px-2 border-r border-[var(--ink-rule-soft)] ${
                             isTargetCell
-                              ? 'ring-2 ring-inset ring-blue-900 bg-blue-50/40'
+                              ? 'ring-2 ring-inset ring-[var(--accent-stamp)] bg-[var(--accent-stamp-soft)]/50'
                               : hasScore
-                              ? 'bg-emerald-50'
+                              ? 'bg-[var(--accent-pine-soft)]/55'
                               : ''
                           }`}
                         >
                           <div className="flex items-center gap-1">
                             {hasDirect && (
-                              <span className="px-1.5 py-1 rounded bg-blue-900 text-white font-mono-num text-[11px] font-bold shrink-0">
+                              <span className="px-1.5 py-1 rounded-[3px] bg-[var(--ink-primary)] text-[var(--paper-sheet)] font-mono-num text-[11px] font-bold shrink-0">
                                 {directPoints}
                               </span>
                             )}
@@ -311,9 +311,9 @@ export const MatrixEvaluationView: React.FC<MatrixEvaluationViewProps> = ({
                                       lvl.points
                                     );
                                   }}
-                                  className={`flex-1 py-1 px-1 rounded font-mono-num text-[11px] font-bold transition-all cursor-pointer min-h-[28px] border ${
+                                  className={`flex-1 min-w-[26px] py-1 px-1 rounded-[3px] font-mono-num text-[11px] font-bold transition-all cursor-pointer min-h-[28px] border ${
                                     active
-                                      ? 'bg-emerald-700 text-white font-bold shadow-xs'
+                                      ? 'bg-[var(--accent-pine)] text-[#FAF6EE] border-[var(--accent-pine)]'
                                       : lvlTheme.compactUnselected
                                   }`}
                                 >
@@ -328,39 +328,39 @@ export const MatrixEvaluationView: React.FC<MatrixEvaluationViewProps> = ({
 
                     {calc.dualResult ? (
                       <>
-                        <td className="py-2 px-3 text-right font-mono-num border-r border-slate-100">
+                        <td className="py-2 px-3 text-right font-mono-num border-r border-[var(--ink-rule-soft)]">
                           {calc.dualResult.isBookPresentationComplete &&
                           calc.dualResult.finalBookPresentationScoreOutOf100 !==
                             null ? (
-                            <span className="font-bold text-white bg-blue-900 px-2 py-0.5 rounded">
+                            <span className="font-bold text-[#FAF6EE] bg-[var(--accent-stamp)] px-2 py-0.5 rounded-[3px]">
                               {
                                 calc.dualResult
                                   .finalBookPresentationScoreOutOf100
                               }
                             </span>
                           ) : calc.completedCriteriaCount > 0 ? (
-                            <span className="text-[11px] font-semibold text-slate-600">
+                            <span className="text-[11px] font-semibold text-[var(--ink-secondary)]">
                               {calc.completedCriteriaCount}/
                               {calc.totalCriteriaCount}
                             </span>
                           ) : (
-                            <span className="text-slate-300">—</span>
+                            <span className="text-[var(--ink-faint)]">—</span>
                           )}
                         </td>
                         <td className="py-2 px-3 text-right font-mono-num">
                           {calc.dualResult.isSpeakingComplete &&
                           calc.dualResult.finalSpeakingScoreOutOf100 !==
                             null ? (
-                            <span className="font-bold text-white bg-slate-900 px-2 py-0.5 rounded">
+                            <span className="font-bold text-[var(--paper-sheet)] bg-[var(--ink-primary)] px-2 py-0.5 rounded-[3px]">
                               {calc.dualResult.finalSpeakingScoreOutOf100}
                             </span>
                           ) : calc.dualResult.completedSpeakingCount > 0 ? (
-                            <span className="text-[11px] font-semibold text-slate-600">
+                            <span className="text-[11px] font-semibold text-[var(--ink-secondary)]">
                               {calc.dualResult.completedSpeakingCount}/
                               {calc.dualResult.totalSpeakingCount}
                             </span>
                           ) : (
-                            <span className="text-slate-300">—</span>
+                            <span className="text-[var(--ink-faint)]">—</span>
                           )}
                         </td>
                       </>
@@ -368,16 +368,16 @@ export const MatrixEvaluationView: React.FC<MatrixEvaluationViewProps> = ({
                       <td className="py-2 px-3 text-right font-mono-num">
                         {calc.isComplete &&
                         calc.finalScoreOutOf100 !== null ? (
-                          <span className="font-bold text-white bg-blue-900 px-2 py-0.5 rounded">
+                          <span className="font-bold text-[var(--paper-sheet)] bg-[var(--ink-primary)] px-2 py-0.5 rounded-[3px]">
                             {calc.finalScoreOutOf100}
                           </span>
                         ) : calc.completedCriteriaCount > 0 ? (
-                          <span className="text-[11px] font-semibold text-slate-600">
+                          <span className="text-[11px] font-semibold text-[var(--ink-secondary)]">
                             {calc.completedCriteriaCount}/
                             {calc.totalCriteriaCount}
                           </span>
                         ) : (
-                          <span className="text-slate-300">—</span>
+                          <span className="text-[var(--ink-faint)]">—</span>
                         )}
                       </td>
                     )}

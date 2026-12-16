@@ -101,21 +101,21 @@ export const FastEvaluationView: React.FC<FastEvaluationViewProps> = ({
         {statusAnnouncement}
       </div>
 
-      <div className="bg-white border border-slate-300 rounded-2xl p-3 flex flex-col h-[calc(100dvh-76px)] min-h-0 overflow-hidden shadow-xs">
+      <div className="folio-sheet p-3 sm:p-4 flex flex-col h-[calc(100dvh-76px)] min-h-0 overflow-hidden">
         {/* Compact Top Bar */}
-        <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 mb-2.5 border-b border-slate-200 shrink-0">
+        <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 mb-2.5 border-b border-[var(--ink-rule)] shrink-0">
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={exitFastMode}
               aria-label="Geri"
-              className="w-9 h-9 rounded-xl bg-blue-900 text-white hover:bg-blue-950 flex items-center justify-center cursor-pointer"
+              className="w-9 h-9 ink-btn-primary flex items-center justify-center cursor-pointer"
             >
               <ArrowLeft className="w-4 h-4" />
             </button>
             <div className="flex items-center gap-1.5">
-              <Zap className="w-4 h-4 text-blue-900 shrink-0" />
-              <h1 className="text-sm font-bold text-slate-900">
+              <Zap className="w-4 h-4 text-[var(--accent-stamp)] shrink-0" />
+              <h1 className="font-display text-base font-semibold text-[var(--ink-primary)]">
                 {activeClassroom?.name || 'Hızlı'}
               </h1>
             </div>
@@ -123,7 +123,7 @@ export const FastEvaluationView: React.FC<FastEvaluationViewProps> = ({
             {sessionClassrooms.length > 1 && (
               <div
                 data-testid="fast-view-class-switcher"
-                className="flex items-center gap-1 bg-slate-100 border border-slate-300 rounded-xl p-0.5"
+                className="ink-segment-track flex items-center gap-0.5"
               >
                 {sessionClassrooms.map((cls) => {
                   const isSelectedCls = activeClassroom?.id === cls.id;
@@ -133,10 +133,8 @@ export const FastEvaluationView: React.FC<FastEvaluationViewProps> = ({
                       type="button"
                       data-testid={`fast-class-tab-${cls.id}`}
                       onClick={() => selectSessionClassroom(cls.id)}
-                      className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
-                        isSelectedCls
-                          ? 'bg-blue-900 text-white'
-                          : 'text-slate-700 hover:bg-white'
+                      className={`px-2.5 py-1 text-xs font-semibold transition-colors cursor-pointer ${
+                        isSelectedCls ? 'ink-segment-active' : 'ink-segment-idle'
                       }`}
                     >
                       {cls.name}
@@ -154,7 +152,7 @@ export const FastEvaluationView: React.FC<FastEvaluationViewProps> = ({
               aria-label="Rubrik"
               value={activeRubric.id}
               onChange={(e) => changeSessionRubric(e.target.value)}
-              className="px-2.5 py-1.5 text-xs font-semibold text-slate-800 bg-slate-100 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-900 cursor-pointer max-w-[260px] truncate"
+              className="ink-input px-2.5 py-1.5 text-xs font-semibold cursor-pointer max-w-[260px] truncate"
             >
               {availableSessionRubrics.map((r) => (
                 <option key={r.id} value={r.id}>
@@ -174,10 +172,8 @@ export const FastEvaluationView: React.FC<FastEvaluationViewProps> = ({
               type="button"
               onClick={togglePrecisionScoringMode}
               aria-pressed={precisionScoringMode}
-              className={`px-2.5 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 border cursor-pointer transition-colors ${
-                precisionScoringMode
-                  ? 'bg-blue-900 text-white border-blue-950'
-                  : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
+              className={`px-2.5 py-1.5 text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition-colors ${
+                precisionScoringMode ? 'ink-btn-primary' : 'ink-btn-secondary'
               }`}
             >
               <Sliders className="w-3.5 h-3.5" />
@@ -188,10 +184,8 @@ export const FastEvaluationView: React.FC<FastEvaluationViewProps> = ({
               type="button"
               onClick={toggleAutoAdvanceStudent}
               aria-pressed={autoAdvanceStudent}
-              className={`px-2.5 py-1.5 rounded-xl text-xs font-bold border cursor-pointer transition-colors flex items-center gap-1.5 ${
-                autoAdvanceStudent
-                  ? 'bg-slate-800 text-white border-slate-900'
-                  : 'bg-slate-100 text-slate-600 border-slate-300'
+              className={`px-2.5 py-1.5 text-xs font-semibold cursor-pointer transition-colors flex items-center gap-1.5 ${
+                autoAdvanceStudent ? 'ink-btn-primary' : 'ink-btn-secondary'
               }`}
             >
               <FastForward className="w-3.5 h-3.5" />
@@ -201,9 +195,9 @@ export const FastEvaluationView: React.FC<FastEvaluationViewProps> = ({
             <button
               type="button"
               onClick={openMatrixView}
-              className="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-800 border border-slate-300 hover:bg-slate-200 flex items-center gap-1.5 cursor-pointer"
+              className="ink-btn-secondary px-2.5 py-1.5 text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
             >
-              <Table className="w-3.5 h-3.5 text-slate-700" />
+              <Table className="w-3.5 h-3.5 text-[var(--ink-secondary)]" />
               <span>Matris</span>
             </button>
 
@@ -214,7 +208,7 @@ export const FastEvaluationView: React.FC<FastEvaluationViewProps> = ({
         {pendingRubricChange && (
           <div
             role="alert"
-            className="mb-2 px-3 py-2 rounded-xl bg-amber-50 border border-amber-300 text-amber-950 flex flex-wrap items-center justify-between gap-2 shrink-0 text-xs"
+            className="mb-2.5 px-3 py-2 ink-notice-ochre flex flex-wrap items-center justify-between gap-2 shrink-0 text-xs"
           >
             <span className="font-bold truncate">
               {pendingRubricChange.targetRubric.title}
@@ -225,7 +219,7 @@ export const FastEvaluationView: React.FC<FastEvaluationViewProps> = ({
                 onClick={() =>
                   createNewSessionWithRubric(pendingRubricChange.targetRubric)
                 }
-                className="px-2.5 py-1 rounded-lg bg-blue-900 text-white font-bold hover:bg-blue-950 cursor-pointer"
+                className="ink-btn-stamp px-2.5 py-1 font-semibold cursor-pointer"
               >
                 Yeni
               </button>
@@ -234,7 +228,7 @@ export const FastEvaluationView: React.FC<FastEvaluationViewProps> = ({
                 onClick={() =>
                   confirmResetAndChangeRubric(pendingRubricChange.targetRubric)
                 }
-                className="px-2.5 py-1 rounded-lg bg-white border border-amber-400 text-amber-950 font-semibold hover:bg-amber-100 cursor-pointer"
+                className="ink-btn-secondary px-2.5 py-1 font-semibold cursor-pointer"
               >
                 Sıfırla
               </button>
@@ -242,7 +236,7 @@ export const FastEvaluationView: React.FC<FastEvaluationViewProps> = ({
                 type="button"
                 onClick={dismissPendingRubricChange}
                 aria-label="İptal"
-                className="p-1 text-slate-700 hover:bg-amber-100 rounded-lg cursor-pointer"
+                className="p-1 text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] rounded-[3px] cursor-pointer"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
@@ -250,14 +244,14 @@ export const FastEvaluationView: React.FC<FastEvaluationViewProps> = ({
           </div>
         )}
 
-        <div className="grid grid-cols-12 gap-3 flex-1 min-h-0 overflow-hidden">
+        <div className="grid grid-cols-12 gap-3.5 flex-1 min-h-0 overflow-hidden">
           {/* Left Column: Student Roster */}
-          <div className="col-span-4 lg:col-span-3 flex flex-col min-h-0 border-r border-slate-200 pr-2.5">
-            <div className="flex items-center justify-between pb-1.5 mb-1.5 border-b border-slate-100 shrink-0 font-mono-num text-xs font-bold text-slate-600">
+          <div className="col-span-4 lg:col-span-3 flex flex-col min-h-0 border-r border-[var(--ink-rule)] pr-3">
+            <div className="flex items-center justify-between pb-1.5 mb-1.5 border-b border-[var(--ink-rule-soft)] shrink-0 font-mono-num text-xs font-semibold text-[var(--ink-muted)]">
               <span>{progressStats.fullyEvaluatedCount}/{classStudents.length}</span>
             </div>
 
-            <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain space-y-1 pr-0.5 pb-4">
+            <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain divide-y divide-[var(--ink-rule-soft)] pr-0.5 pb-4">
               {classStudents.map((stu) => {
                 const ev = activeSession.evaluations[stu.id];
                 const calc = getStudentBreakdown(stu.id).effectiveCalc;
@@ -269,14 +263,14 @@ export const FastEvaluationView: React.FC<FastEvaluationViewProps> = ({
                   <div
                     key={stu.id}
                     data-testid={`fast-student-card-${stu.id}`}
-                    className={`w-full rounded-xl border transition-all flex items-center gap-1 pr-1.5 h-[52px] ${
+                    className={`w-full transition-colors flex items-center gap-1 pr-1.5 h-[52px] border-l-2 ${
                       isSelected
-                        ? 'bg-blue-900 border-blue-950 text-white shadow-xs'
+                        ? 'bg-[var(--ink-primary)] text-[var(--paper-sheet)] border-l-[var(--accent-stamp)]'
                         : calc.isComplete
-                        ? 'bg-slate-100 border-slate-300 text-slate-900 hover:bg-slate-200/70'
+                        ? 'bg-[var(--paper-recessed)]/55 text-[var(--ink-primary)] border-l-[var(--accent-pine)] hover:bg-[var(--paper-hover)]'
                         : calc.completedCriteriaCount > 0
-                        ? 'bg-slate-50 border-slate-300 text-slate-900 hover:bg-slate-100'
-                        : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
+                        ? 'bg-[var(--paper-sheet)] text-[var(--ink-primary)] border-l-[var(--accent-ochre)] hover:bg-[var(--paper-hover)]'
+                        : 'bg-[var(--paper-sheet)] text-[var(--ink-secondary)] border-l-transparent hover:bg-[var(--paper-hover)]'
                     }`}
                   >
                     <button
@@ -289,20 +283,24 @@ export const FastEvaluationView: React.FC<FastEvaluationViewProps> = ({
                     >
                       <div className="flex items-center gap-1.5 w-full min-w-0">
                         <span
-                          className={`font-mono-num text-[11px] font-bold shrink-0 ${
-                            isSelected ? 'text-blue-200' : 'text-slate-400'
+                          className={`font-mono-num text-[11px] font-semibold shrink-0 ${
+                            isSelected
+                              ? 'text-[var(--paper-recessed)]/75'
+                              : 'text-[var(--ink-muted)]'
                           }`}
                         >
                           #{stu.studentNumber}
                         </span>
-                        <span className="min-w-0 text-xs font-bold truncate">
+                        <span className="min-w-0 text-xs font-semibold truncate">
                           {stu.fullName}
                         </span>
                       </div>
 
                       <div
                         className={`w-full truncate text-[10px] font-mono-num font-semibold ${
-                          isSelected ? 'text-blue-100' : 'text-slate-500'
+                          isSelected
+                            ? 'text-[var(--paper-recessed)]/80'
+                            : 'text-[var(--ink-muted)]'
                         }`}
                       >
                         {calc.completedCriteriaCount}/{calc.totalCriteriaCount}
@@ -327,21 +325,21 @@ export const FastEvaluationView: React.FC<FastEvaluationViewProps> = ({
                       }}
                       data-testid={`fast-quick-note-icon-${stu.id}`}
                       aria-label={`${stu.fullName} not`}
-                      className={`shrink-0 p-1.5 rounded-lg border transition-colors cursor-pointer flex items-center justify-center relative ${
+                      className={`shrink-0 p-1.5 rounded-[3px] border transition-colors cursor-pointer flex items-center justify-center relative ${
                         isSelected
                           ? hasObsData
-                            ? 'bg-white text-blue-950 border-white hover:bg-slate-100'
-                            : 'bg-blue-800 text-blue-100 border-blue-700 hover:bg-blue-950'
+                            ? 'bg-[var(--paper-sheet)] text-[var(--ink-primary)] border-[var(--paper-sheet)]'
+                            : 'bg-transparent text-[var(--paper-sheet)]/80 border-[var(--paper-sheet)]/30 hover:border-[var(--paper-sheet)]'
                           : hasObsData
-                          ? 'bg-slate-800 text-white border-slate-900 hover:bg-slate-900'
+                          ? 'bg-[var(--ink-primary)] text-[var(--paper-sheet)] border-[var(--ink-primary)]'
                           : lowScoreRem.shouldRemind
-                          ? 'bg-amber-100 text-amber-950 border-amber-300'
-                          : 'bg-white text-slate-500 border-slate-200 hover:border-blue-900 hover:text-blue-900'
+                          ? 'ink-notice-ochre'
+                          : 'bg-[var(--paper-sheet)] text-[var(--ink-muted)] border-[var(--ink-rule)] hover:border-[var(--accent-stamp)] hover:text-[var(--accent-stamp)]'
                       }`}
                     >
                       <MessageSquare className="w-3 h-3" />
                       {hasObsData && (
-                        <span className="w-1.5 h-1.5 rounded-full bg-blue-400 absolute -top-0.5 -right-0.5" />
+                        <span className="w-1.5 h-1.5 rounded-[1px] bg-[var(--accent-stamp)] absolute -top-0.5 -right-0.5" />
                       )}
                     </button>
                   </div>
@@ -354,12 +352,12 @@ export const FastEvaluationView: React.FC<FastEvaluationViewProps> = ({
           <div className="col-span-8 lg:col-span-9 flex flex-col min-h-0 overflow-hidden">
             {selectedStudent && currentScoreCalc ? (
               <>
-                <div className="flex flex-wrap items-center justify-between gap-2 pb-2 mb-2 border-b border-slate-200 shrink-0">
+                <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 mb-2.5 border-b border-[var(--ink-rule)] shrink-0">
                   <div className="flex items-center gap-2 min-w-0">
-                    <span className="font-mono-num text-xs font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-600">
+                    <span className="font-mono-num text-xs font-semibold px-1.5 py-0.5 rounded-[3px] bg-[var(--paper-recessed)] text-[var(--ink-secondary)]">
                       #{selectedStudent.studentNumber}
                     </span>
-                    <h2 className="text-base font-bold text-slate-900 truncate">
+                    <h2 className="font-display text-lg font-semibold text-[var(--ink-primary)] truncate">
                       {selectedStudent.fullName}
                     </h2>
                     {deductSummary ? (
@@ -375,7 +373,7 @@ export const FastEvaluationView: React.FC<FastEvaluationViewProps> = ({
                           variant="badges"
                         />
                       ) : (
-                        <span className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-bold bg-slate-100 text-slate-800 border border-slate-300 font-mono-num">
+                        <span className="inline-flex items-center px-2 py-0.5 rounded-[3px] text-xs font-bold bg-[var(--paper-recessed)] text-[var(--ink-primary)] border border-[var(--ink-rule-strong)] font-mono-num">
                           {deductSummary.displayScoreOutOf100}/100
                         </span>
                       )
@@ -390,12 +388,12 @@ export const FastEvaluationView: React.FC<FastEvaluationViewProps> = ({
                       />
                     ) : currentScoreCalc.isComplete &&
                       currentScoreCalc.finalScoreOutOf100 !== null ? (
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-bold bg-blue-900 text-white font-mono-num">
-                        <Check className="w-3 h-3 text-blue-200 stroke-[2.5]" />
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[3px] text-xs font-bold bg-[var(--accent-pine)] text-[#FAF6EE] font-mono-num">
+                        <Check className="w-3 h-3 stroke-[2.5]" />
                         {currentScoreCalc.finalScoreOutOf100}
                       </span>
                     ) : currentScoreCalc.completedCriteriaCount > 0 ? (
-                      <span className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-bold bg-slate-100 text-slate-700 border border-slate-300 font-mono-num">
+                      <span className="inline-flex items-center px-2 py-0.5 rounded-[3px] text-xs font-semibold bg-[var(--paper-recessed)] text-[var(--ink-secondary)] border border-[var(--ink-rule)] font-mono-num">
                         {currentScoreCalc.provisionalScoreOutOf100} ({currentScoreCalc.completedCriteriaCount}/{currentScoreCalc.totalCriteriaCount})
                       </span>
                     ) : null}
@@ -406,9 +404,9 @@ export const FastEvaluationView: React.FC<FastEvaluationViewProps> = ({
                         onClick={() => openQuickNoteModal(selectedStudent.id)}
                         data-testid="low-score-observation-reminder"
                         aria-label="Not ekle"
-                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-mono-num font-bold bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 cursor-pointer"
+                        className="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-mono-num font-bold ink-notice-ochre cursor-pointer"
                       >
-                        <AlertTriangle className="w-3.5 h-3.5 text-amber-700 shrink-0" />
+                        <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
                         <span>{activeLowScoreRem.consecutiveCount}×</span>
                       </button>
                     )}
@@ -420,10 +418,10 @@ export const FastEvaluationView: React.FC<FastEvaluationViewProps> = ({
                       onClick={() => openQuickNoteModal(selectedStudent.id)}
                       data-testid="fast-active-student-quick-note-btn"
                       aria-label="Not"
-                      className={`px-2.5 py-1 rounded-lg border text-xs font-bold flex items-center gap-1 cursor-pointer transition-colors ${
+                      className={`px-2.5 py-1 text-xs font-semibold flex items-center gap-1 cursor-pointer transition-colors ${
                         hasStudentObservationData(currentStudentEval)
-                          ? 'bg-slate-800 text-white border-slate-900 hover:bg-slate-900'
-                          : 'bg-slate-100 text-slate-800 border-slate-300 hover:bg-slate-200'
+                          ? 'ink-btn-primary'
+                          : 'ink-btn-secondary'
                       }`}
                     >
                       <MessageSquare className="w-3 h-3" />
@@ -444,7 +442,7 @@ export const FastEvaluationView: React.FC<FastEvaluationViewProps> = ({
                               dismissFastCompletionBanner();
                             }
                           }}
-                          className="px-2 py-1 rounded-lg bg-slate-100 border border-slate-300 text-slate-800 text-xs font-bold hover:bg-slate-200 flex items-center gap-1 cursor-pointer"
+                          className="ink-btn-secondary px-2 py-1 text-xs font-semibold flex items-center gap-1 cursor-pointer"
                         >
                           <ArrowLeft className="w-3 h-3" />
                           <span>{fastCompletionBanner.scoreOutOf100}</span>
@@ -463,7 +461,7 @@ export const FastEvaluationView: React.FC<FastEvaluationViewProps> = ({
                               dismissFastCompletionBanner();
                             }
                           }}
-                          className="px-2.5 py-1 rounded-lg bg-blue-900 text-white text-xs font-bold hover:bg-blue-950 flex items-center gap-1 cursor-pointer"
+                          className="ink-btn-stamp px-2.5 py-1 text-xs font-semibold flex items-center gap-1 cursor-pointer"
                         >
                           <span className="truncate max-w-[120px]">
                             {fastCompletionBanner.nextStudentName}
@@ -476,7 +474,7 @@ export const FastEvaluationView: React.FC<FastEvaluationViewProps> = ({
                       type="button"
                       onClick={() => resetStudentScores(selectedStudent.id)}
                       aria-label="Sıfırla"
-                      className="w-7 h-7 rounded-lg border border-slate-200 text-slate-500 hover:bg-slate-100 hover:text-rose-600 flex items-center justify-center cursor-pointer"
+                      className="w-7 h-7 rounded-[4px] border border-[var(--ink-rule)] text-[var(--ink-muted)] hover:bg-[var(--accent-carmine-soft)] hover:text-[var(--accent-carmine)] hover:border-[var(--accent-carmine-rule)] flex items-center justify-center cursor-pointer transition-colors"
                     >
                       <RotateCcw className="w-3.5 h-3.5" />
                     </button>
@@ -515,10 +513,10 @@ export const FastEvaluationView: React.FC<FastEvaluationViewProps> = ({
                 />
 
                 {deductSummary && (
-                  <div className="pt-2.5 mt-2 border-t border-slate-200 flex items-center justify-end gap-3 shrink-0">
+                  <div className="pt-2.5 mt-2 border-t border-[var(--ink-rule)] flex items-center justify-end gap-3 shrink-0">
                     {deductSummary.isDraft &&
                       deductSummary.deductedCriteriaCount > 0 && (
-                        <span className="font-mono-num text-xs font-bold text-rose-700">
+                        <span className="font-mono-num text-xs font-bold text-[var(--accent-carmine)]">
                           -{deductSummary.totalDeductionOutOf100}
                         </span>
                       )}
@@ -526,7 +524,7 @@ export const FastEvaluationView: React.FC<FastEvaluationViewProps> = ({
                       type="button"
                       onClick={confirmDeductStudentAndAdvance}
                       data-testid="fast-deduct-confirm-next-btn"
-                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-900 hover:bg-blue-950 text-white text-xs font-bold shadow-xs cursor-pointer transition-colors whitespace-nowrap shrink-0"
+                      className="ink-btn-stamp inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold cursor-pointer whitespace-nowrap shrink-0"
                     >
                       <span className="font-mono-num">
                         {deductSummary.displayScoreOutOf100}

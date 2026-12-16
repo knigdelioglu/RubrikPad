@@ -182,22 +182,22 @@ export const ClassScoreDistributeBar: React.FC<ClassScoreDistributeBarProps> = (
 
   const studentPickerModal = isStudentPickerOpen ? (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#1A1714]/55 backdrop-blur-[1px] p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="distribute-student-picker-title"
       data-testid="distribute-student-picker-modal"
     >
-      <div className="bg-white border border-slate-300 rounded-2xl shadow-xl w-full max-w-lg flex flex-col max-h-[85vh] overflow-hidden">
-        <div className="px-4 py-3 border-b border-slate-200 flex items-center justify-between gap-2 bg-slate-50">
+      <div className="folio-modal w-full max-w-lg flex flex-col max-h-[85vh] overflow-hidden">
+        <div className="px-4 py-3 border-b border-[var(--ink-rule)] flex items-center justify-between gap-2 bg-[var(--paper-recessed)]/60">
           <div className="flex items-center gap-2 min-w-0">
-            <Users className="w-4 h-4 text-blue-900 shrink-0" />
+            <Users className="w-4 h-4 text-[var(--accent-stamp)] shrink-0" />
             <h3
               id="distribute-student-picker-title"
-              className="text-sm font-bold text-slate-900 flex items-center gap-2 truncate"
+              className="font-display text-sm font-semibold text-[var(--ink-primary)] flex items-center gap-2 truncate"
             >
               <span>{classroomName || 'Öğrenciler'}</span>
-              <span className="font-mono-num text-xs font-bold text-blue-900">
+              <span className="font-mono-num text-xs font-semibold text-[var(--accent-stamp)]">
                 {selectedStudentIds.length}/{classStudents.length}
               </span>
             </h3>
@@ -207,15 +207,15 @@ export const ClassScoreDistributeBar: React.FC<ClassScoreDistributeBarProps> = (
             onClick={() => setIsStudentPickerOpen(false)}
             aria-label="Kapat"
             data-testid="distribute-picker-close-btn"
-            className="p-1.5 rounded-lg text-slate-500 hover:text-slate-800 hover:bg-slate-200 cursor-pointer"
+            className="ink-btn-ghost p-1.5 cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        <div className="p-3 border-b border-slate-200 space-y-2 bg-white">
+        <div className="p-3 border-b border-[var(--ink-rule)] space-y-2.5 bg-[var(--paper-sheet)]">
           <div className="relative">
-            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <Search className="w-3.5 h-3.5 text-[var(--ink-muted)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
               value={pickerSearchQuery}
@@ -223,7 +223,7 @@ export const ClassScoreDistributeBar: React.FC<ClassScoreDistributeBarProps> = (
               placeholder="Ara"
               aria-label="Ara"
               data-testid="distribute-picker-search-input"
-              className="w-full pl-8 pr-3 py-1.5 text-xs bg-slate-50 border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-900"
+              className="ink-input w-full pl-8 pr-3 py-1.5 text-xs"
             />
           </div>
 
@@ -232,7 +232,7 @@ export const ClassScoreDistributeBar: React.FC<ClassScoreDistributeBarProps> = (
               type="button"
               onClick={handleSelectAllStudents}
               data-testid="distribute-picker-select-all"
-              className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 text-[11px] font-bold cursor-pointer"
+              className="ink-btn-secondary px-2.5 py-1 text-[11px] font-semibold cursor-pointer"
             >
               Tümü ({classStudents.length})
             </button>
@@ -240,7 +240,7 @@ export const ClassScoreDistributeBar: React.FC<ClassScoreDistributeBarProps> = (
               type="button"
               onClick={handleSelectUnscoredStudents}
               data-testid="distribute-picker-select-unscored"
-              className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 text-[11px] font-bold cursor-pointer"
+              className="ink-btn-secondary px-2.5 py-1 text-[11px] font-semibold cursor-pointer"
             >
               Bekleyen ({pendingStudentsCount})
             </button>
@@ -248,7 +248,7 @@ export const ClassScoreDistributeBar: React.FC<ClassScoreDistributeBarProps> = (
               type="button"
               onClick={handleClearSelectedStudents}
               data-testid="distribute-picker-clear-all"
-              className="px-2.5 py-1 rounded-lg bg-white hover:bg-slate-100 text-slate-600 border border-slate-300 text-[11px] font-semibold cursor-pointer"
+              className="ink-btn-ghost px-2.5 py-1 text-[11px] font-semibold cursor-pointer"
             >
               Temizle
             </button>
@@ -256,11 +256,13 @@ export const ClassScoreDistributeBar: React.FC<ClassScoreDistributeBarProps> = (
         </div>
 
         <div
-          className="flex-1 overflow-y-auto divide-y divide-slate-200 max-h-72 bg-white"
+          className="flex-1 overflow-y-auto divide-y divide-[var(--ink-rule-soft)] max-h-72 bg-[var(--paper-sheet)]"
           data-testid="distribute-picker-list"
         >
           {filteredPickerStudents.length === 0 ? (
-            <div className="py-8 text-center text-xs text-slate-400">—</div>
+            <div className="py-8 text-center text-xs text-[var(--ink-faint)] font-mono-num">
+              —
+            </div>
           ) : (
             filteredPickerStudents.map((stu) => {
               const isChecked = selectedStudentIds.includes(stu.id);
@@ -275,29 +277,29 @@ export const ClassScoreDistributeBar: React.FC<ClassScoreDistributeBarProps> = (
                   data-testid={`distribute-picker-student-${stu.id}`}
                   className={`w-full flex items-center justify-between gap-3 px-4 py-2 text-left cursor-pointer transition-colors select-none ${
                     isChecked
-                      ? 'bg-blue-50/70 hover:bg-blue-50'
-                      : 'hover:bg-slate-50'
+                      ? 'bg-[var(--accent-stamp-soft)]'
+                      : 'hover:bg-[var(--paper-hover)]'
                   }`}
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
                     {isChecked ? (
-                      <CheckSquare className="w-4 h-4 text-blue-900 shrink-0" />
+                      <CheckSquare className="w-4 h-4 text-[var(--accent-stamp)] shrink-0" />
                     ) : (
-                      <Square className="w-4 h-4 text-slate-400 shrink-0" />
+                      <Square className="w-4 h-4 text-[var(--ink-muted)] shrink-0" />
                     )}
-                    <span className="text-xs font-mono-num font-bold text-slate-500 shrink-0">
+                    <span className="text-xs font-mono-num font-semibold text-[var(--ink-muted)] shrink-0">
                       #{stu.studentNumber}
                     </span>
-                    <span className="text-xs font-bold text-slate-900 truncate">
+                    <span className="text-xs font-semibold text-[var(--ink-primary)] truncate">
                       {stu.fullName}
                     </span>
                   </div>
 
                   <span
-                    className={`shrink-0 font-mono-num text-xs font-bold ${
+                    className={`shrink-0 font-mono-num text-xs font-semibold ${
                       status?.isComplete && status.scoreOutOf100 !== null
-                        ? 'text-emerald-700'
-                        : 'text-slate-300'
+                        ? 'text-[var(--accent-pine)]'
+                        : 'text-[var(--ink-faint)]'
                     }`}
                   >
                     {status?.isComplete && status.scoreOutOf100 !== null
@@ -310,7 +312,7 @@ export const ClassScoreDistributeBar: React.FC<ClassScoreDistributeBarProps> = (
           )}
         </div>
 
-        <div className="px-4 py-3 border-t border-slate-200 bg-slate-50 flex items-center justify-between gap-2">
+        <div className="px-4 py-3 border-t border-[var(--ink-rule)] bg-[var(--paper-recessed)]/50 flex items-center justify-between gap-2">
           <input
             id="distribute-picker-score-input"
             data-testid="distribute-picker-score-input"
@@ -324,7 +326,7 @@ export const ClassScoreDistributeBar: React.FC<ClassScoreDistributeBarProps> = (
               setScoreInput(e.target.value);
               if (validationError) setValidationError(null);
             }}
-            className="w-18 px-2.5 py-1.5 text-xs font-mono-num font-bold text-slate-900 bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-900"
+            className="ink-input w-18 px-2.5 py-1.5 text-xs font-mono-num font-semibold"
           />
 
           <div className="flex items-center gap-2">
@@ -332,7 +334,7 @@ export const ClassScoreDistributeBar: React.FC<ClassScoreDistributeBarProps> = (
               type="button"
               onClick={() => setIsStudentPickerOpen(false)}
               data-testid="distribute-picker-confirm-btn"
-              className="px-3 py-1.5 rounded-lg bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 text-xs font-bold cursor-pointer"
+              className="ink-btn-secondary px-3 py-1.5 text-xs font-semibold cursor-pointer"
             >
               Tamam
             </button>
@@ -345,7 +347,7 @@ export const ClassScoreDistributeBar: React.FC<ClassScoreDistributeBarProps> = (
                 }
               }}
               data-testid="distribute-picker-apply-btn"
-              className="px-3.5 py-1.5 rounded-lg bg-blue-900 hover:bg-blue-950 disabled:opacity-40 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer shadow-2xs"
+              className="ink-btn-stamp px-3.5 py-1.5 disabled:opacity-40 text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
             >
               <Shuffle className="w-3.5 h-3.5" />
               <span>Dağıt ({selectedStudentIds.length})</span>
@@ -358,7 +360,7 @@ export const ClassScoreDistributeBar: React.FC<ClassScoreDistributeBarProps> = (
 
   const controls = (
     <>
-      <Shuffle className="w-3.5 h-3.5 text-blue-900 shrink-0" />
+      <Shuffle className="w-3.5 h-3.5 text-[var(--accent-stamp)] shrink-0" />
       <input
         id={
           compact
@@ -376,7 +378,7 @@ export const ClassScoreDistributeBar: React.FC<ClassScoreDistributeBarProps> = (
           setScoreInput(e.target.value);
           if (validationError) setValidationError(null);
         }}
-        className="w-15 px-2 py-1 text-xs font-mono-num font-bold text-slate-900 bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-900"
+        className="ink-input w-15 px-2 py-1 text-xs font-mono-num font-semibold"
       />
       <select
         id={compact ? undefined : 'distribute-class-score-scope'}
@@ -386,7 +388,7 @@ export const ClassScoreDistributeBar: React.FC<ClassScoreDistributeBarProps> = (
         onChange={(e) =>
           handleScopeChange(e.target.value as DistributeScopeMode)
         }
-        className="max-w-[180px] truncate px-2 py-1 text-xs font-semibold text-slate-800 bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-900 cursor-pointer"
+        className="ink-input max-w-[180px] truncate px-2 py-1 text-xs font-semibold cursor-pointer"
       >
         <option value="current">{currentStudentOptionLabel}</option>
         <option value="all">Tümü ({classStudentsCount})</option>
@@ -399,7 +401,7 @@ export const ClassScoreDistributeBar: React.FC<ClassScoreDistributeBarProps> = (
           onClick={() => setIsStudentPickerOpen(true)}
           data-testid="distribute-open-student-picker-btn"
           aria-label="Öğrenci seç"
-          className="px-2 py-1 rounded-lg bg-white hover:bg-slate-50 text-blue-900 border border-blue-300 text-xs font-mono-num font-bold flex items-center gap-1 cursor-pointer"
+          className="ink-btn-secondary px-2 py-1 text-xs font-mono-num font-semibold text-[var(--accent-stamp)] flex items-center gap-1 cursor-pointer"
         >
           <CheckSquare className="w-3.5 h-3.5" />
           <span>{selectedStudentIds.length}</span>
@@ -409,7 +411,7 @@ export const ClassScoreDistributeBar: React.FC<ClassScoreDistributeBarProps> = (
         type="submit"
         data-testid="distribute-class-score-btn"
         disabled={isSubmitDisabled}
-        className="px-3 py-1 rounded-lg bg-blue-900 hover:bg-blue-950 disabled:opacity-40 text-white text-xs font-bold flex items-center gap-1 cursor-pointer transition-colors"
+        className="ink-btn-primary px-3 py-1 disabled:opacity-40 text-xs font-semibold flex items-center gap-1 cursor-pointer whitespace-nowrap"
       >
         <span>Dağıt</span>
       </button>
@@ -419,7 +421,7 @@ export const ClassScoreDistributeBar: React.FC<ClassScoreDistributeBarProps> = (
           onClick={onUndo}
           data-testid="distribute-class-undo-btn"
           aria-label="Geri Al"
-          className="w-7 h-7 rounded-lg bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 flex items-center justify-center cursor-pointer transition-colors"
+          className="ink-btn-secondary w-7 h-7 flex items-center justify-center cursor-pointer"
         >
           <RotateCcw className="w-3.5 h-3.5" />
         </button>
@@ -433,14 +435,14 @@ export const ClassScoreDistributeBar: React.FC<ClassScoreDistributeBarProps> = (
         <form
           onSubmit={handleSubmit}
           data-testid="distribute-class-score-bar-compact"
-          className="inline-flex flex-wrap items-center gap-1.5 bg-slate-100 border border-slate-300 rounded-xl px-2 py-1"
+          className="folio-inset inline-flex flex-wrap items-center gap-1.5 px-2 py-1"
         >
           {controls}
           {validationError && (
             <span
               role="alert"
               data-testid="distribute-class-score-error"
-              className="text-[11px] font-semibold text-rose-700 bg-rose-50 border border-rose-200 rounded-md px-1.5 py-0.5"
+              className="ink-notice-carmine text-[11px] font-semibold px-1.5 py-0.5"
             >
               {validationError}
             </span>
@@ -454,18 +456,18 @@ export const ClassScoreDistributeBar: React.FC<ClassScoreDistributeBarProps> = (
   return (
     <div
       data-testid="distribute-class-score-bar"
-      className="mt-3 pt-2.5 border-t border-slate-200 space-y-2"
+      className="mt-3.5 pt-3 border-t border-[var(--ink-rule)] space-y-2"
     >
       <form
         onSubmit={handleSubmit}
-        className="flex flex-wrap items-center gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2"
+        className="flex flex-wrap items-center gap-2"
       >
         {controls}
         {validationError && (
           <span
             role="alert"
             data-testid="distribute-class-score-error"
-            className="text-xs font-semibold text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-2 py-0.5"
+            className="ink-notice-carmine text-xs font-semibold px-2 py-0.5"
           >
             {validationError}
           </span>
@@ -477,10 +479,10 @@ export const ClassScoreDistributeBar: React.FC<ClassScoreDistributeBarProps> = (
           role="status"
           aria-live="polite"
           data-testid="distribute-class-score-feedback"
-          className="bg-emerald-50 border border-emerald-300 text-emerald-950 rounded-xl px-3 py-1.5 text-xs font-semibold flex items-center justify-between gap-2"
+          className="ink-notice-pine px-3 py-1.5 text-xs font-semibold flex items-center justify-between gap-2"
         >
           <div className="flex items-center gap-1.5">
-            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
+            <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
             <span>{feedbackMessage}</span>
           </div>
           {onDismissFeedback && (
@@ -488,7 +490,7 @@ export const ClassScoreDistributeBar: React.FC<ClassScoreDistributeBarProps> = (
               type="button"
               onClick={onDismissFeedback}
               aria-label="Kapat"
-              className="p-0.5 text-emerald-800 hover:text-emerald-950 cursor-pointer"
+              className="p-0.5 hover:opacity-75 cursor-pointer"
             >
               <X className="w-3.5 h-3.5" />
             </button>
