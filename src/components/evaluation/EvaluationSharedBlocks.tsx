@@ -16,6 +16,7 @@ import {
   RubricCriterionCard,
   type RubricCardViewMode,
 } from './RubricCriterionCard.tsx';
+import type { ScoringEntryMode } from '../../storage/index.ts';
 import type { CriterionDisplayValues } from './useEvaluationController.ts';
 
 type FocusModeStepSummary = ReturnType<typeof getFocusModeStepSummary>;
@@ -215,6 +216,7 @@ interface EvaluationCriterionDeckProps {
     criterionId: string
   ) => CriterionDisplayValues;
   getReflectedGroupPoints?: (criterion: RubricCriterion) => number | undefined;
+  scoringEntryMode?: ScoringEntryMode;
   onSelectLevel: (criterionId: string, points: number, criterionIndex: number) => void;
   onSetDirectScore: (
     criterionId: string,
@@ -222,6 +224,8 @@ interface EvaluationCriterionDeckProps {
     criterionIndex: number
   ) => void;
   onClearScore: (criterionId: string) => void;
+  onStepDownDeduct?: (criterionId: string) => void;
+  onRestoreFullDeduct?: (criterionId: string) => void;
 }
 
 export const EvaluationCriterionDeck: React.FC<EvaluationCriterionDeckProps> = ({
@@ -238,9 +242,12 @@ export const EvaluationCriterionDeck: React.FC<EvaluationCriterionDeckProps> = (
   onExitFocusMode,
   getCriterionValues,
   getReflectedGroupPoints,
+  scoringEntryMode = 'classic',
   onSelectLevel,
   onSetDirectScore,
   onClearScore,
+  onStepDownDeduct,
+  onRestoreFullDeduct,
 }) => {
   const firstUnscoredCriterionId =
     rubric.criteria.find((crit) => !getCriterionValues(sheet, crit.id).hasScore)
@@ -351,6 +358,7 @@ export const EvaluationCriterionDeck: React.FC<EvaluationCriterionDeckProps> = (
           viewMode={viewMode}
           precisionScoringMode={precisionScoringMode}
           isNextUnscored={
+            scoringEntryMode !== 'deduct_from_100' &&
             (!focusModeEnabled || isCompactList) &&
             criterion.id === firstUnscoredCriterionId
           }
@@ -392,11 +400,14 @@ export const EvaluationCriterionDeck: React.FC<EvaluationCriterionDeckProps> = (
                 }
               : undefined
           }
+          scoringEntryMode={scoringEntryMode}
           onSelectLevel={(critId, pts) => onSelectLevel(critId, pts, cIdx)}
           onSetDirectScore={(critId, dPts) =>
             onSetDirectScore(critId, dPts, cIdx)
           }
           onClearScore={onClearScore}
+          onStepDownDeduct={onStepDownDeduct}
+          onRestoreFullDeduct={onRestoreFullDeduct}
         />
       </React.Fragment>
     );

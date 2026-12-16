@@ -10,16 +10,29 @@ import type {
 import type { CriterionScoreSheet } from '../../scoring/types.ts';
 import {
   applyScoreSheetEdit,
+  areScoreSheetsEqualForRubric,
+  buildDeductDraftSheet,
   evaluateCriterionEntry,
   evaluateGroupScoreSheet,
+  evaluateRubricSheet,
+  extractStudentScoreSheets,
   getLegacyCriterionValuesFromSheet,
+  getNextDeductStepAction,
+  getRestoreFullAction,
   isCompositeScoringRubric,
+  mergeIndividualWithGroupSheet,
   readGroupScoreSheet,
   readIndividualScoreSheet,
   readMemberGroupScoreSheet,
   resetEvaluationScoreSheets,
+  writeIndividualScoreSheetToEvaluation,
   writeScoreSheetToGroup,
 } from '../../scoring/index.ts';
+import {
+  loadScoringEntryMode,
+  saveScoringEntryMode,
+  type ScoringEntryMode,
+} from '../../storage/index.ts';
 import {
   applyCriterionScoreToStudents,
   applyGroupScoresToMembers,
@@ -185,6 +198,8 @@ export interface EvaluationController {
   toggleAutoAdvanceStudent: () => void;
   precisionScoringMode: boolean;
   togglePrecisionScoringMode: () => void;
+  scoringEntryMode: ScoringEntryMode;
+  setScoringEntryMode: (mode: ScoringEntryMode) => void;
   fastFlowSubMode: 'serial' | 'matrix';
   setFastFlowSubMode: (mode: 'serial' | 'matrix') => void;
   autoTransferGroupScores: boolean;
@@ -275,6 +290,9 @@ export interface EvaluationController {
     options?: { advanceStudentOnComplete?: boolean }
   ) => void;
   clearCriterionScore: (criterionId: string) => void;
+  stepDownCriterionInDeductMode: (criterionId: string) => void;
+  restoreCriterionFullInDeductMode: (criterionId: string) => void;
+  confirmDeductStudentAndAdvance: () => void;
   setStudentCriterionLevel: (
     studentId: string,
     criterionId: string,
@@ -559,6 +577,12 @@ export function useEvaluationController(
   const [autoAdvanceStudent, setAutoAdvanceStudent] = useState<boolean>(true);
   const [precisionScoringMode, setPrecisionScoringMode] =
     useState<boolean>(false);
+  const [scoringEntryMode, setScoringEntryModeState] =
+    useState<ScoringEntryMode>(() => loadScoringEntryMode());
+  const setScoringEntryMode = useCallback((mode: ScoringEntryMode) => {
+    const saved = saveScoringEntryMode(mode);
+    setScoringEntryModeState(saved);
+  }, []);
   const [fastFlowSubMode, setFastFlowSubMode] = useState<'serial' | 'matrix'>(
     'matrix'
   );
@@ -1207,6 +1231,148 @@ export function useEvaluationController(
     },
     [activeSession, selectedStudent, activeRubric, onUpdateSession]
   );
+
+  const stepDownCriterionInDeductMode = useCallback(
+    (criterionId: string) => {
+      if (!activeSession || !selectedStudent || !activeRubric) return;
+      const criterion = activeRubric.criteria.find((c) => c.id === criterionId);
+      if (!criterion) return;
+      const currentSheet = getStudentEffectiveSheet(selectedStudent.id);
+      const isComplete = getStudentBreakdown(selectedStudent.id).effectiveCalc.isComplete;
+      const stepAction = getNextDeductStepAction(
+        criterion,
+        currentSheet[criterionId],
+        isComplete
+      );
+      if (stepAction.type === 'level') {
+        selectCriterionLevel(criterionId, stepAction.points, {
+          advanceStudentOnComplete: false,
+        });
+      } else {
+        clearCriterionScore(criterionId);
+      }
+    },
+    [
+      activeSession,
+      selectedStudent,
+      activeRubric,
+      getStudentEffectiveSheet,
+      getStudentBreakdown,
+      selectCriterionLevel,
+      clearCriterionScore,
+    ]
+  );
+
+  const restoreCriterionFullInDeductMode = useCallback(
+    (criterionId: string) => {
+      if (!activeSession || !selectedStudent || !activeRubric) return;
+      const criterion = activeRubric.criteria.find((c) => c.id === criterionId);
+      if (!criterion) return;
+      const isComplete = getStudentBreakdown(selectedStudent.id).effectiveCalc.isComplete;
+      const restoreAction = getRestoreFullAction(criterion, isComplete);
+      if (restoreAction.type === 'level') {
+        selectCriterionLevel(criterionId, restoreAction.points, {
+          advanceStudentOnComplete: false,
+        });
+      } else {
+        clearCriterionScore(criterionId);
+      }
+    },
+    [
+      activeSession,
+      selectedStudent,
+      activeRubric,
+      getStudentBreakdown,
+      selectCriterionLevel,
+      clearCriterionScore,
+    ]
+  );
+
+  const confirmDeductStudentAndAdvance = useCallback(() => {
+    if (!activeSession || !selectedStudent || !activeRubric) return;
+
+    const existing = activeSession.evaluations[selectedStudent.id];
+    const breakdown = getStudentEvaluationBreakdown(activeRubric, existing);
+    const { individualSheet, groupSheet } = extractStudentScoreSheets(existing);
+    const baseSheet =
+      breakdown.activeSource === 'group'
+        ? mergeIndividualWithGroupSheet(individualSheet, groupSheet)
+        : individualSheet;
+    const committedSheet = buildDeductDraftSheet(activeRubric, baseSheet);
+    const committedCalc = evaluateRubricSheet(activeRubric, committedSheet);
+    const committedScore =
+      committedCalc.finalScoreOutOf100 ?? committedCalc.provisionalScoreOutOf100;
+
+    const needsCommit =
+      !breakdown.effectiveCalc.isComplete ||
+      breakdown.activeSource === 'group' ||
+      !areScoreSheetsEqualForRubric(activeRubric, baseSheet, committedSheet);
+
+    let nextEvaluations = activeSession.evaluations;
+    if (needsCommit) {
+      const updatedEvaluation = writeIndividualScoreSheetToEvaluation(
+        existing,
+        selectedStudent.id,
+        committedSheet,
+        {
+          timestampIso: new Date().toISOString(),
+          activeScoreSource: 'individual',
+        }
+      );
+      nextEvaluations = {
+        ...activeSession.evaluations,
+        [selectedStudent.id]: updatedEvaluation,
+      };
+      const undoHistory = recordSessionUndoEntry(activeSession, {
+        scope: 'student',
+        studentId: selectedStudent.id,
+        description: `${selectedStudent.fullName} — 100'den Düş onayı (${committedScore} puan)`,
+        previousEvaluations: activeSession.evaluations,
+      });
+      onUpdateSession({
+        ...activeSession,
+        evaluations: nextEvaluations,
+        undoHistory,
+      });
+    }
+
+    setJustCompletedBanner(null);
+    setFastCompletionBanner(null);
+    setCompletionNotice(null);
+
+    const nextPending = getNextPendingStudent(
+      classStudents,
+      nextEvaluations,
+      activeRubric,
+      selectedStudent.id
+    );
+    const currentIdx = classStudents.findIndex(
+      (s) => s.id === selectedStudent.id
+    );
+    const sequentialNext =
+      currentIdx >= 0 && currentIdx < classStudents.length - 1
+        ? classStudents[currentIdx + 1]
+        : null;
+    const nextTarget = nextPending || sequentialNext;
+
+    if (nextTarget) {
+      setSelectedStudentId(nextTarget.id);
+      setActiveCriterionIndex(0);
+      setStatusAnnouncement(
+        `${selectedStudent.fullName} ${committedScore} puan ile onaylandı. Sıradaki öğrenci: ${nextTarget.fullName}`
+      );
+    } else {
+      setStatusAnnouncement(
+        `${selectedStudent.fullName} ${committedScore} puan ile onaylandı.`
+      );
+    }
+  }, [
+    activeSession,
+    selectedStudent,
+    activeRubric,
+    classStudents,
+    onUpdateSession,
+  ]);
 
   const setStudentCriterionLevel = useCallback(
     (studentId: string, criterionId: string, points: number) => {
@@ -2037,6 +2203,8 @@ export function useEvaluationController(
       () => setPrecisionScoringMode((v) => !v),
       []
     ),
+    scoringEntryMode,
+    setScoringEntryMode,
     fastFlowSubMode,
     setFastFlowSubMode,
     autoTransferGroupScores,
@@ -2128,6 +2296,9 @@ export function useEvaluationController(
     selectCriterionLevel,
     setDirectCriterionScore,
     clearCriterionScore,
+    stepDownCriterionInDeductMode,
+    restoreCriterionFullInDeductMode,
+    confirmDeductStudentAndAdvance,
     setStudentCriterionLevel,
     bulkAssignCriterion,
     resetStudentScores,

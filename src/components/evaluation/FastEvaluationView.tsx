@@ -10,10 +10,12 @@ import {
   Zap,
 } from 'lucide-react';
 import { hasStudentObservationData } from '../../domain/index.ts';
+import { evaluateDeductDraftState } from '../../scoring/index.ts';
 import {
   DualResultsStrip,
   EvaluationCriterionDeck,
 } from './EvaluationSharedBlocks.tsx';
+import { ScoringEntryModeSwitch } from './ScoringEntryModeSwitch.tsx';
 import type { EvaluationController } from './useEvaluationController.ts';
 
 interface FastEvaluationViewProps {
@@ -41,11 +43,16 @@ export const FastEvaluationView: React.FC<FastEvaluationViewProps> = ({
     selectCriterionLevel,
     setDirectCriterionScore,
     clearCriterionScore,
+    stepDownCriterionInDeductMode,
+    restoreCriterionFullInDeductMode,
+    confirmDeductStudentAndAdvance,
     resetStudentScores,
     autoAdvanceStudent,
     toggleAutoAdvanceStudent,
     precisionScoringMode,
     togglePrecisionScoringMode,
+    scoringEntryMode,
+    setScoringEntryMode,
     fastCompletionBanner,
     dismissFastCompletionBanner,
     statusAnnouncement,
@@ -79,6 +86,11 @@ export const FastEvaluationView: React.FC<FastEvaluationViewProps> = ({
   const activeLowScoreRem = selectedStudent
     ? getLowScoreReminder(selectedStudent.id)
     : null;
+  const isDeductMode = scoringEntryMode === 'deduct_from_100';
+  const deductSummary =
+    isDeductMode && selectedStudent && currentScoreCalc
+      ? evaluateDeductDraftState(activeRubric, activeSheet)
+      : null;
 
   return (
     <div className="w-full px-3 sm:px-5 py-2">
@@ -151,6 +163,10 @@ export const FastEvaluationView: React.FC<FastEvaluationViewProps> = ({
           </div>
 
           <div className="flex flex-wrap items-center gap-1.5">
+            <ScoringEntryModeSwitch
+              mode={scoringEntryMode}
+              onChange={setScoringEntryMode}
+            />
             {distributeControl}
             <button
               type="button"
@@ -374,7 +390,27 @@ export const FastEvaluationView: React.FC<FastEvaluationViewProps> = ({
                     <h2 className="text-base font-bold text-slate-900 truncate">
                       {selectedStudent.fullName}
                     </h2>
-                    {currentScoreCalc.dualResult ? (
+                    {deductSummary ? (
+                      deductSummary.displayDualResult ? (
+                        <DualResultsStrip
+                          dualResult={deductSummary.displayDualResult}
+                          completedCriteriaCount={
+                            currentScoreCalc.completedCriteriaCount
+                          }
+                          totalCriteriaCount={
+                            currentScoreCalc.totalCriteriaCount
+                          }
+                          variant="badges"
+                        />
+                      ) : (
+                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-xs font-bold bg-slate-100 text-slate-800 border border-slate-300 font-mono-num">
+                          {deductSummary.isDraft
+                            ? 'Taslak Puan'
+                            : 'Kesin Not'}
+                          : {deductSummary.displayScoreOutOf100} / 100
+                        </span>
+                      )
+                    ) : currentScoreCalc.dualResult ? (
                       <DualResultsStrip
                         dualResult={currentScoreCalc.dualResult}
                         completedCriteriaCount={
@@ -495,18 +531,48 @@ export const FastEvaluationView: React.FC<FastEvaluationViewProps> = ({
                   getReflectedGroupPoints={(criterion) =>
                     getReflectedGroupEarnedPoints(selectedStudent.id, criterion)
                   }
+                  scoringEntryMode={scoringEntryMode}
                   onSelectLevel={(critId, pts) =>
                     selectCriterionLevel(critId, pts, {
-                      advanceStudentOnComplete: autoAdvanceStudent,
+                      advanceStudentOnComplete: isDeductMode
+                        ? false
+                        : autoAdvanceStudent,
                     })
                   }
                   onSetDirectScore={(critId, dPts) =>
                     setDirectCriterionScore(critId, dPts, {
-                      advanceStudentOnComplete: autoAdvanceStudent,
+                      advanceStudentOnComplete: isDeductMode
+                        ? false
+                        : autoAdvanceStudent,
                     })
                   }
                   onClearScore={clearCriterionScore}
+                  onStepDownDeduct={stepDownCriterionInDeductMode}
+                  onRestoreFullDeduct={restoreCriterionFullInDeductMode}
                 />
+
+                {deductSummary && (
+                  <div className="pt-2.5 mt-2 border-t border-slate-200 flex items-center justify-between gap-2 shrink-0">
+                    <span className="text-xs font-medium text-slate-500">
+                      {deductSummary.isDraft
+                        ? deductSummary.deductedCriteriaCount > 0
+                          ? `Taslak · ${deductSummary.deductedCriteriaCount} ölçütte -${deductSummary.totalDeductionOutOf100} puan`
+                          : 'Taslak · Eksik yok (100 puan)'
+                        : 'Onaylandı · Kaydedildi'}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={confirmDeductStudentAndAdvance}
+                      data-testid="fast-deduct-confirm-next-btn"
+                      className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-blue-900 hover:bg-blue-950 text-white text-xs font-bold shadow-xs cursor-pointer transition-colors whitespace-nowrap shrink-0"
+                    >
+                      <span className="font-mono-num">
+                        {deductSummary.displayScoreOutOf100}
+                      </span>
+                      <span>Onayla &amp; Sonraki →</span>
+                    </button>
+                  </div>
+                )}
               </>
             ) : null}
           </div>

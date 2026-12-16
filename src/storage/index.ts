@@ -21,6 +21,12 @@ export {
   loadThemeMode,
   saveThemeMode,
   __clearThemeModeForTests,
+  SCORING_ENTRY_MODE_STORAGE_KEY,
+  sanitizeScoringEntryMode,
+  loadScoringEntryMode,
+  saveScoringEntryMode,
+  __clearScoringEntryModeForTests,
+  type ScoringEntryMode,
 } from './preferences.ts';
 
 export {

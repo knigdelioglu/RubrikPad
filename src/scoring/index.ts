@@ -75,3 +75,17 @@ export {
   evaluateSecondaryOutputContribution,
   evaluateProgressBreakdownCriteria,
 } from './scoringEngine.ts';
+
+export {
+  getSortedCriterionLevelPoints,
+  getCriterionMaxLevelPoints,
+  formatDeductionLabel,
+  buildDeductDraftSheet,
+  getCriterionDeductionInfo,
+  getNextDeductStepAction,
+  getRestoreFullAction,
+  evaluateDeductDraftState,
+  type CriterionDeductionInfo,
+  type DeductStepAction,
+  type DeductDraftEvaluationSummary,
+} from './deductMode.ts';

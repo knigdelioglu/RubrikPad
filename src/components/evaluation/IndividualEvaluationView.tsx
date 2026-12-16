@@ -15,12 +15,14 @@ import {
 } from 'lucide-react';
 import { QUICK_OBSERVATION_TAGS } from '../../data/seedData.ts';
 import { hasStudentObservationData } from '../../domain/index.ts';
+import { evaluateDeductDraftState } from '../../scoring/index.ts';
 import { CriterionFocusToolbar } from './RubricCriterionCard.tsx';
 import {
   DualResultsStrip,
   EvaluationCriterionDeck,
   getPersonInitials,
 } from './EvaluationSharedBlocks.tsx';
+import { ScoringEntryModeSwitch } from './ScoringEntryModeSwitch.tsx';
 import type { EvaluationController } from './useEvaluationController.ts';
 
 interface IndividualEvaluationViewProps {
@@ -48,6 +50,8 @@ export const IndividualEvaluationView: React.FC<
     toggleAutoAdvanceStudent,
     precisionScoringMode,
     togglePrecisionScoringMode,
+    scoringEntryMode,
+    setScoringEntryMode,
     focusModeEnabled,
     setFocusModeEnabled,
     focusDisplayMode,
@@ -60,6 +64,9 @@ export const IndividualEvaluationView: React.FC<
     selectCriterionLevel,
     setDirectCriterionScore,
     clearCriterionScore,
+    stepDownCriterionInDeductMode,
+    restoreCriterionFullInDeductMode,
+    confirmDeductStudentAndAdvance,
     resetStudentScores,
     switchActiveScoreSource,
     updateSelectedStudentNote,
@@ -162,6 +169,12 @@ export const IndividualEvaluationView: React.FC<
   const hasGroupData =
     Boolean(groupCalc && groupCalc.completedCriteriaCount > 0) ||
     Boolean(currentStudentEval?.groupNote);
+
+  const isDeductMode = scoringEntryMode === 'deduct_from_100';
+  const deductSummary =
+    isDeductMode && selectedStudent && effectiveCalc
+      ? evaluateDeductDraftState(activeRubric, activeSheet)
+      : null;
 
   const focusStepSummary = getFocusStepSummaryForSheet(activeSheet);
   const completedStudentsCount = progressStats.fullyEvaluatedCount;
@@ -578,31 +591,61 @@ export const IndividualEvaluationView: React.FC<
               <span className="min-w-0 truncate text-sm font-bold text-slate-900">
                 {selectedStudent.fullName}
               </span>
-              <div
-                className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm font-bold font-mono-num text-slate-900"
-                aria-live="polite"
-              >
-                <span>
-                  {effectiveCalc.finalScoreOutOf100 !== null
-                    ? 'Toplam'
-                    : 'Toplam (Taslak)'}
-                  :{' '}
-                  {effectiveCalc.finalScoreOutOf100 ??
-                    effectiveCalc.provisionalScoreOutOf100}{' '}
-                  / 100
-                </span>
-                {effectiveCalc.dualResult && (
-                  <span>
-                    {effectiveCalc.dualResult.isSpeakingComplete
-                      ? 'Konuşma'
-                      : 'Konuşma (Taslak)'}
-                    :{' '}
-                    {effectiveCalc.dualResult.finalSpeakingScoreOutOf100 ??
-                      effectiveCalc.dualResult
-                        .provisionalSpeakingScoreOutOf100}{' '}
-                    / 100
-                  </span>
-                )}
+              <div className="flex flex-wrap items-center gap-3">
+                <ScoringEntryModeSwitch
+                  mode={scoringEntryMode}
+                  onChange={setScoringEntryMode}
+                />
+                <div
+                  className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm font-bold font-mono-num text-slate-900"
+                  aria-live="polite"
+                >
+                  {deductSummary ? (
+                    <>
+                      <span data-testid="sticky-total-score">
+                        {deductSummary.isDraft ? 'Toplam (Taslak)' : 'Toplam'}:{' '}
+                        {deductSummary.displayScoreOutOf100} / 100
+                      </span>
+                      {deductSummary.displayDualResult && (
+                        <span>
+                          {deductSummary.displayDualResult.isSpeakingComplete
+                            ? 'Konuşma'
+                            : 'Konuşma (Taslak)'}
+                          :{' '}
+                          {deductSummary.displayDualResult
+                            .finalSpeakingScoreOutOf100 ??
+                            deductSummary.displayDualResult
+                              .provisionalSpeakingScoreOutOf100}{' '}
+                          / 100
+                        </span>
+                      )}
+                    </>
+                  ) : (
+                    <>
+                      <span data-testid="sticky-total-score">
+                        {effectiveCalc.finalScoreOutOf100 !== null
+                          ? 'Toplam'
+                          : 'Toplam (Taslak)'}
+                        :{' '}
+                        {effectiveCalc.finalScoreOutOf100 ??
+                          effectiveCalc.provisionalScoreOutOf100}{' '}
+                        / 100
+                      </span>
+                      {effectiveCalc.dualResult && (
+                        <span>
+                          {effectiveCalc.dualResult.isSpeakingComplete
+                            ? 'Konuşma'
+                            : 'Konuşma (Taslak)'}
+                          :{' '}
+                          {effectiveCalc.dualResult.finalSpeakingScoreOutOf100 ??
+                            effectiveCalc.dualResult
+                              .provisionalSpeakingScoreOutOf100}{' '}
+                          / 100
+                        </span>
+                      )}
+                    </>
+                  )}
+                </div>
               </div>
             </div>
           )}
@@ -645,14 +688,19 @@ export const IndividualEvaluationView: React.FC<
 
                   <div className="flex items-baseline gap-2 shrink-0 ml-auto">
                     <span className="text-xs sm:text-sm font-medium text-slate-500">
-                      {effectiveCalc.isComplete
+                      {(deductSummary ? !deductSummary.isDraft : effectiveCalc.isComplete)
                         ? 'Toplam Puan:'
                         : 'Toplam Puan (Taslak):'}
                     </span>
-                    <span className="font-mono-num text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
-                      {effectiveCalc.finalScoreOutOf100 ??
-                        effectiveCalc.provisionalScoreOutOf100 ??
-                        0}
+                    <span
+                      data-testid="student-header-total-score"
+                      className="font-mono-num text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight"
+                    >
+                      {deductSummary
+                        ? deductSummary.displayScoreOutOf100
+                        : effectiveCalc.finalScoreOutOf100 ??
+                          effectiveCalc.provisionalScoreOutOf100 ??
+                          0}
                     </span>
                     <span className="font-mono-num text-sm font-medium text-slate-400">
                       / 100
@@ -668,7 +716,9 @@ export const IndividualEvaluationView: React.FC<
                         0,
                         Math.min(
                           100,
-                          effectiveCalc.completedCriteriaCount === 0
+                          deductSummary
+                            ? deductSummary.displayScoreOutOf100
+                            : effectiveCalc.completedCriteriaCount === 0
                             ? 0
                             : effectiveCalc.finalScoreOutOf100 ??
                                 effectiveCalc.provisionalScoreOutOf100 ??
@@ -788,9 +838,13 @@ export const IndividualEvaluationView: React.FC<
                   </div>
                 </div>
 
-                {effectiveCalc.dualResult && (
+                {(deductSummary?.displayDualResult ||
+                  effectiveCalc.dualResult) && (
                   <DualResultsStrip
-                    dualResult={effectiveCalc.dualResult}
+                    dualResult={
+                      (deductSummary?.displayDualResult ||
+                        effectiveCalc.dualResult)!
+                    }
                     completedCriteriaCount={
                       effectiveCalc.completedCriteriaCount
                     }
@@ -815,9 +869,12 @@ export const IndividualEvaluationView: React.FC<
                 getReflectedGroupPoints={(criterion) =>
                   getReflectedGroupEarnedPoints(selectedStudent.id, criterion)
                 }
+                scoringEntryMode={scoringEntryMode}
                 onSelectLevel={(critId, pts, cIdx) => {
                   selectCriterionLevel(critId, pts, {
-                    advanceStudentOnComplete: autoAdvanceStudent,
+                    advanceStudentOnComplete: isDeductMode
+                      ? false
+                      : autoAdvanceStudent,
                   });
                   advanceFocusAfterEdit(activeSheet, cIdx, critId, {
                     type: 'level',
@@ -826,7 +883,9 @@ export const IndividualEvaluationView: React.FC<
                 }}
                 onSetDirectScore={(critId, dPts, cIdx) => {
                   setDirectCriterionScore(critId, dPts, {
-                    advanceStudentOnComplete: autoAdvanceStudent,
+                    advanceStudentOnComplete: isDeductMode
+                      ? false
+                      : autoAdvanceStudent,
                   });
                   advanceFocusAfterEdit(activeSheet, cIdx, critId, {
                     type: 'direct',
@@ -834,6 +893,8 @@ export const IndividualEvaluationView: React.FC<
                   });
                 }}
                 onClearScore={clearCriterionScore}
+                onStepDownDeduct={stepDownCriterionInDeductMode}
+                onRestoreFullDeduct={restoreCriterionFullInDeductMode}
               />
 
               {/* Inline Observation Note Input Bar */}
@@ -897,7 +958,7 @@ export const IndividualEvaluationView: React.FC<
               </div>
 
               {/* Bottom Navigation Footer Bar */}
-              <div className="pt-4 border-t border-slate-200/80 flex items-center justify-between gap-4">
+              <div className="pt-4 border-t border-slate-200/80 flex flex-wrap items-center justify-between gap-4">
                 <button
                   type="button"
                   disabled={!prevStudent}
@@ -913,25 +974,61 @@ export const IndividualEvaluationView: React.FC<
                   <span>Önceki Öğrenci</span>
                 </button>
 
-                <div className="inline-flex items-center gap-2 text-xs font-medium text-slate-500">
-                  <span className="w-2 h-2 rounded-full bg-emerald-500" />
-                  <span>Otomatik Kaydedildi</span>
-                </div>
+                {deductSummary ? (
+                  <>
+                    <div className="text-xs font-medium text-slate-500">
+                      {deductSummary.isDraft ? (
+                        deductSummary.deductedCriteriaCount > 0 ? (
+                          <span>
+                            Taslak · {deductSummary.deductedCriteriaCount} ölçütte{' '}
+                            <span className="font-mono-num font-bold text-rose-700">
+                              -{deductSummary.totalDeductionOutOf100}
+                            </span>{' '}
+                            puan
+                          </span>
+                        ) : (
+                          <span>Taslak · Eksik yok (100 puan)</span>
+                        )
+                      ) : (
+                        <span>Onaylandı · Kaydedildi</span>
+                      )}
+                    </div>
 
-                <button
-                  type="button"
-                  disabled={!nextStudent}
-                  onClick={() => {
-                    if (nextStudent) {
-                      selectStudent(nextStudent.id);
-                      dismissJustCompletedBanner();
-                    }
-                  }}
-                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-950 text-white text-xs sm:text-sm font-bold shadow-xs disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors"
-                >
-                  <span>Sonraki Öğrenci</span>
-                  <ChevronRight className="w-4 h-4" />
-                </button>
+                    <button
+                      type="button"
+                      onClick={confirmDeductStudentAndAdvance}
+                      data-testid="deduct-confirm-next-btn"
+                      className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-blue-900 hover:bg-blue-950 text-white text-xs sm:text-sm font-bold shadow-xs cursor-pointer transition-colors whitespace-nowrap shrink-0"
+                    >
+                      <span className="font-mono-num">
+                        {deductSummary.displayScoreOutOf100}
+                      </span>
+                      <span>Onayla &amp; Sonraki →</span>
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <div className="inline-flex items-center gap-2 text-xs font-medium text-slate-500">
+                      <span className="w-2 h-2 rounded-full bg-emerald-500" />
+                      <span>Otomatik Kaydedildi</span>
+                    </div>
+
+                    <button
+                      type="button"
+                      disabled={!nextStudent}
+                      onClick={() => {
+                        if (nextStudent) {
+                          selectStudent(nextStudent.id);
+                          dismissJustCompletedBanner();
+                        }
+                      }}
+                      className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-950 text-white text-xs sm:text-sm font-bold shadow-xs disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors"
+                    >
+                      <span>Sonraki Öğrenci</span>
+                      <ChevronRight className="w-4 h-4" />
+                    </button>
+                  </>
+                )}
               </div>
             </div>
           ) : null}

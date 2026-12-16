@@ -163,3 +163,60 @@ export function __clearThemeModeForTests(): void {
     }
   }
 }
+
+export type ScoringEntryMode = 'classic' | 'deduct_from_100';
+
+export const SCORING_ENTRY_MODE_STORAGE_KEY =
+  'rubrikpad_scoring_entry_mode_v1';
+
+let memoryScoringEntryMode: ScoringEntryMode = 'classic';
+
+export function sanitizeScoringEntryMode(raw: unknown): ScoringEntryMode {
+  return raw === 'deduct_from_100' ? 'deduct_from_100' : 'classic';
+}
+
+export function loadScoringEntryMode(): ScoringEntryMode {
+  if (typeof localStorage !== 'undefined') {
+    try {
+      const raw = localStorage.getItem(SCORING_ENTRY_MODE_STORAGE_KEY);
+      if (raw !== null) {
+        if (raw === 'classic' || raw === 'deduct_from_100') {
+          memoryScoringEntryMode = raw;
+          return raw;
+        }
+        const parsed = parseJsonSafelyWithoutPrototypePollution(raw);
+        const mode = sanitizeScoringEntryMode(parsed);
+        memoryScoringEntryMode = mode;
+        return mode;
+      }
+    } catch {
+      // fall through to memory fallback
+    }
+  }
+  return memoryScoringEntryMode;
+}
+
+export function saveScoringEntryMode(mode: ScoringEntryMode): ScoringEntryMode {
+  const sanitized = sanitizeScoringEntryMode(mode);
+  memoryScoringEntryMode = sanitized;
+  if (typeof localStorage !== 'undefined') {
+    try {
+      localStorage.setItem(SCORING_ENTRY_MODE_STORAGE_KEY, sanitized);
+    } catch {
+      // ignore localStorage write errors
+    }
+  }
+  return sanitized;
+}
+
+export function __clearScoringEntryModeForTests(): void {
+  memoryScoringEntryMode = 'classic';
+  if (typeof localStorage !== 'undefined') {
+    try {
+      localStorage.removeItem(SCORING_ENTRY_MODE_STORAGE_KEY);
+    } catch {
+      // ignore
+    }
+  }
+}
+
