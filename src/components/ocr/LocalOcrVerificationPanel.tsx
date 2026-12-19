@@ -32,19 +32,14 @@ import {
   rgbaToGrayImage,
   validateAndPlanOcrImageDimensions,
   validateUploadedImageMagicBytes,
-} from '../../utils/ocr/imagePreprocessor.ts';
-import { defaultLocalOcrRegistry } from '../../utils/ocr/localOcrEngine.ts';
+} from '../../utils/ocr/imageUtils.ts';
+import { defaultMlKitOcrEngine } from '../../utils/ocr/mlKitOcrEngine.ts';
 import {
-  createChallengingSkewedSampleGrayImage,
-  createRealisticCameraSampleGrayImage,
-  createReferenceSampleGrayImage,
   evaluateRosterOcrAccuracyMetrics,
   parseGroundTruthRosterText,
   reparseOcrWithColumnRoles,
   runLocalRosterOcrPipelineAsync,
-  runRealisticCameraOcrBenchmarkSuite,
   terminateActiveOcrWorker,
-  type RealisticCameraBenchmarkSuiteSummary,
   type RosterOcrAccuracyMetrics,
 } from '../../utils/ocr/rosterOcrPipeline.ts';
 import {
@@ -96,10 +91,6 @@ export const LocalOcrVerificationPanel: React.FC<
   const [tableAnalysis, setTableAnalysis] =
     useState<GeometricTableAnalysisResult | null>(null);
   const [rows, setRows] = useState<VerifiedOcrRosterRow[]>([]);
-  const [benchmarkSummary, setBenchmarkSummary] =
-    useState<RealisticCameraBenchmarkSuiteSummary | null>(null);
-  const [benchmarkRunning, setBenchmarkRunning] = useState(false);
-
   const [showColumnMapper, setShowColumnMapper] = useState(false);
   const [manualColumnRoles, setManualColumnRoles] = useState<
     Record<number, ColumnRole>
@@ -110,9 +101,6 @@ export const LocalOcrVerificationPanel: React.FC<
   const [showFullPhotoOverlay, setShowFullPhotoOverlay] = useState(false);
   const [showLiveCameraScanner, setShowLiveCameraScanner] = useState(false);
 
-  const [activeEngineId, setActiveEngineId] = useState<string>(
-    () => defaultLocalOcrRegistry.getActiveEngine().engineId
-  );
   const [showGroundTruthHarness, setShowGroundTruthHarness] = useState(false);
   const [groundTruthInput, setGroundTruthInput] = useState<string>(
     '245 | AYŞE NUR | ÇELİK | K\n246 | MEHMET | DEMİR | E\n247 | ÖMER FARUK | ŞAHİN | E\n248 | ZEYNEP | GÜNEŞ | K'
@@ -294,7 +282,6 @@ export const LocalOcrVerificationPanel: React.FC<
 
       setSourceGrayImage(grayImg);
       setOcrOutput(res.ocrOutput);
-      setActiveEngineId(res.ocrOutput.engineId);
       setTableAnalysis(res.tableAnalysis);
       setRows(res.verifiedRows);
       setInspectedRowId(res.verifiedRows[0]?.rowId ?? null);
@@ -448,40 +435,6 @@ export const LocalOcrVerificationPanel: React.FC<
     }
   };
 
-  const handleLoadReferenceSample = async () => {
-    const sample = createReferenceSampleGrayImage();
-    setManualRotation(0);
-    await executePipelineOnGrayImage(sample, 0);
-  };
-
-  const handleLoadChallengingSample = async () => {
-    const sample = createChallengingSkewedSampleGrayImage();
-    setManualRotation(0);
-    await executePipelineOnGrayImage(sample, 0);
-  };
-
-  const handleLoadRealisticCameraSample = async () => {
-    const sample = createRealisticCameraSampleGrayImage();
-    setManualRotation(0);
-    await executePipelineOnGrayImage(sample, 0);
-  };
-
-  const handleRunRealisticBenchmarkSuite = async () => {
-    setBenchmarkRunning(true);
-    setOcrError(null);
-    try {
-      const summary = await runRealisticCameraOcrBenchmarkSuite();
-      setBenchmarkSummary(summary);
-      const sample = createRealisticCameraSampleGrayImage();
-      setManualRotation(0);
-      await executePipelineOnGrayImage(sample, 0);
-    } catch {
-      setOcrError('Hata');
-    } finally {
-      setBenchmarkRunning(false);
-    }
-  };
-
   const handleRotate90 = async () => {
     if (!sourceGrayImage) return;
     const nextRot = (((manualRotation + 90) % 360) as 0 | 90 | 180 | 270);
@@ -500,7 +453,6 @@ export const LocalOcrVerificationPanel: React.FC<
     const reparsed = reparseOcrWithColumnRoles(
       ocrOutput,
       nextRoles,
-      !tableAnalysis?.headerDetected,
       existingClassroomStudents
     );
     setTableAnalysis(reparsed.tableAnalysis);
@@ -512,11 +464,10 @@ export const LocalOcrVerificationPanel: React.FC<
     const target = rows.find((r) => r.rowId === rowId);
     if (!target) return;
 
-    const engine = defaultLocalOcrRegistry.getActiveEngine();
     const [reReadRow] = await runTargetedCellReReads(
       [{ ...target, reliabilityLevel: 'review_required', reReadAttempted: false }],
       ocrOutput.preprocessing.grayImage,
-      engine
+      defaultMlKitOcrEngine
     );
     setRows((prev) =>
       evaluateRosterReliability(
@@ -568,14 +519,6 @@ export const LocalOcrVerificationPanel: React.FC<
     approvedRows.length > 0 &&
     approvedRows.every((r) => r.validationErrors.length === 0);
 
-  const handleEngineChange = async (newEngineId: string) => {
-    defaultLocalOcrRegistry.setActiveEngine(newEngineId);
-    setActiveEngineId(newEngineId);
-    if (sourceGrayImage) {
-      await executePipelineOnGrayImage(sourceGrayImage, manualRotation);
-    }
-  };
-
   const handleEvaluateUploadedPhotoGroundTruth = () => {
     const parsedGt = parseGroundTruthRosterText(groundTruthInput);
     if (parsedGt.length === 0) {
@@ -589,22 +532,11 @@ export const LocalOcrVerificationPanel: React.FC<
 
   return (
     <div className="space-y-3">
-      {/* Engine Selector */}
+      {/* Engine Status */}
       <div className="flex items-center justify-between gap-2">
-        <select
-          id="ocr-engine-selector"
-          aria-label="OCR Motoru"
-          value={activeEngineId}
-          onChange={(e) => handleEngineChange(e.target.value)}
-          disabled={ocrLoading}
-          className="ink-input flex-1 px-2.5 py-1.5 text-xs font-semibold cursor-pointer"
-        >
-          {defaultLocalOcrRegistry.listAdapters().map((adapter) => (
-            <option key={adapter.engineId} value={adapter.engineId}>
-              {compactToMaxWords(adapter.engineName, 3)}
-            </option>
-          ))}
-        </select>
+        <span className="text-xs font-semibold text-[var(--ink-secondary)]">
+          ML Kit OCR
+        </span>
 
         <button
           type="button"
@@ -649,9 +581,9 @@ export const LocalOcrVerificationPanel: React.FC<
 
           {customPhotoAccuracy && (
             <div className="flex flex-wrap items-center gap-3 text-xs font-mono-num font-semibold text-[var(--ink-primary)]">
-              <span>%{customPhotoAccuracy.characterAccuracyPercent}</span>
-              <span>No %{customPhotoAccuracy.studentNumberExactMatchRate}</span>
-              <span>Ad %{customPhotoAccuracy.rowIdentityMatchRate}</span>
+              <span>%{customPhotoAccuracy.exactRowMatchPct}</span>
+              <span>No %{customPhotoAccuracy.numberAccuracyPct}</span>
+              <span>Ad %{customPhotoAccuracy.nameAccuracyPct}</span>
             </div>
           )}
         </div>
@@ -691,50 +623,6 @@ export const LocalOcrVerificationPanel: React.FC<
         </label>
       </div>
 
-      {/* Quick Sample Presets */}
-      <div className="grid grid-cols-4 gap-1.5">
-        <button
-          type="button"
-          onClick={handleLoadReferenceSample}
-          disabled={ocrLoading || benchmarkRunning}
-          className="ink-btn-secondary py-1.5 px-2 text-[11px] font-semibold flex items-center justify-center gap-1 cursor-pointer"
-        >
-          <FileSpreadsheet className="w-3 h-3 text-[var(--accent-stamp)] shrink-0" />
-          Tablo
-        </button>
-        <button
-          type="button"
-          onClick={handleLoadRealisticCameraSample}
-          disabled={ocrLoading || benchmarkRunning}
-          className="ink-btn-secondary py-1.5 px-2 text-[11px] font-semibold flex items-center justify-center gap-1 cursor-pointer"
-        >
-          <Camera className="w-3 h-3 text-[var(--accent-stamp)] shrink-0" />
-          Foto
-        </button>
-        <button
-          type="button"
-          onClick={handleLoadChallengingSample}
-          disabled={ocrLoading || benchmarkRunning}
-          className="ink-btn-secondary py-1.5 px-2 text-[11px] font-semibold flex items-center justify-center gap-1 cursor-pointer"
-        >
-          <Sparkles className="w-3 h-3 text-[var(--ink-secondary)] shrink-0" />
-          Eğik
-        </button>
-        <button
-          type="button"
-          onClick={handleRunRealisticBenchmarkSuite}
-          disabled={ocrLoading || benchmarkRunning}
-          className="ink-btn-secondary py-1.5 px-2 text-[11px] font-semibold flex items-center justify-center gap-1 cursor-pointer"
-        >
-          {benchmarkRunning ? (
-            <Loader2 className="w-3 h-3 text-[var(--accent-stamp)] animate-spin shrink-0" />
-          ) : (
-            <CheckCircle2 className="w-3 h-3 text-[var(--accent-pine)] shrink-0" />
-          )}
-          Test
-        </button>
-      </div>
-
       {/* Live Camera */}
       {showLiveCameraScanner && (
         <LiveCameraScanner
@@ -746,41 +634,6 @@ export const LocalOcrVerificationPanel: React.FC<
             await executePipelineOnGrayImage(capturedGray, 0);
           }}
         />
-      )}
-
-      {/* Benchmark Summary */}
-      {benchmarkSummary && (
-        <div className="folio-inset p-3 space-y-2 text-xs font-mono-num">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 font-semibold text-[var(--accent-pine)]">
-              <span>%{benchmarkSummary.averageCharacterAccuracyPercent}</span>
-              <span>%{benchmarkSummary.averageRowIdentityMatchRate}</span>
-            </div>
-            <button
-              type="button"
-              onClick={() => setBenchmarkSummary(null)}
-              aria-label="Kapat"
-              className="p-1 text-[var(--ink-muted)] hover:text-[var(--ink-primary)] cursor-pointer"
-            >
-              <X className="w-3.5 h-3.5" />
-            </button>
-          </div>
-          <div className="grid grid-cols-2 gap-1.5">
-            {benchmarkSummary.scenarios.map((sc) => (
-              <div
-                key={sc.scenarioId}
-                className="folio-flat px-2.5 py-1.5 flex items-center justify-between text-[11px]"
-              >
-                <span className="font-sans font-semibold text-[var(--ink-primary)] truncate">
-                  {compactToMaxWords(sc.title, 3)}
-                </span>
-                <span className="font-semibold text-[var(--accent-stamp)] shrink-0 ml-1">
-                  %{sc.accuracy.characterAccuracyPercent}
-                </span>
-              </div>
-            ))}
-          </div>
-        </div>
       )}
 
       {ocrError && (

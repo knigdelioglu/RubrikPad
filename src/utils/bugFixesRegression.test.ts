@@ -15,7 +15,7 @@ import {
   sanitizeExportFilename,
 } from '../domain/index.ts';
 import { computeTermComparisonAnalytics } from './academicTermLogic.ts';
-import { validateUploadedImageMagicBytes } from './ocr/imagePreprocessor.ts';
+import { validateUploadedImageMagicBytes } from './ocr/imageUtils.ts';
 import {
   decodePdfTextWithToUnicode,
   generatePaginatedSessionPdfBytes,

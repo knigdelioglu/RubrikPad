@@ -130,7 +130,7 @@ import {
   decodePdfTextWithToUnicode,
   normalizePdfTextLine,
 } from './pdfGenerator.ts';
-import { validateUploadedImageMagicBytes } from './ocr/imagePreprocessor.ts';
+import { validateUploadedImageMagicBytes } from './ocr/imageUtils.ts';
 import type {
   Classroom,
   Rubric,

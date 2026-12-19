@@ -21,8 +21,7 @@ import {
   rgbaToGrayImage,
   validateAndPlanOcrImageDimensions,
   type LiveScanFrameReadiness,
-} from '../../utils/ocr/imagePreprocessor.ts';
-import { createRealisticCameraSampleGrayImage } from '../../utils/ocr/rosterOcrPipeline.ts';
+} from '../../utils/ocr/imageUtils.ts';
 
 interface LiveCameraScannerProps {
   onCaptureScannedImage: (grayImage: RawGrayImage, sourceLabel: string) => void;
@@ -74,14 +73,9 @@ export const LiveCameraScanner: React.FC<LiveCameraScannerProps> = ({
   const startSimulationCamera = useCallback(
     (reason?: string) => {
       stopHardwareStream();
-      if (!simBaseImageRef.current) {
-        simBaseImageRef.current = createRealisticCameraSampleGrayImage();
-      }
       setCameraMode('simulation');
-      setCameraActive(true);
-      if (reason) {
-        setCameraError(reason);
-      }
+      setCameraActive(false);
+      setCameraError(reason || 'Kamera kapalı');
     },
     [stopHardwareStream]
   );
@@ -150,10 +144,8 @@ export const LiveCameraScanner: React.FC<LiveCameraScannerProps> = ({
   useEffect(() => {
     if (cameraMode !== 'simulation' || !cameraActive) return;
     const canvas = simCanvasRef.current;
-    const baseImg =
-      simBaseImageRef.current || createRealisticCameraSampleGrayImage();
-    simBaseImageRef.current = baseImg;
-    if (!canvas) return;
+    const baseImg = simBaseImageRef.current;
+    if (!canvas || !baseImg) return;
 
     canvas.width = baseImg.width;
     canvas.height = baseImg.height;
@@ -173,9 +165,8 @@ export const LiveCameraScanner: React.FC<LiveCameraScannerProps> = ({
     const marginYRatio = scanCropMode === 'tight_rows' ? 0.08 : 0.02;
 
     if (cameraMode === 'simulation') {
-      const base =
-        simBaseImageRef.current || createRealisticCameraSampleGrayImage();
-      simBaseImageRef.current = base;
+      const base = simBaseImageRef.current;
+      if (!base) return null;
       const cx0 = Math.round(base.width * marginXRatio);
       const cy0 = Math.round(base.height * marginYRatio);
       const cw = Math.round(base.width * (1 - marginXRatio * 2));

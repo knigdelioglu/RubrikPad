@@ -13,6 +13,7 @@ import {
   Archive,
   RotateCcw,
   BookOpen,
+  Upload,
   X,
 } from 'lucide-react';
 import type {
@@ -38,6 +39,11 @@ import {
   STANDARD_SUBJECTS,
   getRubricsForClassrooms,
 } from '../utils/rubricService.ts';
+import { isNativeMlKitAvailable } from '../utils/ocr/mlKitOcrEngine.ts';
+import {
+  ACCEPTED_ROSTER_FILE_EXTENSIONS,
+  parseRosterFile,
+} from '../utils/rosterFileImport.ts';
 import {
   compactToMaxWords,
   formatCompactError,
@@ -133,10 +139,11 @@ export const ClassroomManager: React.FC<ClassroomManagerProps> = ({
 
   const [historyStudent, setHistoryStudent] = useState<Student | null>(null);
 
-  const [importTab, setImportTab] = useState<'local_photo_ocr' | 'local_text'>(
-    'local_photo_ocr'
-  );
+  const [importTab, setImportTab] = useState<
+    'local_photo_ocr' | 'file_import' | 'local_text'
+  >(() => (isNativeMlKitAvailable() ? 'local_photo_ocr' : 'file_import'));
   const [bulkText, setBulkText] = useState('');
+  const [fileImporting, setFileImporting] = useState(false);
   const [ocrError, setOcrError] = useState<string | null>(null);
 
   const [verificationRows, setVerificationRows] = useState<ParsedRosterRow[]>(
@@ -917,23 +924,38 @@ export const ClassroomManager: React.FC<ClassroomManagerProps> = ({
             </div>
           </div>
 
-          {/* Right: OCR & Text Import */}
+          {/* Right: Camera / File / Text Import */}
           <div className="lg:col-span-6 folio-sheet p-4 space-y-3.5">
-            <div className="ink-segment-track grid grid-cols-2 gap-1">
+            <div className="ink-segment-track grid grid-cols-3 gap-1">
               <button
                 type="button"
                 onClick={() => {
                   setImportTab('local_photo_ocr');
                   setOcrError(null);
                 }}
-                className={`py-2 px-3 text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${
+                className={`py-2 px-2 text-xs font-semibold flex items-center justify-center gap-1 cursor-pointer transition-colors ${
                   importTab === 'local_photo_ocr'
                     ? 'ink-segment-active'
                     : 'ink-segment-idle'
                 }`}
               >
-                <Camera className="w-3.5 h-3.5" />
-                OCR
+                <Camera className="w-3.5 h-3.5 shrink-0" />
+                Kamera Tara
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setImportTab('file_import');
+                  setOcrError(null);
+                }}
+                className={`py-2 px-2 text-xs font-semibold flex items-center justify-center gap-1 cursor-pointer transition-colors ${
+                  importTab === 'file_import'
+                    ? 'ink-segment-active'
+                    : 'ink-segment-idle'
+                }`}
+              >
+                <Upload className="w-3.5 h-3.5 shrink-0" />
+                Dosya Yükle
               </button>
               <button
                 type="button"
@@ -941,14 +963,14 @@ export const ClassroomManager: React.FC<ClassroomManagerProps> = ({
                   setImportTab('local_text');
                   setOcrError(null);
                 }}
-                className={`py-2 px-3 text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${
+                className={`py-2 px-2 text-xs font-semibold flex items-center justify-center gap-1 cursor-pointer transition-colors ${
                   importTab === 'local_text'
                     ? 'ink-segment-active'
                     : 'ink-segment-idle'
                 }`}
               >
-                <FileText className="w-3.5 h-3.5" />
-                Metin
+                <FileText className="w-3.5 h-3.5 shrink-0" />
+                Metin Yapıştır
               </button>
             </div>
 
@@ -975,6 +997,42 @@ export const ClassroomManager: React.FC<ClassroomManagerProps> = ({
                   }}
                 />
               </Suspense>
+            ) : importTab === 'file_import' ? (
+              <label className="border border-dashed border-[var(--ink-rule-strong)] hover:border-[var(--accent-stamp)] rounded-[4px] py-8 px-4 bg-[var(--paper-recessed)]/65 hover:bg-[var(--paper-recessed)] flex flex-col items-center justify-center gap-2 cursor-pointer transition-colors">
+                <input
+                  type="file"
+                  accept={ACCEPTED_ROSTER_FILE_EXTENSIONS}
+                  disabled={fileImporting}
+                  className="hidden"
+                  onChange={async (e) => {
+                    const file = e.target.files?.[0];
+                    e.target.value = '';
+                    if (!file) return;
+                    setOcrError(null);
+                    setFileImporting(true);
+                    try {
+                      const parsed = await parseRosterFile(file, existingNumbersSet);
+                      if (parsed.length === 0) {
+                        setOcrError('Satır yok');
+                      } else {
+                        setVerificationRows(revalidateRows(parsed));
+                      }
+                    } catch {
+                      setOcrError('Dosya okunamadı');
+                    } finally {
+                      setFileImporting(false);
+                    }
+                  }}
+                />
+                {fileImporting ? (
+                  <Loader2 className="w-6 h-6 text-[var(--accent-stamp)] animate-spin" />
+                ) : (
+                  <Upload className="w-6 h-6 text-[var(--accent-stamp)]" />
+                )}
+                <span className="text-xs font-semibold text-[var(--ink-primary)]">
+                  Excel / CSV
+                </span>
+              </label>
             ) : (
               <div className="space-y-2.5">
                 <textarea
