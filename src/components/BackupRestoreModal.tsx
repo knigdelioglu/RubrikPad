@@ -20,6 +20,7 @@ import {
   saveVerifiedBackupFile,
 } from '../utils/backupFileService.ts';
 import { useAppState } from '../state/index.ts';
+import { formatCompactError } from '../utils/compactUiText.ts';
 
 interface BackupRestoreModalProps {
   onClose: () => void;
@@ -71,7 +72,7 @@ export const BackupRestoreModal: React.FC<BackupRestoreModalProps> = ({
     if (!res.ok) {
       setBackupBanner({
         type: 'error',
-        message: res.errorMessage || 'Hata',
+        message: formatCompactError(res.errorMessage, 'Hata'),
       });
       return;
     }
@@ -98,7 +99,10 @@ export const BackupRestoreModal: React.FC<BackupRestoreModalProps> = ({
       } else if (result.status === 'cancelled') {
         setBackupBanner({ type: 'info', message: 'İptal' });
       } else {
-        setBackupBanner({ type: 'error', message: result.message || 'Hata' });
+        setBackupBanner({
+          type: 'error',
+          message: formatCompactError(result.message, 'Hata'),
+        });
       }
     } catch {
       setBackupBanner({
@@ -118,7 +122,10 @@ export const BackupRestoreModal: React.FC<BackupRestoreModalProps> = ({
     } else if (result.status === 'cancelled') {
       setBackupBanner({ type: 'info', message: 'İptal' });
     } else {
-      setBackupBanner({ type: 'error', message: result.message || 'Hata' });
+      setBackupBanner({
+        type: 'error',
+        message: formatCompactError(result.message, 'Hata'),
+      });
     }
   };
 
@@ -142,7 +149,7 @@ export const BackupRestoreModal: React.FC<BackupRestoreModalProps> = ({
       if (parsed.status !== 'restored' || !parsed.state) {
         setBackupBanner({
           type: 'error',
-          message: parsed.message || 'Hata',
+          message: formatCompactError(parsed.message, 'Hata'),
         });
         return;
       }

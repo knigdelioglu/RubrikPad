@@ -56,6 +56,10 @@ import {
   toggleOcrRowApproval,
   updateOcrRowIdentityField,
 } from '../../utils/ocr/rosterReliability.ts';
+import {
+  compactToMaxWords,
+  formatCompactError,
+} from '../../utils/compactUiText.ts';
 
 interface LocalOcrVerificationPanelProps {
   activeClassId: string;
@@ -312,7 +316,7 @@ export const LocalOcrVerificationPanel: React.FC<
       ) {
         return;
       }
-      setOcrError(err instanceof Error ? err.message : 'Hata');
+      setOcrError(formatCompactError(err instanceof Error ? err.message : null, 'Hata'));
     } finally {
       if (runId === pipelineRunIdRef.current) {
         setOcrLoading(false);
@@ -545,7 +549,7 @@ export const LocalOcrVerificationPanel: React.FC<
       existingClassroomStudents
     );
     if (!result.ok) {
-      setOcrError(result.error || 'Hata');
+      setOcrError(formatCompactError(result.error, 'Hata'));
       return;
     }
     onCommitStudents(result.createdStudents);
@@ -597,7 +601,7 @@ export const LocalOcrVerificationPanel: React.FC<
         >
           {defaultLocalOcrRegistry.listAdapters().map((adapter) => (
             <option key={adapter.engineId} value={adapter.engineId}>
-              {adapter.engineName}
+              {compactToMaxWords(adapter.engineName, 3)}
             </option>
           ))}
         </select>
@@ -639,16 +643,14 @@ export const LocalOcrVerificationPanel: React.FC<
             rows={3}
             value={groundTruthInput}
             onChange={(e) => setGroundTruthInput(e.target.value)}
-            placeholder="No | Ad | Soyad"
+            placeholder="No Ad Soyad"
             className="ink-input w-full p-2 text-xs font-mono-num"
           />
 
           {customPhotoAccuracy && (
-            <div className="flex flex-wrap items-center gap-2 text-xs font-mono-num font-semibold text-[var(--ink-primary)]">
+            <div className="flex flex-wrap items-center gap-3 text-xs font-mono-num font-semibold text-[var(--ink-primary)]">
               <span>%{customPhotoAccuracy.characterAccuracyPercent}</span>
-              <span>·</span>
               <span>No %{customPhotoAccuracy.studentNumberExactMatchRate}</span>
-              <span>·</span>
               <span>Ad %{customPhotoAccuracy.rowIdentityMatchRate}</span>
             </div>
           )}
@@ -750,10 +752,10 @@ export const LocalOcrVerificationPanel: React.FC<
       {benchmarkSummary && (
         <div className="folio-inset p-3 space-y-2 text-xs font-mono-num">
           <div className="flex items-center justify-between gap-2">
-            <span className="font-semibold text-[var(--accent-pine)]">
-              %{benchmarkSummary.averageCharacterAccuracyPercent} · %
-              {benchmarkSummary.averageRowIdentityMatchRate}
-            </span>
+            <div className="flex items-center gap-2 font-semibold text-[var(--accent-pine)]">
+              <span>%{benchmarkSummary.averageCharacterAccuracyPercent}</span>
+              <span>%{benchmarkSummary.averageRowIdentityMatchRate}</span>
+            </div>
             <button
               type="button"
               onClick={() => setBenchmarkSummary(null)}
@@ -770,7 +772,7 @@ export const LocalOcrVerificationPanel: React.FC<
                 className="folio-flat px-2.5 py-1.5 flex items-center justify-between text-[11px]"
               >
                 <span className="font-sans font-semibold text-[var(--ink-primary)] truncate">
-                  {sc.title}
+                  {compactToMaxWords(sc.title, 3)}
                 </span>
                 <span className="font-semibold text-[var(--accent-stamp)] shrink-0 ml-1">
                   %{sc.accuracy.characterAccuracyPercent}
@@ -798,7 +800,7 @@ export const LocalOcrVerificationPanel: React.FC<
           className="ink-notice-ochre flex items-center gap-2 text-xs px-3 py-2 font-semibold"
         >
           <AlertCircle className="w-4 h-4 shrink-0" />
-          <span className="truncate">{ocrOutput.engineName}</span>
+          <span className="truncate">{compactToMaxWords(ocrOutput.engineName, 3)}</span>
         </div>
       )}
 
@@ -810,7 +812,7 @@ export const LocalOcrVerificationPanel: React.FC<
               data-testid="actual-running-ocr-engine"
               className="flex items-center gap-1.5 text-[11px] font-mono-num font-semibold text-[var(--ink-secondary)]"
             >
-              <span>{ocrOutput.engineName}</span>
+              <span>{compactToMaxWords(ocrOutput.engineName, 3)}</span>
               {tableAnalysis.surnameOrderAlignmentApplied && (
                 <span
                   data-testid="surname-order-alignment-badge"
@@ -870,7 +872,7 @@ export const LocalOcrVerificationPanel: React.FC<
                     className="folio-inset p-1.5 space-y-1"
                   >
                     <div className="text-[10px] font-mono-num font-semibold text-[var(--ink-muted)] truncate">
-                      #{col.columnIndex + 1} {col.headerText}
+                      #{col.columnIndex + 1} {compactToMaxWords(col.headerText, 2)}
                     </div>
                     <select
                       aria-label={`${col.columnIndex + 1} Sütun`}
@@ -1177,16 +1179,23 @@ export const LocalOcrVerificationPanel: React.FC<
                           }}
                           className="ink-notice-ochre px-2 py-0.5 text-[11px] font-semibold cursor-pointer hover:opacity-85"
                         >
-                          {sug.suggestedText}
+                          {compactToMaxWords(sug.suggestedText, 3)}
                         </button>
                       ))}
                     </div>
                   )}
 
                   {row.validationErrors.length > 0 && (
-                    <div className="text-[11px] font-semibold text-[var(--accent-carmine)] flex items-center gap-1">
+                    <div className="text-[11px] font-semibold text-[var(--accent-carmine)] flex flex-wrap items-center gap-1">
                       <AlertCircle className="w-3 h-3 shrink-0" />
-                      <span>{row.validationErrors.join(' · ')}</span>
+                      {row.validationErrors.map((err, eIdx) => (
+                        <span
+                          key={eIdx}
+                          className="px-1.5 py-0.5 rounded-[2px] border border-[var(--accent-carmine-rule)]"
+                        >
+                          {formatCompactError(err)}
+                        </span>
+                      ))}
                     </div>
                   )}
                 </div>

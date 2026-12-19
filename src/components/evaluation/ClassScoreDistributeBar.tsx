@@ -16,6 +16,10 @@ import {
   resolveDistributeScopeTarget,
   type DistributeScopeMode,
 } from '../../domain/index.ts';
+import {
+  formatCompactError,
+  formatStudentShortName,
+} from '../../utils/compactUiText.ts';
 
 export type { DistributeScopeMode };
 
@@ -103,7 +107,7 @@ export const ClassScoreDistributeBar: React.FC<ClassScoreDistributeBarProps> = (
     Number.isFinite(parsedScore) && parsedScore >= 0 && parsedScore <= 100;
 
   const currentStudentOptionLabel = currentStudent
-    ? currentStudent.fullName
+    ? formatStudentShortName(currentStudent.fullName)
     : 'Öğrenci';
 
   const isSubmitDisabled =
@@ -159,7 +163,9 @@ export const ClassScoreDistributeBar: React.FC<ClassScoreDistributeBarProps> = (
     });
 
     if (resolution.validationError) {
-      setValidationError(resolution.validationError);
+      setValidationError(
+        formatCompactError(resolution.validationError, 'Seçim gerekli')
+      );
       if (resolution.requiresStudentPicker) {
         setIsStudentPickerOpen(true);
       }
@@ -291,7 +297,7 @@ export const ClassScoreDistributeBar: React.FC<ClassScoreDistributeBarProps> = (
                       #{stu.studentNumber}
                     </span>
                     <span className="text-xs font-semibold text-[var(--ink-primary)] truncate">
-                      {stu.fullName}
+                      {formatStudentShortName(stu.fullName)}
                     </span>
                   </div>
 
@@ -483,7 +489,7 @@ export const ClassScoreDistributeBar: React.FC<ClassScoreDistributeBarProps> = (
         >
           <div className="flex items-center gap-1.5">
             <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
-            <span>{feedbackMessage}</span>
+            <span>{formatCompactError(feedbackMessage, 'Dağıtıldı')}</span>
           </div>
           {onDismissFeedback && (
             <button

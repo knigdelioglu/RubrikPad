@@ -1,13 +1,18 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   Archive,
+  BarChart3,
   Calendar,
+  CheckCircle2,
   ClipboardCheck,
   Download,
   FileSpreadsheet,
+  Flame,
+  Grid2x2,
   Plus,
   RotateCcw,
   SlidersHorizontal,
+  TrendingDown,
   Users,
   X,
 } from 'lucide-react';
@@ -41,6 +46,13 @@ import {
 import { DiagnosticVerdictBanner } from './reports/DiagnosticVerdictBanner.tsx';
 import { AnomalyStreamLedger } from './reports/AnomalyStreamLedger.tsx';
 import { FailureHeatmapMatrix } from './reports/FailureHeatmapMatrix.tsx';
+import {
+  compactToMaxWords,
+  formatCompactError,
+  formatRubricTitle,
+  formatSessionTitle,
+  formatSubjectLabel,
+} from '../utils/compactUiText.ts';
 
 interface ProgressAndReportsProps {
   classrooms: Classroom[];
@@ -240,7 +252,7 @@ export const ProgressAndReports: React.FC<ProgressAndReportsProps> = ({
         );
       }
     } catch {
-      setError('PDF dosyası oluşturulamadı.');
+      setError('PDF hatası');
     } finally {
       setDownloading(false);
     }
@@ -269,7 +281,7 @@ export const ProgressAndReports: React.FC<ProgressAndReportsProps> = ({
       link.remove();
       window.setTimeout(() => URL.revokeObjectURL(url), 1000);
     } catch {
-      setError('CSV dosyası oluşturulamadı.');
+      setError('CSV hatası');
     }
   };
 
@@ -288,7 +300,7 @@ export const ProgressAndReports: React.FC<ProgressAndReportsProps> = ({
     event.preventDefault();
     const result = addAcademicTerm(managedTerms, termYear, semester);
     if (result.error || !result.addedTerm) {
-      setTermError(result.error || 'Hata');
+      setTermError(formatCompactError(result.error, 'Hata'));
       return;
     }
     setManagedTerms(result.terms);
@@ -299,7 +311,7 @@ export const ProgressAndReports: React.FC<ProgressAndReportsProps> = ({
   const removeTerm = (term: string) => {
     const result = deleteAcademicTerm(managedTerms, term, selectedTerm);
     if (result.error || !result.deletedTerm) {
-      setTermError(result.error || 'Hata');
+      setTermError(formatCompactError(result.error, 'Hata'));
       return;
     }
     setManagedTerms(result.terms);
@@ -315,11 +327,11 @@ export const ProgressAndReports: React.FC<ProgressAndReportsProps> = ({
     <div className="w-full max-w-[1440px] mx-auto space-y-5 px-4 py-6 sm:px-6 lg:px-8 sm:py-8">
       {/* Header Row */}
       <div className="flex flex-wrap items-end justify-between gap-3 border-b border-[var(--ink-rule)] pb-4">
-        <div>
-          <p className="text-xs font-medium text-[var(--ink-muted)]">
-            Sınıf Kırılma &amp; Sessiz Düşüş Teşhisi
-          </p>
-          <h1 className="font-display text-2xl sm:text-3xl font-semibold text-[var(--ink-primary)] tracking-tight mt-0.5">
+        <div className="flex items-center gap-2.5">
+          <span className="w-8 h-8 rounded-[4px] bg-[var(--accent-stamp-soft)] border border-[var(--accent-stamp-rule)] text-[var(--accent-stamp)] flex items-center justify-center shrink-0">
+            <BarChart3 className="w-4 h-4" />
+          </span>
+          <h1 className="font-display text-2xl sm:text-3xl font-semibold text-[var(--ink-primary)] tracking-tight">
             Raporlar
           </h1>
         </div>
@@ -340,7 +352,7 @@ export const ProgressAndReports: React.FC<ProgressAndReportsProps> = ({
             {!classroom && <option value="">Sınıf yok</option>}
             {classrooms.map((c) => (
               <option key={c.id} value={c.id}>
-                {c.name} · {c.subject}
+                {c.name} {formatSubjectLabel(c.subject)}
               </option>
             ))}
           </select>
@@ -459,8 +471,8 @@ export const ProgressAndReports: React.FC<ProgressAndReportsProps> = ({
         <nav aria-label="Rapor görünümü" className="ink-segment-track inline-flex gap-0.5">
           {(
             [
-              ['diagnostics', 'Teşhis Radarı'],
-              ['exports', 'Oturum Çıktıları & Gruplar'],
+              ['diagnostics', 'Teşhis'],
+              ['exports', 'Çıktılar'],
             ] as const
           ).map(([key, label]) => (
             <button
@@ -498,25 +510,25 @@ export const ProgressAndReports: React.FC<ProgressAndReportsProps> = ({
                   onChange={(e) => setPreset(e.target.value as PdfColumnPreset)}
                 >
                   <option value="with_scores">Puan</option>
-                  <option value="with_notes">Puan + Not</option>
-                  <option value="names_only">Yalnızca İsim</option>
+                  <option value="with_notes">Puan, Not</option>
+                  <option value="names_only">İsim</option>
                 </select>
               </label>
               <label className="block space-y-1">
                 <span className="text-[11px] font-semibold text-[var(--ink-muted)]">
-                  İkili rubrik kapsamı
+                  İkili kapsam
                 </span>
                 <select
-                  aria-label="İkili rubrik kapsamı"
+                  aria-label="İkili kapsam"
                   className={`${inputStyle} w-full`}
                   value={reportMode}
                   onChange={(e) =>
                     setReportMode(e.target.value as DualReportMode)
                   }
                 >
-                  <option value="both">İkili (Kitap + Konuşma)</option>
-                  <option value="book">Yalnızca Kitap</option>
-                  <option value="speaking">Yalnızca Konuşma</option>
+                  <option value="both">İkili</option>
+                  <option value="book">Kitap</option>
+                  <option value="speaking">Konuşma</option>
                 </select>
               </label>
             </div>
@@ -545,24 +557,26 @@ export const ProgressAndReports: React.FC<ProgressAndReportsProps> = ({
         <>
           {!diagnosticReport.hasData ? (
             <section
-              aria-label="Henüz teşhis verisi yok"
+              aria-label="Veri yok"
               data-testid="reports-empty-state"
-              className="folio-sheet p-8 sm:p-12 text-center space-y-4"
+              className="folio-sheet p-8 sm:p-12 flex flex-col items-center text-center space-y-5"
             >
-              <div className="max-w-lg mx-auto space-y-2">
-                <h2 className="font-display text-xl sm:text-2xl font-semibold text-[var(--ink-primary)]">
-                  {!classroom
-                    ? 'Önce bir sınıf ve öğrenci listesi oluşturun'
-                    : 'Teşhis radarı ilk puanlamayla açılır'}
-                </h2>
-                <p className="text-sm text-[var(--ink-secondary)] leading-relaxed">
-                  {!classroom
-                    ? 'Sınıf listesi ekleyip bir değerlendirme oturumu başlattığınızda sınıfın kırıldığı ölçütler ve sessiz düşüşler burada tek bakışta görünür.'
-                    : `${classroom.name} sınıfında puanlanmış bir değerlendirme oturumu tamamlandığında ölçüt kırılma ısı haritası ve tek satırlık anomali akışı otomatik oluşur.`}
-                </p>
+              <div className="flex items-center justify-center gap-3">
+                <span className="w-11 h-11 rounded-[4px] bg-[var(--accent-carmine-soft)] border border-[var(--accent-carmine-rule)] text-[var(--accent-carmine)] flex items-center justify-center">
+                  <Flame className="w-5 h-5" />
+                </span>
+                <span className="w-11 h-11 rounded-[4px] bg-[var(--accent-stamp-soft)] border border-[var(--accent-stamp-rule)] text-[var(--accent-stamp)] flex items-center justify-center">
+                  <TrendingDown className="w-5 h-5" />
+                </span>
+                <span className="w-11 h-11 rounded-[4px] bg-[var(--paper-recessed)] border border-[var(--ink-rule)] text-[var(--ink-primary)] flex items-center justify-center">
+                  <Grid2x2 className="w-5 h-5" />
+                </span>
               </div>
+              <h2 className="font-display text-xl sm:text-2xl font-semibold text-[var(--ink-primary)]">
+                {!classroom ? 'Sınıf yok' : 'Veri yok'}
+              </h2>
               {onNavigateTab && (
-                <div className="pt-1 flex flex-wrap items-center justify-center gap-2">
+                <div className="flex flex-wrap items-center justify-center gap-2">
                   {!classroom ? (
                     <button
                       type="button"
@@ -579,7 +593,7 @@ export const ProgressAndReports: React.FC<ProgressAndReportsProps> = ({
                       className="ink-btn-stamp px-4 py-2 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                     >
                       <ClipboardCheck className="w-3.5 h-3.5" aria-hidden="true" />
-                      Değerlendirmeye Geç
+                      Değerlendir
                     </button>
                   )}
                 </div>
@@ -635,19 +649,14 @@ export const ProgressAndReports: React.FC<ProgressAndReportsProps> = ({
       {/* VIEW 2: SESSION EXPORTS, ARCHIVE & GROUP NOTES (NO AVERAGE TABLES) */}
       {view === 'exports' && (
         <div className="space-y-6">
-          <section className="space-y-2.5" aria-label="Oturum çıktıları">
-            <div>
-              <h2 className="font-display text-lg font-semibold text-[var(--ink-primary)]">
-                Oturum Çıktıları ve Arşiv
-              </h2>
-              <p className="text-xs text-[var(--ink-muted)]">
-                Resmi PDF çizelgesi, CSV veri aktarımı veya oturum arşivleme
-              </p>
-            </div>
+          <section className="space-y-2.5" aria-label="Oturumlar">
+            <h2 className="font-display text-lg font-semibold text-[var(--ink-primary)]">
+              Oturumlar
+            </h2>
 
             {sortedSessions.length === 0 ? (
               <div className="folio-flat p-8 text-center text-xs text-[var(--ink-muted)]">
-                Bu dönem için kayıtlı değerlendirme oturumu yok.
+                Oturum yok
               </div>
             ) : (
               <div className="divide-y divide-[var(--ink-rule)] overflow-hidden folio-sheet">
@@ -665,15 +674,27 @@ export const ProgressAndReports: React.FC<ProgressAndReportsProps> = ({
                       key={session.id}
                       className="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5 hover:bg-[var(--paper-hover)] transition-colors"
                     >
-                      <div className="min-w-0">
+                      <div className="min-w-0 space-y-1">
                         <h3 className="text-sm font-semibold text-[var(--ink-primary)] truncate">
-                          {session.title}
+                          {formatSessionTitle(session.title)}
                         </h3>
-                        <p className="mt-0.5 text-xs text-[var(--ink-muted)] font-mono-num truncate">
-                          {session.date} · {rubric?.title || '—'}
-                          {stats &&
-                            ` · ${stats.fullyEvaluatedCount}/${stats.totalStudents} tamamlandı`}
-                        </p>
+                        <div className="flex flex-wrap items-center gap-2.5 text-xs text-[var(--ink-muted)] font-mono-num">
+                          <span className="inline-flex items-center gap-1">
+                            <Calendar className="w-3 h-3" aria-hidden="true" />
+                            {session.date}
+                          </span>
+                          {rubric && (
+                            <span className="font-sans text-[var(--ink-secondary)]">
+                              {formatRubricTitle(rubric.title)}
+                            </span>
+                          )}
+                          {stats && (
+                            <span className="inline-flex items-center gap-1 font-semibold text-[var(--accent-pine)]">
+                              <CheckCircle2 className="w-3 h-3" aria-hidden="true" />
+                              {stats.fullyEvaluatedCount}/{stats.totalStudents}
+                            </span>
+                          )}
+                        </div>
                       </div>
                       <div className="flex items-center gap-1.5">
                         <button
@@ -685,7 +706,8 @@ export const ProgressAndReports: React.FC<ProgressAndReportsProps> = ({
                             setView('diagnostics');
                           }}
                         >
-                          Isı Haritasında Aç
+                          <Grid2x2 className="h-3.5 w-3.5" aria-hidden="true" />
+                          Harita
                         </button>
                         <button
                           type="button"
@@ -711,7 +733,7 @@ export const ProgressAndReports: React.FC<ProgressAndReportsProps> = ({
                         {(onArchiveSession || onUpdateSession) && (
                           <button
                             type="button"
-                            aria-label={`${session.title} oturumunu arşivle`}
+                            aria-label="Arşivle"
                             className="w-8 h-8 ink-btn-secondary inline-flex items-center justify-center cursor-pointer"
                             onClick={() => archive(session)}
                           >
@@ -726,51 +748,61 @@ export const ProgressAndReports: React.FC<ProgressAndReportsProps> = ({
             )}
           </section>
 
-          <section className="space-y-2.5" aria-label="Grup değerlendirme kayıtları">
-            <div>
-              <h2 className="font-display text-lg font-semibold text-[var(--ink-primary)]">
-                Grup Kayıtları
-              </h2>
-              <p className="text-xs text-[var(--ink-muted)]">
-                Grup çalışması puanları ve gözlem notları
-              </p>
-            </div>
+          <section className="space-y-2.5" aria-label="Gruplar">
+            <h2 className="font-display text-lg font-semibold text-[var(--ink-primary)]">
+              Gruplar
+            </h2>
 
             {groups.length ? (
               <div className="divide-y divide-[var(--ink-rule)] folio-sheet">
                 {[...groups].reverse().map((g, i) => (
                   <div
                     key={`${g.sessionId}-${g.groupId}-${i}`}
-                    className="px-4 py-3.5 text-xs hover:bg-[var(--paper-hover)] transition-colors"
+                    className="px-4 py-3.5 text-xs hover:bg-[var(--paper-hover)] transition-colors space-y-1.5"
                   >
-                    <div className="flex flex-wrap justify-between gap-2">
-                      <strong className="text-sm font-semibold text-[var(--ink-primary)]">
-                        {g.groupName} · {g.sessionTitle}
-                      </strong>
-                      <span className="font-mono-num font-bold text-[var(--accent-stamp)]">
-                        {g.isComplete
-                          ? `${g.scoreOutOf100}/100`
-                          : `${g.provisionalScoreOutOf100} (taslak)`}
-                      </span>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center gap-2 min-w-0">
+                        <strong className="text-sm font-semibold text-[var(--ink-primary)]">
+                          {compactToMaxWords(g.groupName, 2)}
+                        </strong>
+                        <span className="text-xs text-[var(--ink-muted)]">
+                          {formatSessionTitle(g.sessionTitle)}
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-1.5 font-mono-num">
+                        <span className="font-bold text-[var(--accent-stamp)]">
+                          {g.isComplete
+                            ? `${g.scoreOutOf100}/100`
+                            : `${g.provisionalScoreOutOf100}`}
+                        </span>
+                        {!g.isComplete && (
+                          <span className="px-1.5 py-0.5 rounded-[2px] bg-[var(--accent-ochre-soft)] text-[var(--accent-ochre)] text-[10px] font-semibold">
+                            Taslak
+                          </span>
+                        )}
+                      </div>
                     </div>
-                    <p className="mt-0.5 text-[var(--ink-muted)]">
-                      <span className="font-mono-num">{g.date}</span> ·{' '}
-                      {g.memberIds
-                        .map((id) => students.find((s) => s.id === id)?.fullName)
-                        .filter(Boolean)
-                        .join(', ') || '—'}
-                    </p>
-                    {g.groupNote && (
-                      <p className="mt-1 text-[var(--ink-secondary)]">
-                        {g.groupNote}
-                      </p>
-                    )}
+                    <div className="flex flex-wrap items-center gap-3 text-[var(--ink-muted)] font-mono-num">
+                      <span className="inline-flex items-center gap-1">
+                        <Calendar className="w-3 h-3" aria-hidden="true" />
+                        {g.date}
+                      </span>
+                      <span className="inline-flex items-center gap-1">
+                        <Users className="w-3 h-3" aria-hidden="true" />
+                        {g.memberIds.length} üye
+                      </span>
+                      {g.groupNote && (
+                        <span className="font-sans text-[var(--ink-secondary)]">
+                          {compactToMaxWords(g.groupNote, 3)}
+                        </span>
+                      )}
+                    </div>
                   </div>
                 ))}
               </div>
             ) : (
               <div className="folio-flat p-6 text-center text-xs text-[var(--ink-muted)]">
-                Bu dönemde grup değerlendirme kaydı bulunmuyor.
+                Grup yok
               </div>
             )}
           </section>

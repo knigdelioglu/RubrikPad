@@ -10,6 +10,9 @@ import {
   BookOpen,
   FileDown,
   X,
+  Mic,
+  Award,
+  Minus,
 } from 'lucide-react';
 import type {
   Classroom,
@@ -38,6 +41,14 @@ import {
   normalizeSubjectName,
   type CurriculumGroupSummary,
 } from '../services/RubrikService.ts';
+import {
+  formatCategoryLabel,
+  formatCompactError,
+  formatCriterionTitle,
+  formatLevelLabel,
+  formatRubricTitle,
+  formatSubjectLabel,
+} from '../utils/compactUiText.ts';
 
 interface RubricBuilderProps {
   rubrics: Rubric[];
@@ -55,36 +66,11 @@ interface RubricBuilderProps {
 }
 
 const DEFAULT_LEVELS = [
-  {
-    level: 0,
-    label: 'Gözlenmedi',
-    points: 0,
-    description: 'Beklenen ölçüt çalışması hiç sergilenmemiştir.',
-  },
-  {
-    level: 1,
-    label: 'Destek',
-    points: 1,
-    description: 'Temel adımlarda yoğun öğretmen rehberliğine ihtiyaç duyar.',
-  },
-  {
-    level: 2,
-    label: 'Gelişmekte',
-    points: 2,
-    description: 'Beklenen beceriyi kısmen sergiler, küçük hatırlatmalarla ilerler.',
-  },
-  {
-    level: 3,
-    label: 'Yetkin',
-    points: 3,
-    description: 'Hedef kazanımı bağımsız ve doğru biçimde yerine getirir.',
-  },
-  {
-    level: 4,
-    label: 'Örnek',
-    points: 4,
-    description: 'Beceriyi üst düzeyde, özgün ve arkadaşlarına rehberlik ederek sergiler.',
-  },
+  { level: 0, label: 'Yok', points: 0, description: '' },
+  { level: 1, label: 'Destek', points: 1, description: '' },
+  { level: 2, label: 'Kısmi', points: 2, description: '' },
+  { level: 3, label: 'Yetkin', points: 3, description: '' },
+  { level: 4, label: 'Örnek', points: 4, description: '' },
 ];
 
 export const RubricBuilder: React.FC<RubricBuilderProps> = ({
@@ -205,8 +191,18 @@ export const RubricBuilder: React.FC<RubricBuilderProps> = ({
 
   const handleStartEdit = (rubric: Rubric) => {
     const cloned: Rubric = JSON.parse(JSON.stringify(rubric));
+    cloned.title = formatRubricTitle(rubric.title);
     cloned.gradeLevel = getEffectiveRubricGradeLevel(rubric);
     cloned.subject = getEffectiveRubricSubject(rubric);
+    cloned.criteria = cloned.criteria.map((c) => ({
+      ...c,
+      title: formatCriterionTitle(c.title),
+      category: formatCategoryLabel(c.category),
+      levels: c.levels.map((l) => ({
+        ...l,
+        label: formatLevelLabel(l.label),
+      })),
+    }));
     setDraftRubric(cloned);
     setValidationErrors([]);
     setIsEditing(true);
@@ -253,10 +249,14 @@ export const RubricBuilder: React.FC<RubricBuilderProps> = ({
   };
 
   const handleDuplicateRubric = (rubric: Rubric) => {
+    const baseTitle = formatRubricTitle(rubric.title)
+      .split(/\s+/)
+      .slice(0, 2)
+      .join(' ');
     const cloned: Rubric = {
       ...JSON.parse(JSON.stringify(rubric)),
       id: createUniqueEntityId('rub'),
-      title: `${rubric.title} (Kopya)`,
+      title: `${baseTitle} Kopya`.trim(),
       gradeLevel: getEffectiveRubricGradeLevel(rubric),
       subject: getEffectiveRubricSubject(rubric),
       createdAt: new Date().toISOString().slice(0, 10),
@@ -379,11 +379,11 @@ export const RubricBuilder: React.FC<RubricBuilderProps> = ({
     <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-5">
       {/* Header */}
       <div className="flex flex-wrap items-end justify-between gap-3 border-b border-[var(--ink-rule-strong)] pb-4">
-        <div>
-          <div className="text-[11px] font-mono-num uppercase tracking-[0.14em] text-[var(--ink-muted)]">
-            Ölçüt Kütüphanesi &amp; Dereceli Puanlama
-          </div>
-          <h1 className="font-display text-2xl sm:text-3xl font-semibold text-[var(--ink-primary)] tracking-tight mt-0.5">
+        <div className="flex items-center gap-2.5">
+          <span className="w-8 h-8 rounded-[4px] bg-[var(--accent-stamp-soft)] border border-[var(--accent-stamp-rule)] text-[var(--accent-stamp)] flex items-center justify-center shrink-0">
+            <Scale className="w-4 h-4" />
+          </span>
+          <h1 className="font-display text-2xl sm:text-3xl font-semibold text-[var(--ink-primary)] tracking-tight">
             Rubrikler
           </h1>
         </div>
@@ -470,7 +470,7 @@ export const RubricBuilder: React.FC<RubricBuilderProps> = ({
               <option value="">Ders</option>
               {STANDARD_SUBJECTS.map((subj) => (
                 <option key={subj} value={subj}>
-                  {subj}
+                  {formatSubjectLabel(subj)}
                 </option>
               ))}
             </select>
@@ -514,7 +514,7 @@ export const RubricBuilder: React.FC<RubricBuilderProps> = ({
                 <option value="">Sınıf</option>
                 {classrooms.map((item) => (
                   <option key={item.id} value={item.id}>
-                    {item.name} · {item.gradeLevel}
+                    {item.name} ({item.gradeLevel.replace('. Sınıf', '')})
                   </option>
                 ))}
               </select>
@@ -633,7 +633,7 @@ export const RubricBuilder: React.FC<RubricBuilderProps> = ({
                 </div>
                 <ul className="list-disc list-inside space-y-0.5">
                   {validationErrors.map((err, i) => (
-                    <li key={i}>{err}</li>
+                    <li key={i}>{formatCompactError(err)}</li>
                   ))}
                 </ul>
               </div>
@@ -697,7 +697,7 @@ export const RubricBuilder: React.FC<RubricBuilderProps> = ({
                     >
                       {STANDARD_SUBJECTS.map((subj) => (
                         <option key={subj} value={subj}>
-                          {subj}
+                          {formatSubjectLabel(subj)}
                         </option>
                       ))}
                     </select>
@@ -705,18 +705,6 @@ export const RubricBuilder: React.FC<RubricBuilderProps> = ({
                 );
               })()}
             </div>
-
-            <input
-              id="rubric-desc-input"
-              aria-label="Açıklama"
-              placeholder="Açıklama"
-              type="text"
-              value={draftRubric.description}
-              onChange={(e) =>
-                setDraftRubric({ ...draftRubric, description: e.target.value })
-              }
-              className="ink-input w-full px-3 py-2 text-xs"
-            />
 
             {/* Points & Weight Summary Bar */}
             <div className="folio-inset flex flex-wrap items-center justify-between gap-3 p-3">
@@ -889,63 +877,62 @@ export const RubricBuilder: React.FC<RubricBuilderProps> = ({
                       : 'lg:grid-cols-5'
                   } gap-2.5`}
                 >
-                  {crit.levels.map((lvl, lIdx) => (
-                    <div
-                      key={lvl.level}
-                      className="folio-inset p-2.5 space-y-1.5"
-                    >
-                      <div className="flex items-center justify-between gap-2 text-xs font-semibold text-[var(--ink-primary)]">
-                        <span className="truncate">{lvl.label}</span>
-                        <input
-                          id={`lvl-pts-${crit.id}-${lvl.level}`}
-                          type="number"
-                          min={0}
-                          max={100}
-                          aria-label={`${crit.title} ${lvl.label}`}
-                          value={lvl.points}
-                          onChange={(e) => {
-                            const pts = Math.max(0, Number(e.target.value));
-                            setDraftRubric({
-                              ...draftRubric,
-                              criteria: draftRubric.criteria.map((item, i) =>
-                                i === cIdx
-                                  ? {
-                                      ...item,
-                                      levels: item.levels.map((l, j) =>
-                                        j === lIdx ? { ...l, points: pts } : l
-                                      ),
-                                    }
-                                  : item
-                              ),
-                            });
-                          }}
-                          className="ink-input w-11 px-1.5 py-0.5 text-xs font-mono-num font-semibold text-right"
-                        />
+                  {crit.levels.map((lvl, lIdx) => {
+                    const maxDraftLvlPts = Math.max(
+                      ...crit.levels.map((l) => l.points),
+                      1
+                    );
+                    const pct = Math.round((lvl.points / maxDraftLvlPts) * 100);
+                    const barColor =
+                      pct === 0
+                        ? 'bg-[var(--accent-carmine)]'
+                        : pct <= 55
+                        ? 'bg-[var(--accent-ochre)]'
+                        : pct < 90
+                        ? 'bg-[var(--ink-primary)]'
+                        : 'bg-[var(--accent-pine)]';
+                    return (
+                      <div
+                        key={lvl.level}
+                        className="folio-inset p-2.5 space-y-2"
+                      >
+                        <div className="flex items-center justify-between gap-2 text-xs font-semibold text-[var(--ink-primary)]">
+                          <span className="truncate">{formatLevelLabel(lvl.label)}</span>
+                          <input
+                            id={`lvl-pts-${crit.id}-${lvl.level}`}
+                            type="number"
+                            min={0}
+                            max={100}
+                            aria-label={`${crit.title} ${lvl.label}`}
+                            value={lvl.points}
+                            onChange={(e) => {
+                              const pts = Math.max(0, Number(e.target.value));
+                              setDraftRubric({
+                                ...draftRubric,
+                                criteria: draftRubric.criteria.map((item, i) =>
+                                  i === cIdx
+                                    ? {
+                                        ...item,
+                                        levels: item.levels.map((l, j) =>
+                                          j === lIdx ? { ...l, points: pts } : l
+                                        ),
+                                      }
+                                    : item
+                                ),
+                              });
+                            }}
+                            className="ink-input w-12 px-1.5 py-0.5 text-xs font-mono-num font-semibold text-right"
+                          />
+                        </div>
+                        <div className="w-full h-1.5 rounded-[1px] bg-[var(--ink-rule)] overflow-hidden">
+                          <div
+                            className={`h-full ${barColor}`}
+                            style={{ width: `${Math.max(8, pct)}%` }}
+                          />
+                        </div>
                       </div>
-                      <textarea
-                        rows={2}
-                        aria-label={`${crit.title} ${lvl.label} açıklama`}
-                        value={lvl.description}
-                        onChange={(e) => {
-                          const desc = e.target.value;
-                          setDraftRubric({
-                            ...draftRubric,
-                            criteria: draftRubric.criteria.map((item, i) =>
-                              i === cIdx
-                                ? {
-                                    ...item,
-                                    levels: item.levels.map((l, j) =>
-                                      j === lIdx ? { ...l, description: desc } : l
-                                    ),
-                                  }
-                                : item
-                            ),
-                          });
-                        }}
-                        className="ink-input w-full text-xs p-1.5"
-                      />
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               </div>
             ))}
@@ -997,7 +984,7 @@ export const RubricBuilder: React.FC<RubricBuilderProps> = ({
                       )}
                     </div>
                     <div className="text-xs font-semibold text-[var(--ink-primary)] leading-snug">
-                      {rub.title}
+                      {formatRubricTitle(rub.title)}
                     </div>
                   </button>
                 );
@@ -1012,7 +999,7 @@ export const RubricBuilder: React.FC<RubricBuilderProps> = ({
                     }}
                     className="ink-btn-stamp px-3 py-1.5 text-xs font-semibold cursor-pointer"
                   >
-                    11 · Edebiyat
+                    11 Edebiyat
                   </button>
                 </div>
               )}
@@ -1030,7 +1017,7 @@ export const RubricBuilder: React.FC<RubricBuilderProps> = ({
                         {getEffectiveRubricGradeLevel(activeRubric)}
                       </span>
                       <span className="font-sans font-medium text-[var(--ink-secondary)]">
-                        {activeRubric.subject}
+                        {formatSubjectLabel(activeRubric.subject)}
                       </span>
                       {deletionImpact && deletionImpact.usedInSessionsCount > 0 && (
                         <span className="px-1.5 py-0.5 rounded-[3px] bg-[var(--paper-recessed)] text-[var(--ink-primary)] border border-[var(--ink-rule)] font-semibold">
@@ -1039,7 +1026,7 @@ export const RubricBuilder: React.FC<RubricBuilderProps> = ({
                       )}
                     </div>
                     <h2 className="font-display text-xl font-semibold text-[var(--ink-primary)] leading-snug">
-                      {activeRubric.title}
+                      {formatRubricTitle(activeRubric.title)}
                     </h2>
                   </div>
 
@@ -1074,7 +1061,7 @@ export const RubricBuilder: React.FC<RubricBuilderProps> = ({
                 {confirmDeleteRubricId === activeRubric.id && (
                   <div className="ink-notice-ochre px-4 py-3 flex items-center justify-between gap-3 text-xs">
                     <span className="font-semibold truncate">
-                      {activeRubric.title}
+                      {formatRubricTitle(activeRubric.title)}
                     </span>
                     <div className="flex items-center gap-1.5 shrink-0">
                       <button
@@ -1111,36 +1098,32 @@ export const RubricBuilder: React.FC<RubricBuilderProps> = ({
                   return (
                     <div
                       data-testid="rubric-dual-scoring-banner"
-                      className="flex flex-wrap items-center gap-1.5 font-mono-num text-xs font-semibold"
+                      className="flex flex-wrap items-center gap-2 font-mono-num text-xs font-semibold"
                     >
-                      {profileDescription.badges.map((badge) => (
-                        <span
-                          key={badge.label}
-                          className={`px-2.5 py-1 rounded-[3px] border ${
-                            badge.tone === 'primary'
-                              ? 'bg-[var(--ink-primary)] text-[var(--paper-sheet)] border-[var(--ink-primary)]'
-                              : 'bg-[var(--accent-pine)] text-[#FAF6EE] border-[var(--accent-pine)]'
-                          }`}
-                        >
-                          {badge.label}
-                        </span>
-                      ))}
+                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[3px] bg-[var(--ink-primary)] text-[var(--paper-sheet)] border border-[var(--ink-primary)]">
+                        <BookOpen className="w-3.5 h-3.5 shrink-0" />
+                        <span>Kitap 70+30</span>
+                      </span>
+                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[3px] bg-[var(--accent-pine)] text-[#FAF6EE] border border-[var(--accent-pine)]">
+                        <Mic className="w-3.5 h-3.5 shrink-0" />
+                        <span>Konuşma 100</span>
+                      </span>
                     </div>
                   );
                 })()}
 
-                {/* Rubric Matrix Table */}
+                {/* Rubric Matrix Table — Visual Scale Readout (Zero Prose) */}
                 <div className="border border-[var(--ink-rule)] rounded-[4px] overflow-x-auto">
-                  <table className="w-full text-left border-collapse min-w-[680px]">
+                  <table className="w-full text-left border-collapse min-w-[540px]">
                     <thead>
                       <tr className="bg-[var(--paper-recessed)] border-b border-[var(--ink-rule-strong)] text-[11px] font-mono-num uppercase tracking-wider text-[var(--ink-secondary)]">
-                        <th className="py-2.5 px-3.5 w-44 font-semibold">Ölçüt</th>
+                        <th className="py-2.5 px-3.5 w-48 font-semibold">Ölçüt</th>
                         {(activeRubric.criteria[0]?.levels || []).map((lvl) => (
                           <th
                             key={lvl.level}
-                            className="py-2.5 px-3 border-l border-[var(--ink-rule)] font-semibold"
+                            className="py-2.5 px-3 border-l border-[var(--ink-rule)] font-semibold text-center"
                           >
-                            {lvl.label}
+                            {formatLevelLabel(lvl.label)}
                           </th>
                         ))}
                       </tr>
@@ -1159,7 +1142,7 @@ export const RubricBuilder: React.FC<RubricBuilderProps> = ({
                           ? getCriterionSection(crit, idx, activeRubric)
                           : null;
                         return (
-                          <tr key={crit.id} className="align-top">
+                          <tr key={crit.id} className="align-middle">
                             <td className="py-3 px-3.5 bg-[var(--paper-recessed)]/45">
                               <div className="flex items-center gap-1.5">
                                 <span className="font-mono-num text-[11px] font-semibold text-[var(--ink-muted)]">
@@ -1178,9 +1161,9 @@ export const RubricBuilder: React.FC<RubricBuilderProps> = ({
                                 )}
                               </div>
                               <div className="font-semibold text-[var(--ink-primary)] text-xs mt-1">
-                                {crit.title}
+                                {formatCriterionTitle(crit.title)}
                               </div>
-                              <div className="font-mono-num text-[11px] font-semibold text-[var(--accent-stamp)] mt-1">
+                              <div className="font-mono-num text-[11px] font-semibold text-[var(--accent-stamp)] mt-0.5">
                                 {critMaxPts} P
                               </div>
                             </td>
@@ -1188,17 +1171,53 @@ export const RubricBuilder: React.FC<RubricBuilderProps> = ({
                               const earnedPts = Math.ceil(
                                 (lvl.points / maxLvlPts) * critMaxPts
                               );
+                              const ratioPct = Math.round(
+                                (lvl.points / maxLvlPts) * 100
+                              );
+                              const barClass =
+                                ratioPct === 0
+                                  ? 'bg-[var(--accent-carmine)]'
+                                  : ratioPct <= 55
+                                  ? 'bg-[var(--accent-ochre)]'
+                                  : ratioPct < 90
+                                  ? 'bg-[var(--ink-primary)]'
+                                  : 'bg-[var(--accent-pine)]';
+                              const toneText =
+                                ratioPct === 0
+                                  ? 'text-[var(--accent-carmine)]'
+                                  : ratioPct <= 55
+                                  ? 'text-[var(--accent-ochre)]'
+                                  : ratioPct < 90
+                                  ? 'text-[var(--ink-primary)]'
+                                  : 'text-[var(--accent-pine)]';
                               return (
                                 <td
                                   key={lvl.level}
-                                  className="py-3 px-3 text-[var(--ink-secondary)] leading-relaxed border-l border-[var(--ink-rule)]"
+                                  className="py-3 px-3 border-l border-[var(--ink-rule)] text-center"
                                 >
-                                  <div className="mb-1">
-                                    <span className="font-mono-num text-[11px] font-semibold text-[var(--ink-primary)]">
-                                      {isThreeLevel ? earnedPts : lvl.points}
+                                  <div className="flex flex-col items-center gap-1.5">
+                                    <div className={`flex items-center gap-1 font-mono-num text-sm font-bold ${toneText}`}>
+                                      {ratioPct === 0 ? (
+                                        <X className="w-3.5 h-3.5" aria-hidden="true" />
+                                      ) : ratioPct <= 55 ? (
+                                        <Minus className="w-3.5 h-3.5" aria-hidden="true" />
+                                      ) : ratioPct < 90 ? (
+                                        <Check className="w-3.5 h-3.5" aria-hidden="true" />
+                                      ) : (
+                                        <Award className="w-3.5 h-3.5" aria-hidden="true" />
+                                      )}
+                                      <span>{isThreeLevel ? earnedPts : lvl.points}</span>
+                                    </div>
+                                    <div className="w-full max-w-[72px] h-1.5 rounded-[1px] bg-[var(--ink-rule)] overflow-hidden">
+                                      <div
+                                        className={`h-full ${barClass}`}
+                                        style={{ width: `${Math.max(8, ratioPct)}%` }}
+                                      />
+                                    </div>
+                                    <span className="font-mono-num text-[10px] text-[var(--ink-muted)]">
+                                      %{ratioPct}
                                     </span>
                                   </div>
-                                  <div>{lvl.description}</div>
                                 </td>
                               );
                             })}
@@ -1220,7 +1239,7 @@ export const RubricBuilder: React.FC<RubricBuilderProps> = ({
                   className="ink-btn-primary px-4 py-2 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                 >
                   <BookOpen className="w-3.5 h-3.5" />
-                  11 · Edebiyat
+                  11 Edebiyat
                 </button>
                 <button
                   type="button"

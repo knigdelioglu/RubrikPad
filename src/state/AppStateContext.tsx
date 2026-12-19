@@ -51,6 +51,7 @@ import {
   extractAppDataState,
   type AppDomainState,
 } from './appReducer.ts';
+import { formatCompactError } from '../utils/compactUiText.ts';
 
 const systemBarsTheme = registerPlugin<{
   setDark(options: { dark: boolean }): Promise<void>;
@@ -214,8 +215,7 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({
         if (cancelled) return;
         if (result.writeLocked) {
           setStorageSaveError(
-            result.error ||
-              'Önceki depolama sürümündeki kayıtlar doğrulanamadı. Veri kaybını önlemek için otomatik kayıt duraklatıldı; yedeğinizden geri yükleyebilirsiniz.'
+            formatCompactError(result.error, 'Kayıt kilitlendi')
           );
           return;
         }
@@ -226,18 +226,16 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({
           preserveSelection: false,
         });
         if (result.recoveryNotice) {
-          setRecoveryBanner(result.recoveryNotice);
+          setRecoveryBanner(
+            formatCompactError(result.recoveryNotice, 'Veriler kurtarıldı')
+          );
         }
         setStorageSaveError(null);
         setIsStorageHydrated(true);
       })
-      .catch((err) => {
+      .catch(() => {
         if (cancelled) return;
-        const detail =
-          err instanceof Error ? err.message : 'Veritabanı başlatılamadı';
-        setStorageSaveError(
-          `Yerel veritabanı başlatılırken bir hata oluştu (${detail}).`
-        );
+        setStorageSaveError('Veritabanı hatası');
       });
 
     return () => {
@@ -255,9 +253,7 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({
           state,
           preserveSelection: true,
         });
-        setRecoveryBanner(
-          'Başka bir sekmede yapılan değişiklikler yerel veritabanından otomatik olarak senkronize edildi.'
-        );
+        setRecoveryBanner('Veriler eşitlendi');
       }
     );
 
@@ -286,12 +282,11 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({
   const retryAtomicCommit = useCallback(async () => {
     const dataSnapshot = extractAppDataState(latestDomainStateRef.current);
     const res = await appStorageEngine.commitState(dataSnapshot, {
-      onSaveError: (errMsg) => setStorageSaveError(errMsg),
+      onSaveError: (errMsg) =>
+        setStorageSaveError(formatCompactError(errMsg, 'Kayıt hatası')),
     });
     if (!res.ok) {
-      setStorageSaveError(
-        res.errorMessage || 'Yerel veritabanına kayıt başarısız oldu.'
-      );
+      setStorageSaveError(formatCompactError(res.errorMessage, 'Kayıt hatası'));
     } else {
       setStorageSaveError(null);
     }
@@ -357,7 +352,7 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({
 
   const migrateExistingSpeakingScores = useCallback(async (): Promise<string> => {
     if (!isStorageHydrated) {
-      return 'Veriler henüz hazır değil; işlem uygulanmadı.';
+      return 'Hazır değil';
     }
     const current = latestDomainStateRef.current;
     const byId = Object.fromEntries(
@@ -369,7 +364,7 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({
     const count = nextSessions.filter(
       (session, index) => session !== current.sessions[index]
     ).length;
-    if (!count) return 'Geçişe uygun değerlendirme bulunamadı.';
+    if (!count) return 'Kayıt yok';
 
     const result = await appStorageEngine.commitState({
       classrooms: current.classrooms,
@@ -378,11 +373,11 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({
       sessions: nextSessions,
     });
     if (!result.ok) {
-      return `Geçiş kaydedilemedi: ${result.errorMessage || 'Veritabanı hatası'}`;
+      return 'Kayıt hatası';
     }
     skipNextAutoSaveRef.current = true;
     dispatch({ type: 'REPLACE_SESSIONS', sessions: nextSessions });
-    return `${count} değerlendirme yeni konuşma puanlamasına geçirildi. Her oturumda geri alınabilir.`;
+    return `${count} güncellendi`;
   }, [isStorageHydrated]);
 
   const replaceAllAppStateFromBackup = useCallback(
@@ -390,13 +385,13 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({
       restoredState: AppDataState
     ): Promise<{ ok: boolean; errorMessage?: string }> => {
       const res = await appStorageEngine.replaceAllState(restoredState, {
-        onSaveError: (errMsg) => setStorageSaveError(errMsg),
+        onSaveError: (errMsg) =>
+          setStorageSaveError(formatCompactError(errMsg, 'Kayıt hatası')),
       });
       if (!res.ok) {
         return {
           ok: false,
-          errorMessage:
-            res.errorMessage || 'Yedek yerel veritabanına kaydedilemedi.',
+          errorMessage: formatCompactError(res.errorMessage, 'Yedek hatası'),
         };
       }
       skipNextAutoSaveRef.current = true;

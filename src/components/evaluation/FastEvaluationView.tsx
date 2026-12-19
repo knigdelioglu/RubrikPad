@@ -24,6 +24,7 @@ import {
   useStudentTransitionDirection,
 } from './MechanicalScoreReadout.tsx';
 import type { EvaluationController } from './useEvaluationController.ts';
+import { formatRubricTitle } from '../../utils/compactUiText.ts';
 
 interface FastEvaluationViewProps {
   controller: EvaluationController;
@@ -175,7 +176,7 @@ export const FastEvaluationView: React.FC<FastEvaluationViewProps> = ({
             >
               {availableSessionRubrics.map((r) => (
                 <option key={r.id} value={r.id}>
-                  {r.title}
+                  {formatRubricTitle(r.title)}
                 </option>
               ))}
             </select>
@@ -230,7 +231,7 @@ export const FastEvaluationView: React.FC<FastEvaluationViewProps> = ({
             className="mb-2.5 px-3 py-2 ink-notice-ochre flex flex-wrap items-center justify-between gap-2 shrink-0 text-xs"
           >
             <span className="font-bold truncate">
-              {pendingRubricChange.targetRubric.title}
+              {formatRubricTitle(pendingRubricChange.targetRubric.title)}
             </span>
             <div className="flex items-center gap-1.5">
               <button

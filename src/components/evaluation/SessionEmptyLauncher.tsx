@@ -1,10 +1,21 @@
 import React from 'react';
-import { ArrowRight, BookOpen, Play, Plus, Users } from 'lucide-react';
+import {
+  ArrowRight,
+  BookOpen,
+  ClipboardCheck,
+  Play,
+  Plus,
+  Users,
+} from 'lucide-react';
 import type { Classroom, Rubric } from '../../types.ts';
 import {
   STANDARD_GRADE_LEVELS,
   STANDARD_SUBJECTS,
 } from '../../utils/rubricService.ts';
+import {
+  formatRubricTitle,
+  formatSubjectLabel,
+} from '../../utils/compactUiText.ts';
 
 interface SessionEmptyLauncherProps {
   classrooms: Classroom[];
@@ -54,30 +65,102 @@ export const SessionEmptyLauncher: React.FC<SessionEmptyLauncherProps> = ({
   return (
     <div className="w-full max-w-[1160px] mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14">
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
-        {/* Left Editorial Masthead & Guidance */}
+        {/* Left Editorial Masthead & Visual Workflow */}
         <div className="lg:col-span-5 space-y-6">
-          <div className="space-y-3">
-            <div className="flex items-center gap-2 text-xs text-[var(--ink-muted)] font-mono-num">
-              <span>Değerlendirme Masası</span>
-              <span aria-hidden="true">·</span>
-              <span>{rubrics.length} rubrik</span>
-              <span aria-hidden="true">·</span>
-              <span>{classrooms.length} sınıf</span>
+          <div className="space-y-4">
+            <div className="flex items-center gap-3 text-xs text-[var(--ink-muted)] font-mono-num">
+              <span className="inline-flex items-center gap-1.5 font-semibold text-[var(--ink-primary)]">
+                <BookOpen className="w-3.5 h-3.5 text-[var(--accent-stamp)]" />
+                <span>{rubrics.length}</span>
+              </span>
+              <span className="inline-flex items-center gap-1.5 font-semibold text-[var(--ink-primary)]">
+                <Users className="w-3.5 h-3.5 text-[var(--accent-pine)]" />
+                <span>{classrooms.length}</span>
+              </span>
             </div>
             <h1 className="font-display text-3xl sm:text-4xl font-semibold tracking-[-0.025em] leading-[1.12] text-[var(--ink-primary)]">
-              Sınıf içi gözlem ve ölçüt defteri.
+              Ölçüt Defteri
             </h1>
-            <p className="text-[15px] leading-relaxed text-[var(--ink-secondary)] max-w-[44ch]">
-              Önce sınıfınızı tanımlayın, ardından ders ve rubriği seçerek
-              bireysel ya da grup puanlamasını tek sayfada başlatın.
-            </p>
+
+            {/* Visual 3-step workflow strip instead of prose paragraph */}
+            <div className="grid grid-cols-3 gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => onNavigateTab?.('classes')}
+                className={`p-2.5 rounded-[4px] border text-left transition-colors cursor-pointer space-y-1.5 ${
+                  classrooms.length > 0
+                    ? 'bg-[var(--accent-pine-soft)]/60 border-[var(--accent-pine-rule)]'
+                    : 'bg-[var(--accent-stamp-soft)] border-[var(--accent-stamp-rule)]'
+                }`}
+              >
+                <div className="flex items-center justify-between">
+                  <Users
+                    className={`w-4 h-4 ${
+                      classrooms.length > 0
+                        ? 'text-[var(--accent-pine)]'
+                        : 'text-[var(--accent-stamp)]'
+                    }`}
+                  />
+                  <span className="font-mono-num text-[11px] font-bold text-[var(--ink-muted)]">
+                    01
+                  </span>
+                </div>
+                <div className="text-xs font-semibold text-[var(--ink-primary)]">
+                  Sınıf
+                </div>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => onNavigateTab?.('rubrics')}
+                className={`p-2.5 rounded-[4px] border text-left transition-colors cursor-pointer space-y-1.5 ${
+                  rubrics.length > 0
+                    ? 'bg-[var(--accent-pine-soft)]/60 border-[var(--accent-pine-rule)]'
+                    : 'bg-[var(--accent-stamp-soft)] border-[var(--accent-stamp-rule)]'
+                }`}
+              >
+                <div className="flex items-center justify-between">
+                  <BookOpen
+                    className={`w-4 h-4 ${
+                      rubrics.length > 0
+                        ? 'text-[var(--accent-pine)]'
+                        : 'text-[var(--accent-stamp)]'
+                    }`}
+                  />
+                  <span className="font-mono-num text-[11px] font-bold text-[var(--ink-muted)]">
+                    02
+                  </span>
+                </div>
+                <div className="text-xs font-semibold text-[var(--ink-primary)]">
+                  Rubrik
+                </div>
+              </button>
+
+              <div
+                className={`p-2.5 rounded-[4px] border text-left space-y-1.5 ${
+                  canCreateSession
+                    ? 'bg-[var(--paper-sheet)] border-[var(--ink-primary)]'
+                    : 'bg-[var(--paper-recessed)]/50 border-[var(--ink-rule)] opacity-60'
+                }`}
+              >
+                <div className="flex items-center justify-between">
+                  <ClipboardCheck className="w-4 h-4 text-[var(--ink-primary)]" />
+                  <span className="font-mono-num text-[11px] font-bold text-[var(--ink-muted)]">
+                    03
+                  </span>
+                </div>
+                <div className="text-xs font-semibold text-[var(--ink-primary)]">
+                  Puanla
+                </div>
+              </div>
+            </div>
           </div>
 
           <div className="pt-5 border-t border-[var(--ink-rule)] space-y-3">
             <div className="flex items-center justify-between text-xs text-[var(--ink-muted)]">
-              <span className="font-medium">Seçili müfredat kataloğu</span>
+              <span className="font-medium">Katalog</span>
               <span className="font-mono-num font-semibold text-[var(--ink-primary)]">
-                {catalogRubrics.length} ölçüt seti
+                {catalogRubrics.length}
               </span>
             </div>
 
@@ -93,7 +176,7 @@ export const SessionEmptyLauncher: React.FC<SessionEmptyLauncherProps> = ({
                         {String(idx + 1).padStart(2, '0')}
                       </span>
                       <span className="font-medium text-[var(--ink-primary)] truncate">
-                        {rub.title}
+                        {formatRubricTitle(rub.title)}
                       </span>
                     </div>
                     <span className="font-mono-num text-[11px] text-[var(--ink-muted)] shrink-0">
@@ -111,7 +194,7 @@ export const SessionEmptyLauncher: React.FC<SessionEmptyLauncherProps> = ({
                 className="inline-flex items-center gap-1.5 font-semibold text-[var(--ink-primary)] hover:text-[var(--accent-stamp)] transition-colors cursor-pointer"
               >
                 <BookOpen className="w-3.5 h-3.5" />
-                <span>Rubrik kataloğunu aç</span>
+                <span>Rubrikler</span>
                 <ArrowRight className="w-3.5 h-3.5" />
               </button>
               <button
@@ -120,7 +203,7 @@ export const SessionEmptyLauncher: React.FC<SessionEmptyLauncherProps> = ({
                 className="inline-flex items-center gap-1.5 font-semibold text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] transition-colors cursor-pointer"
               >
                 <Users className="w-3.5 h-3.5" />
-                <span>Sınıf listelerini yönet</span>
+                <span>Sınıflar</span>
               </button>
             </div>
           </div>
@@ -140,7 +223,7 @@ export const SessionEmptyLauncher: React.FC<SessionEmptyLauncherProps> = ({
               }}
               className="ink-btn-secondary px-3 py-1.5 text-xs font-semibold cursor-pointer whitespace-nowrap shrink-0"
             >
-              11 · Edebiyat
+              11 Edebiyat
             </button>
           </div>
 
@@ -159,7 +242,7 @@ export const SessionEmptyLauncher: React.FC<SessionEmptyLauncherProps> = ({
                 onChange={(e) => onChangeGradeLevel?.(e.target.value)}
                 className="ink-input w-full px-3 py-2.5 text-xs font-semibold cursor-pointer"
               >
-                <option value="">Tüm kademeler</option>
+                <option value="">Tümü</option>
                 {STANDARD_GRADE_LEVELS.map((g) => (
                   <option key={g} value={g}>
                     {g}
@@ -182,10 +265,10 @@ export const SessionEmptyLauncher: React.FC<SessionEmptyLauncherProps> = ({
                 onChange={(e) => onChangeSubject?.(e.target.value)}
                 className="ink-input w-full px-3 py-2.5 text-xs font-semibold cursor-pointer"
               >
-                <option value="">Tüm dersler</option>
+                <option value="">Tümü</option>
                 {STANDARD_SUBJECTS.map((s) => (
                   <option key={s} value={s}>
-                    {s}
+                    {formatSubjectLabel(s)}
                   </option>
                 ))}
               </select>
@@ -194,16 +277,12 @@ export const SessionEmptyLauncher: React.FC<SessionEmptyLauncherProps> = ({
 
           {!canCreateSession ? (
             <div className="pt-5 border-t border-[var(--ink-rule)] space-y-4">
-              <p className="text-sm text-[var(--ink-secondary)] leading-relaxed">
-                Oturum başlatmak için en az bir sınıf şubesi eklemeniz gerekir.
-                Listeyi elle girebilir veya kameradan tarayabilirsiniz.
-              </p>
               <div className="flex flex-wrap items-center gap-3">
                 {classrooms.length === 0 && (
                   <button
                     type="button"
                     onClick={() => onNavigateTab?.('classes')}
-                    className="ink-btn-stamp px-5 py-2.5 text-xs font-semibold inline-flex items-center gap-2 cursor-pointer whitespace-nowrap"
+                    className="ink-btn-stamp px-5 py-3 text-xs font-semibold inline-flex items-center gap-2 cursor-pointer whitespace-nowrap"
                   >
                     <Plus className="w-4 h-4" />
                     <Users className="w-3.5 h-3.5" />
@@ -214,7 +293,7 @@ export const SessionEmptyLauncher: React.FC<SessionEmptyLauncherProps> = ({
                   <button
                     type="button"
                     onClick={() => onNavigateTab?.('rubrics')}
-                    className="ink-btn-primary px-5 py-2.5 text-xs font-semibold inline-flex items-center gap-2 cursor-pointer whitespace-nowrap"
+                    className="ink-btn-primary px-5 py-3 text-xs font-semibold inline-flex items-center gap-2 cursor-pointer whitespace-nowrap"
                   >
                     <Plus className="w-4 h-4" />
                     <BookOpen className="w-3.5 h-3.5" />
@@ -239,7 +318,7 @@ export const SessionEmptyLauncher: React.FC<SessionEmptyLauncherProps> = ({
                   id="empty-new-session-title"
                   type="text"
                   required
-                  placeholder="Örn. 1. Dönem Kitap Sunumu"
+                  placeholder="Oturum başlığı"
                   value={newSessionTitle}
                   onChange={(e) => onChangeNewSessionTitle(e.target.value)}
                   className="ink-input w-full px-3.5 py-2.5 text-sm"
@@ -276,7 +355,7 @@ export const SessionEmptyLauncher: React.FC<SessionEmptyLauncherProps> = ({
                   htmlFor="empty-new-session-rubric"
                   className="block text-xs font-medium text-[var(--ink-secondary)]"
                 >
-                  Değerlendirme Rubriği
+                  Rubrik
                 </label>
                 <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
                   <select
@@ -291,7 +370,7 @@ export const SessionEmptyLauncher: React.FC<SessionEmptyLauncherProps> = ({
                     ) : (
                       availableNewSessionRubrics.map((r) => (
                         <option key={r.id} value={r.id}>
-                          {r.title}
+                          {formatRubricTitle(r.title)}
                         </option>
                       ))
                     )}

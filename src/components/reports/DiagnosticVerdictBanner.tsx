@@ -13,6 +13,11 @@ import type {
   HeatBand,
   StudentAnomalyCard,
 } from '../../domain/reportDiagnostics.ts';
+import {
+  formatCriterionTitle,
+  formatSessionTitle,
+  formatStudentShortName,
+} from '../../utils/compactUiText.ts';
 
 interface DiagnosticVerdictBannerProps {
   report: ClassDiagnosticReport;
@@ -68,18 +73,18 @@ export const DiagnosticVerdictBanner: React.FC<DiagnosticVerdictBannerProps> = (
           <div className="flex items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--accent-carmine)]">
               <Flame className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-              Sınıf nerede çuvalladı?
+              En Sert Kırılma
             </span>
             {report.focusHeatmap && (
-              <span className="text-xs font-mono-num text-[var(--ink-muted)] truncate max-w-[220px]">
-                {report.focusHeatmap.sessionTitle}
+              <span className="text-xs font-mono-num text-[var(--ink-muted)] truncate max-w-[200px]">
+                {formatSessionTitle(report.focusHeatmap.sessionTitle)}
               </span>
             )}
           </div>
 
           {hasClassCrash && primaryHotspot ? (
             <>
-              <div>
+              <div className="space-y-2">
                 <button
                   type="button"
                   onClick={() => onFocusCriterion(primaryHotspot.criterionId)}
@@ -87,42 +92,38 @@ export const DiagnosticVerdictBanner: React.FC<DiagnosticVerdictBannerProps> = (
                   className="text-left group cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--accent-stamp)]"
                 >
                   <h2 className="font-display text-2xl sm:text-[26px] leading-tight font-semibold text-[var(--ink-primary)] group-hover:text-[var(--accent-stamp)] transition-colors">
-                    {primaryHotspot.criterionTitle}
+                    {formatCriterionTitle(primaryHotspot.criterionTitle)}
                   </h2>
                 </button>
-                <p className="mt-1.5 text-sm text-[var(--ink-secondary)]">
-                  <strong className="font-mono-num font-bold text-[var(--accent-carmine)]">
+                <div className="flex flex-wrap items-center gap-2 font-mono-num text-xs">
+                  <span className="px-2 py-0.5 rounded-[3px] bg-[var(--accent-carmine-soft)] border border-[var(--accent-carmine-rule)] font-bold text-[var(--accent-carmine)]">
                     {primaryHotspot.struggleCount}/{primaryHotspot.scoredCount}
-                  </strong>{' '}
-                  öğrenci bu ölçütte kırıldı
-                  <span className="mx-1.5 text-[var(--ink-faint)]" aria-hidden="true">
-                    ·
                   </span>
-                  <span className="font-mono-num text-xs text-[var(--ink-muted)]">
-                    {primaryHotspot.criticalCount} kritik, {primaryHotspot.weakCount} sınırda (%
-                    {primaryHotspot.struggleRatePct})
+                  <span className="px-2 py-0.5 rounded-[3px] heat-critical font-semibold">
+                    × {primaryHotspot.criticalCount}
                   </span>
-                </p>
+                  <span className="px-2 py-0.5 rounded-[3px] heat-weak font-semibold">
+                    ▾ {primaryHotspot.weakCount}
+                  </span>
+                  <span className="font-semibold text-[var(--ink-muted)]">
+                    %{primaryHotspot.struggleRatePct}
+                  </span>
+                </div>
               </div>
 
-              {/* 1-Tile-Per-Student Class Pulse Strip (NOT a bar chart — exact student tiles) */}
+              {/* 1-Tile-Per-Student Class Pulse Strip */}
               <div className="space-y-1.5">
                 <div
                   className="flex flex-wrap gap-1"
                   role="img"
-                  aria-label={`${primaryHotspot.criterionTitle}: ${primaryHotspot.criticalCount} kritik, ${primaryHotspot.weakCount} sınırda, ${primaryHotspot.scoredCount - primaryHotspot.struggleCount} yetkin`}
+                  aria-label={`${formatCriterionTitle(primaryHotspot.criterionTitle)} ${primaryHotspot.struggleCount}/${primaryHotspot.scoredCount}`}
                 >
                   {primaryHotspot.studentBands.map((item) => (
                     <button
                       key={item.studentId}
                       type="button"
                       onClick={() => onSelectStudent(item.studentId)}
-                      title={`${item.studentName} · ${BAND_LABEL[item.band]}${
-                        item.ratioPct !== null ? ` (%${item.ratioPct})` : ''
-                      }`}
-                      aria-label={`${item.studentName}, ${BAND_LABEL[item.band]}${
-                        item.ratioPct !== null ? `, yüzde ${item.ratioPct}` : ''
-                      }`}
+                      aria-label={`${formatStudentShortName(item.studentName)} ${BAND_LABEL[item.band]}`}
                       className={`h-6 min-w-[20px] flex-1 max-w-[34px] rounded-[2px] text-[10px] font-mono-num font-bold flex items-center justify-center cursor-pointer transition-transform hover:-translate-y-0.5 ${BAND_TILE_CLASS[item.band]}`}
                     >
                       {item.band === 'critical'
@@ -135,33 +136,27 @@ export const DiagnosticVerdictBanner: React.FC<DiagnosticVerdictBannerProps> = (
                     </button>
                   ))}
                 </div>
-                <p className="text-[11px] text-[var(--ink-muted)]">
-                  Her kare bir öğrenci ·{' '}
-                  <span className="font-mono-num font-semibold text-[var(--accent-carmine)]">
-                    × kritik
-                  </span>{' '}
-                  /
-                  <span className="font-mono-num font-semibold text-[var(--accent-ochre)] ml-1">
-                    ▾ sınırda
-                  </span>{' '}
-                  · Öğrenciye veya ölçüte tıkla
-                </p>
+                <div className="flex items-center gap-3 text-[11px] font-mono-num">
+                  <span className="font-semibold text-[var(--accent-carmine)]">
+                    × Kritik
+                  </span>
+                  <span className="font-semibold text-[var(--accent-ochre)]">
+                    ▾ Sınırda
+                  </span>
+                </div>
               </div>
             </>
           ) : (
-            <div className="py-2 space-y-1.5">
+            <div className="py-3">
               <div className="inline-flex items-center gap-2 text-[var(--accent-pine)] font-display text-xl font-semibold">
                 <CheckCircle2 className="w-5 h-5 shrink-0" aria-hidden="true" />
-                Sınıf genelinde kırılma yok
+                Kırılma yok
               </div>
-              <p className="text-xs text-[var(--ink-secondary)]">
-                Bu oturumda puanlanan tüm ölçütlerde öğrenciler yetkin veya güçlü bantta.
-              </p>
             </div>
           )}
         </div>
 
-        {/* Runner-up failure hotspots (clickable 1-line rows) */}
+        {/* Runner-up failure hotspots */}
         {secondaryHotspots.length > 0 && (
           <div className="pt-3 border-t border-[var(--ink-rule-soft)] space-y-1">
             {secondaryHotspots.map((hotspot, idx) => {
@@ -178,17 +173,23 @@ export const DiagnosticVerdictBanner: React.FC<DiagnosticVerdictBannerProps> = (
                       : 'hover:bg-[var(--paper-hover)] text-[var(--ink-secondary)]'
                   }`}
                 >
-                  <span className="truncate font-medium">
-                    <span className="font-mono-num text-[var(--ink-muted)] mr-1.5">
+                  <div className="min-w-0 flex items-center gap-1.5">
+                    <span className="font-mono-num text-[var(--ink-muted)]">
                       {idx + 2}.
                     </span>
-                    {hotspot.criterionTitle}
-                  </span>
-                  <span className="shrink-0 font-mono-num font-semibold text-[var(--accent-carmine)] flex items-center gap-1">
-                    {hotspot.struggleCount}/{hotspot.scoredCount} (%
-                    {hotspot.struggleRatePct})
+                    <span className="truncate font-medium">
+                      {formatCriterionTitle(hotspot.criterionTitle)}
+                    </span>
+                  </div>
+                  <div className="shrink-0 font-mono-num font-semibold text-[var(--accent-carmine)] flex items-center gap-1.5">
+                    <span>
+                      {hotspot.struggleCount}/{hotspot.scoredCount}
+                    </span>
+                    <span className="text-[var(--ink-muted)]">
+                      %{hotspot.struggleRatePct}
+                    </span>
                     <ChevronRight className="w-3 h-3 text-[var(--ink-muted)]" />
-                  </span>
+                  </div>
                 </button>
               );
             })}
@@ -202,49 +203,44 @@ export const DiagnosticVerdictBanner: React.FC<DiagnosticVerdictBannerProps> = (
           <div className="flex items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--accent-stamp)]">
               <TrendingDown className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-              Kim sessizce düşüşte?
+              Sessiz Düşüş
             </span>
             <span className="text-xs font-mono-num text-[var(--ink-muted)]">
-              {report.evaluatedSessionCount} oturum tarandı
+              {report.evaluatedSessionCount} oturum
             </span>
           </div>
 
           {declining.length > 0 ? (
-            <div>
+            <div className="flex flex-wrap items-baseline gap-2.5">
               <h2 className="font-display text-2xl sm:text-[26px] leading-tight font-semibold text-[var(--ink-primary)]">
                 <span className="font-mono-num text-[var(--accent-stamp)]">
                   {declining.length}
                 </span>{' '}
-                öğrenci iniş eğiliminde
+                düşüş
               </h2>
-              <p className="mt-1 text-xs text-[var(--ink-secondary)]">
-                {declining.filter((d) => d.kind === 'silent_drop').length > 0
-                  ? `${
-                      declining.filter((d) => d.kind === 'silent_drop').length
-                    } öğrenci hâlâ geçer notta ama art arda puan kaybediyor.`
-                  : 'Son oturumlarda keskin puan kaybı yaşayan öğrenciler öne çıkarıldı.'}
-              </p>
+              {declining.filter((d) => d.kind === 'silent_drop').length > 0 && (
+                <span className="px-2 py-0.5 rounded-[3px] bg-[var(--accent-stamp-soft)] border border-[var(--accent-stamp-rule)] text-[11px] font-mono-num font-semibold text-[var(--accent-stamp)]">
+                  {declining.filter((d) => d.kind === 'silent_drop').length} sessiz
+                </span>
+              )}
             </div>
           ) : !report.canDetectLongitudinalDrop ? (
-            <div>
+            <div className="flex items-center gap-2">
               <h2 className="font-display text-xl sm:text-2xl leading-tight font-semibold text-[var(--ink-primary)]">
                 {report.anomalies.length > 0
-                  ? `${report.anomalies.length} tek oturum anomalisi`
-                  : 'İlk oturum temiz görünüyor'}
+                  ? `${report.anomalies.length} sapma`
+                  : 'Temiz'}
               </h2>
-              <p className="mt-1 text-xs text-[var(--ink-secondary)]">
-                Sessiz düşüş eğimi 2. oturumla aktifleşir; şimdilik tek ölçüt çöküşü ve grup maskesi taranıyor.
-              </p>
+              <span className="px-2 py-0.5 rounded-[3px] bg-[var(--paper-recessed)] border border-[var(--ink-rule)] text-[11px] font-mono-num text-[var(--ink-muted)]">
+                1/2
+              </span>
             </div>
           ) : (
-            <div className="py-2 space-y-1.5">
+            <div className="py-3">
               <div className="inline-flex items-center gap-2 text-[var(--accent-pine)] font-display text-xl font-semibold">
                 <CheckCircle2 className="w-5 h-5 shrink-0" aria-hidden="true" />
-                Sessiz düşüş tespit edilmedi
+                Düşüş yok
               </div>
-              <p className="text-xs text-[var(--ink-secondary)]">
-                Oturumlar arasında art arda gerileyen veya gizli kayıp yaşayan öğrenci yok.
-              </p>
             </div>
           )}
 
@@ -278,7 +274,7 @@ export const DiagnosticVerdictBanner: React.FC<DiagnosticVerdictBannerProps> = (
                         />
                       )}
                       <span className="text-xs font-semibold text-[var(--ink-primary)] truncate">
-                        {item.fullName}
+                        {formatStudentShortName(item.fullName)}
                       </span>
                       <span className="text-[11px] font-mono-num text-[var(--ink-muted)] shrink-0">
                         #{item.studentNumber}
@@ -303,10 +299,6 @@ export const DiagnosticVerdictBanner: React.FC<DiagnosticVerdictBannerProps> = (
             </div>
           )}
         </div>
-
-        <p className="text-[11px] text-[var(--ink-muted)] pt-2 border-t border-[var(--ink-rule-soft)]">
-          Ortalama puanlar yerine bireysel eğim, kırılma ve grup farkı izlenir.
-        </p>
       </div>
     </section>
   );

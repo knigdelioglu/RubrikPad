@@ -27,6 +27,11 @@ import {
 } from '../../scoring/index.ts';
 import type { ScoringEntryMode } from '../../storage/index.ts';
 import { MechanicalScoreReadout } from './MechanicalScoreReadout.tsx';
+import {
+  formatCategoryLabel,
+  formatCriterionTitle,
+  formatLevelLabel,
+} from '../../utils/compactUiText.ts';
 
 export type RubricCardViewMode = 'detailed' | 'compact';
 
@@ -224,7 +229,9 @@ export const FocusModeStepperBar: React.FC<FocusModeStepperBarProps> = ({
               <span className="font-mono-num shrink-0 opacity-75">
                 {step.numberLabel}
               </span>
-              <span className="truncate">{step.title}</span>
+              <span className="truncate">
+                {formatCriterionTitle(step.title)}
+              </span>
             </span>
             {step.isScored && step.scoreLabel ? (
               <span className="font-mono-num text-[10px] flex items-center gap-0.5 shrink-0 opacity-90">
@@ -464,15 +471,20 @@ export const RubricCriterionCard: React.FC<RubricCriterionCardProps> = ({
         )
   );
 
-  const topLevelObj = React.useMemo(() => {
-    if (criterion.levels.length === 0) return undefined;
-    return criterion.levels.reduce((best, cur) =>
-      cur.points > best.points ? cur : best
-    );
-  }, [criterion.levels]);
-
-  const criterionSubtitle =
-    viewMode === 'detailed' ? topLevelObj?.description || '' : '';
+  const displayCriterionTitle = formatCriterionTitle(criterion.title);
+  const displayCategory = formatCategoryLabel(criterion.category);
+  const earnedRatioPct =
+    earnedPoints !== null && critMaxPts > 0
+      ? Math.max(0, Math.min(100, Math.round((earnedPoints / critMaxPts) * 100)))
+      : isDeductMode && deductionInfo && critMaxPts > 0
+      ? Math.max(
+          0,
+          Math.min(
+            100,
+            Math.round((deductionInfo.effectiveEarnedPoints / critMaxPts) * 100)
+          )
+        )
+      : 0;
 
   if (isDimmedByFocus) {
     return (
@@ -487,7 +499,7 @@ export const RubricCriterionCard: React.FC<RubricCriterionCardProps> = ({
             {String(criterionIndex + 1).padStart(2, '0')}
           </span>
           <span className="text-sm font-semibold text-[var(--ink-primary)] truncate">
-            {criterion.title}
+            {displayCriterionTitle}
           </span>
           <span className="font-mono-num text-xs text-[var(--ink-muted)] shrink-0">
             {critMaxPts}
@@ -542,7 +554,7 @@ export const RubricCriterionCard: React.FC<RubricCriterionCardProps> = ({
                   {String(criterionIndex + 1).padStart(2, '0')}
                 </span>
                 <span className="font-semibold text-[var(--ink-primary)] group-hover:text-[var(--accent-stamp)] transition-colors">
-                  {criterion.title}
+                  {displayCriterionTitle}
                 </span>
                 <span className="font-mono-num text-xs text-[var(--ink-muted)]">
                   {isCompositeRubric ? critMaxPts : `%${critMaxPts}`}
@@ -562,17 +574,35 @@ export const RubricCriterionCard: React.FC<RubricCriterionCardProps> = ({
                 )}
               </div>
 
-              {criterionSubtitle && (
-                <p className="text-xs text-[var(--ink-secondary)] leading-relaxed pl-6">
-                  {criterionSubtitle}
-                </p>
+              {viewMode === 'detailed' && (
+                <div className="flex items-center gap-2.5 pl-6 pt-0.5">
+                  {displayCategory && (
+                    <span className="text-[11px] font-medium text-[var(--ink-muted)] shrink-0">
+                      {displayCategory}
+                    </span>
+                  )}
+                  <div className="w-20 h-[3px] bg-[var(--paper-recessed)] overflow-hidden">
+                    <div
+                      className={`h-full w-full mech-meter-fill ${
+                        deductionInfo?.isDeducted
+                          ? 'bg-[var(--accent-carmine)]'
+                          : 'bg-[var(--accent-pine)]'
+                      }`}
+                      style={{ transform: `scaleX(${earnedRatioPct / 100})` }}
+                    />
+                  </div>
+                </div>
               )}
               {secondaryContribution && (
-                <p className="font-mono-num text-[11px] text-[var(--ink-muted)] pl-6">
-                  {deductionInfo?.effectiveEarnedPoints ?? '—'}/{critMaxPts} ·{' '}
-                  {secondaryContribution.earned ?? '—'}/
-                  {secondaryContribution.maximum}
-                </p>
+                <div className="flex items-center gap-2 font-mono-num text-[11px] text-[var(--ink-muted)] pl-6">
+                  <span>
+                    {deductionInfo?.effectiveEarnedPoints ?? '—'}/{critMaxPts}
+                  </span>
+                  <span>
+                    {secondaryContribution.earned ?? '—'}/
+                    {secondaryContribution.maximum}
+                  </span>
+                </div>
               )}
             </button>
           ) : (
@@ -582,7 +612,7 @@ export const RubricCriterionCard: React.FC<RubricCriterionCardProps> = ({
                   {String(criterionIndex + 1).padStart(2, '0')}
                 </span>
                 <span className="font-semibold text-[var(--ink-primary)]">
-                  {criterion.title}
+                  {displayCriterionTitle}
                 </span>
                 <span className="font-mono-num text-xs text-[var(--ink-muted)]">
                   {isCompositeRubric ? critMaxPts : `%${critMaxPts}`}
@@ -595,17 +625,39 @@ export const RubricCriterionCard: React.FC<RubricCriterionCardProps> = ({
                 )}
               </div>
 
-              {criterionSubtitle && (
-                <p className="text-xs text-[var(--ink-secondary)] leading-relaxed pl-6">
-                  {criterionSubtitle}
-                </p>
+              {viewMode === 'detailed' && (
+                <div className="flex items-center gap-2.5 pl-6 pt-0.5">
+                  {displayCategory && (
+                    <span className="text-[11px] font-medium text-[var(--ink-muted)] shrink-0">
+                      {displayCategory}
+                    </span>
+                  )}
+                  <div className="w-20 h-[3px] bg-[var(--paper-recessed)] overflow-hidden">
+                    <div
+                      className={`h-full w-full mech-meter-fill ${
+                        earnedPoints === null
+                          ? 'bg-[var(--ink-rule)]'
+                          : earnedRatioPct >= 75
+                          ? 'bg-[var(--accent-pine)]'
+                          : earnedRatioPct >= 45
+                          ? 'bg-[var(--accent-ochre)]'
+                          : 'bg-[var(--accent-carmine)]'
+                      }`}
+                      style={{ transform: `scaleX(${earnedRatioPct / 100})` }}
+                    />
+                  </div>
+                </div>
               )}
               {secondaryContribution && (
-                <p className="font-mono-num text-[11px] text-[var(--ink-muted)] pl-6">
-                  {earnedPoints ?? '—'}/{critMaxPts} ·{' '}
-                  {secondaryContribution.earned ?? '—'}/
-                  {secondaryContribution.maximum}
-                </p>
+                <div className="flex items-center gap-2 font-mono-num text-[11px] text-[var(--ink-muted)] pl-6">
+                  <span>
+                    {earnedPoints ?? '—'}/{critMaxPts}
+                  </span>
+                  <span>
+                    {secondaryContribution.earned ?? '—'}/
+                    {secondaryContribution.maximum}
+                  </span>
+                </div>
               )}
             </>
           )}
@@ -632,7 +684,7 @@ export const RubricCriterionCard: React.FC<RubricCriterionCardProps> = ({
                 ? isDeductedSelected || isCalmMaxSelected
                 : isSelectedClassic;
 
-              const cleanLabel = lvl.label.replace(/\s*\(0\)/, '');
+              const cleanLabel = formatLevelLabel(lvl.label);
               const isManyLevels = criterion.levels.length > 3;
 
               const isJustTapped =

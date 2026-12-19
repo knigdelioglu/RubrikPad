@@ -22,6 +22,11 @@ import {
   MechanicalScoreReadout,
   useStudentTransitionDirection,
 } from './MechanicalScoreReadout.tsx';
+import {
+  formatCategoryLabel,
+  formatCriterionTitle,
+  formatStudentShortName,
+} from '../../utils/compactUiText.ts';
 
 interface SwipeCardEvaluationViewProps {
   controller: EvaluationController;
@@ -500,13 +505,6 @@ export const SwipeCardEvaluationView: React.FC<SwipeCardEvaluationViewProps> = (
       ? 'border-[var(--accent-carmine)] ring-2 ring-[var(--accent-carmine-soft)]'
       : 'border-[var(--ink-rule-strong)]';
 
-  const topLevelDescriptor = activeCriterion
-    ? activeCriterion.levels.reduce(
-        (best, cur) => (cur.points > best.points ? cur : best),
-        activeCriterion.levels[0]
-      )?.description ?? ''
-    : '';
-
   const remainingCardCount =
     deckProgress !== null
       ? Math.max(0, deckProgress.totalCount - deckProgress.completedCount - 1)
@@ -717,17 +715,17 @@ export const SwipeCardEvaluationView: React.FC<SwipeCardEvaluationViewProps> = (
 
               {/* Card Center Criterion Focus */}
               <div className="my-auto py-6 space-y-3 text-center">
+                {activeCriterion.category && (
+                  <div className="text-[11px] font-semibold text-[var(--ink-muted)] tracking-wide">
+                    {formatCategoryLabel(activeCriterion.category)}
+                  </div>
+                )}
                 <h2
                   data-testid="swipe-active-criterion-title"
                   className="font-display text-2xl sm:text-[28px] font-semibold text-[var(--ink-primary)] leading-tight tracking-tight text-balance"
                 >
-                  {activeCriterion.title}
+                  {formatCriterionTitle(activeCriterion.title)}
                 </h2>
-                {topLevelDescriptor && (
-                  <p className="text-sm sm:text-[15px] text-[var(--ink-secondary)] leading-relaxed max-w-md mx-auto">
-                    {topLevelDescriptor}
-                  </p>
-                )}
               </div>
 
               {/* Card Bottom Directional Vector Cue */}
@@ -767,7 +765,7 @@ export const SwipeCardEvaluationView: React.FC<SwipeCardEvaluationViewProps> = (
 
             <div className="space-y-1">
               <h2 className="font-display text-2xl font-semibold text-[var(--ink-primary)] tracking-tight">
-                {selectedStudent.fullName}
+                {formatStudentShortName(selectedStudent.fullName)}
               </h2>
               <div className="flex items-baseline justify-center gap-1 pt-1">
                 <MechanicalScoreReadout
@@ -802,7 +800,9 @@ export const SwipeCardEvaluationView: React.FC<SwipeCardEvaluationViewProps> = (
                   data-testid="swipe-next-student-btn"
                   className="ink-btn-stamp w-full min-h-[46px] px-5 py-3 text-sm font-semibold flex items-center justify-center gap-2 cursor-pointer"
                 >
-                  <span className="truncate">{nextPendingStudent.fullName}</span>
+                  <span className="truncate">
+                    {formatStudentShortName(nextPendingStudent.fullName)}
+                  </span>
                   <ArrowRight className="w-4 h-4 shrink-0" />
                 </button>
               ) : (

@@ -18,6 +18,11 @@ import {
 } from '../../domain/index.ts';
 import { ClassScoreDistributeBar } from './ClassScoreDistributeBar.tsx';
 import type { EvaluationController } from './useEvaluationController.ts';
+import {
+  compactToMaxWords,
+  formatRubricTitle,
+  formatSessionTitle,
+} from '../../utils/compactUiText.ts';
 
 interface EvaluationDownloadMenuProps {
   controller: EvaluationController;
@@ -143,7 +148,7 @@ export const EvaluationSessionHeader: React.FC<
                 .join('+');
               return (
                 <option key={ses.id} value={ses.id}>
-                  {clsNames} · {ses.title}
+                  {compactToMaxWords(`${clsNames} ${formatSessionTitle(ses.title)}`, 3)}
                 </option>
               );
             })}
@@ -223,7 +228,7 @@ export const EvaluationSessionHeader: React.FC<
       <div className="pt-3.5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
         <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1.5 min-w-0">
           <h1 className="font-display text-lg sm:text-xl font-semibold text-[var(--ink-primary)] tracking-[-0.015em] flex items-center gap-2">
-            <span>{activeSession.title}</span>
+            <span>{formatSessionTitle(activeSession.title)}</span>
             {activeSession.archived && (
               <span
                 data-testid="session-archived-badge"
@@ -235,7 +240,7 @@ export const EvaluationSessionHeader: React.FC<
             )}
           </h1>
           <span className="text-xs font-mono-num text-[var(--ink-muted)]">
-            {sessionClassNames}
+            {compactToMaxWords(sessionClassNames, 3)}
           </span>
           <span aria-hidden="true" className="text-[var(--ink-faint)] text-xs">
             /
@@ -251,7 +256,7 @@ export const EvaluationSessionHeader: React.FC<
           >
             {availableSessionRubrics.map((r) => (
               <option key={r.id} value={r.id}>
-                {r.title}
+                {formatRubricTitle(r.title)}
               </option>
             ))}
           </select>
@@ -327,7 +332,7 @@ export const EvaluationSessionHeader: React.FC<
         >
           <div className="flex items-center gap-1.5 font-semibold">
             <Archive className="w-3.5 h-3.5 shrink-0" />
-            <span>Bu oturum arşivde</span>
+            <span>Arşivde</span>
           </div>
           <button
             type="button"
@@ -407,7 +412,7 @@ export const EvaluationSessionHeader: React.FC<
           <div className="flex items-center gap-2 font-semibold min-w-0">
             <AlertTriangle className="w-4 h-4 shrink-0" />
             <span className="truncate">
-              {pendingRubricChange.targetRubric.title}
+              {formatRubricTitle(pendingRubricChange.targetRubric.title)}
             </span>
           </div>
           <div className="flex items-center gap-1.5 shrink-0">

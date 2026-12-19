@@ -16,6 +16,10 @@ import {
   sanitizeObservationText,
   type ConsecutiveLowScoreReminder,
 } from '../../domain/index.ts';
+import {
+  compactToMaxWords,
+  formatStudentShortName,
+} from '../../utils/compactUiText.ts';
 
 interface QuickObservationNoteModalProps {
   student: Student;
@@ -120,7 +124,7 @@ export const QuickObservationNoteModal: React.FC<
               data-testid="quick-observation-modal-student-name"
               className="font-display text-base font-semibold truncate"
             >
-              {student.fullName}
+              {formatStudentShortName(student.fullName)}
             </h3>
             {lowScoreReminder?.shouldRemind && (
               <span className="inline-flex items-center gap-1 font-mono-num text-[11px] font-semibold text-[var(--accent-ochre)] shrink-0">
@@ -145,7 +149,9 @@ export const QuickObservationNoteModal: React.FC<
           {evaluation?.groupNote && (
             <div className="folio-inset px-3 py-2 text-xs text-[var(--ink-secondary)] flex items-center gap-2">
               <Users className="w-3.5 h-3.5 text-[var(--ink-muted)] shrink-0" />
-              <span className="truncate">{evaluation.groupNote}</span>
+              <span className="truncate">
+                {compactToMaxWords(evaluation.groupNote, 3)}
+              </span>
             </div>
           )}
 

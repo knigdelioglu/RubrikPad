@@ -15,6 +15,7 @@ import type {
   StudentAnomalyCard,
 } from '../../domain/reportDiagnostics.ts';
 import { filterAnomalies } from '../../domain/reportDiagnostics.ts';
+import { formatStudentShortName } from '../../utils/compactUiText.ts';
 
 interface AnomalyStreamLedgerProps {
   anomalies: StudentAnomalyCard[];
@@ -166,30 +167,25 @@ export const AnomalyStreamLedger: React.FC<AnomalyStreamLedgerProps> = ({
 
   const filters: Array<{ id: AnomalyFilter; label: string; count: number }> = [
     { id: 'all', label: 'Tümü', count: counts.all },
-    { id: 'decline', label: 'Düşüşte', count: counts.decline },
-    { id: 'criterion', label: 'Kırılma & Grup', count: counts.criterion },
-    { id: 'no_note', label: 'Not Yok', count: counts.no_note },
+    { id: 'decline', label: 'Düşüş', count: counts.decline },
+    { id: 'criterion', label: 'Kırılma', count: counts.criterion },
+    { id: 'no_note', label: 'Notsuz', count: counts.no_note },
   ];
 
   return (
     <section
-      aria-label="Tek Satırlık Anomali Kartları"
+      aria-label="Anomaliler"
       data-testid="anomaly-stream-ledger"
       className="space-y-2.5"
     >
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h2 className="font-display text-lg font-semibold text-[var(--ink-primary)]">
-            Tek Satırlık Anomali Akışı
-          </h2>
-          <p className="text-xs text-[var(--ink-muted)]">
-            Yalnızca müdahale gerektiren sapmalar · Her satır tek öğrenci ve net gerekçe
-          </p>
-        </div>
+        <h2 className="font-display text-lg font-semibold text-[var(--ink-primary)]">
+          Anomaliler
+        </h2>
 
         <div
           role="group"
-          aria-label="Anomali filtresi"
+          aria-label="Filtre"
           className="ink-segment-track inline-flex flex-wrap gap-0.5"
         >
           {filters.map((f) => {
@@ -200,12 +196,12 @@ export const AnomalyStreamLedger: React.FC<AnomalyStreamLedgerProps> = ({
                 type="button"
                 aria-pressed={active}
                 onClick={() => onChangeFilter(f.id)}
-                className={`px-2.5 py-1.5 text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
+                className={`px-2.5 py-1.5 text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors inline-flex items-center gap-1 ${
                   active ? 'ink-segment-active' : 'ink-segment-idle'
                 }`}
               >
-                {f.label}{' '}
-                <span className="font-mono-num opacity-80">({f.count})</span>
+                <span>{f.label}</span>
+                <span className="font-mono-num opacity-80">{f.count}</span>
               </button>
             );
           })}
@@ -213,16 +209,12 @@ export const AnomalyStreamLedger: React.FC<AnomalyStreamLedgerProps> = ({
       </div>
 
       {filtered.length === 0 ? (
-        <div className="folio-flat px-5 py-6 flex items-center gap-3 text-xs text-[var(--ink-secondary)]">
+        <div className="folio-flat px-5 py-5 flex items-center gap-2.5 text-xs text-[var(--ink-secondary)]">
           <CheckCircle2
             className="w-4 h-4 shrink-0 text-[var(--accent-pine)]"
             aria-hidden="true"
           />
-          <span>
-            {anomalies.length === 0
-              ? 'Bu sınıfta sessiz düşüş, tekrarlı takılma veya tek ölçüt çöküşü tespit edilmedi.'
-              : 'Seçilen filtrede anomali kaydı yok.'}
-          </span>
+          <span className="font-semibold">Anomali yok</span>
         </div>
       ) : (
         <div className="folio-sheet divide-y divide-[var(--ink-rule)] overflow-hidden">
@@ -257,32 +249,38 @@ export const AnomalyStreamLedger: React.FC<AnomalyStreamLedgerProps> = ({
                     {item.kindLabel}
                   </span>
                   <span
-                    className="text-[var(--ink-faint)] shrink-0"
+                    className="w-px h-3 bg-[var(--ink-rule-strong)] shrink-0"
                     aria-hidden="true"
-                  >
-                    ·
-                  </span>
+                  />
                   <span className="text-xs font-mono-num text-[var(--ink-muted)] shrink-0">
                     {item.studentNumber}
                   </span>
                   <span className="text-sm font-semibold text-[var(--ink-primary)] truncate">
-                    {item.fullName}
+                    {formatStudentShortName(item.fullName)}
                   </span>
                 </div>
 
-                {/* Zone 2: Micro Ink Slope + Single-Line Verdict */}
+                {/* Zone 2: Micro Ink Slope + Visual Numeric Trail */}
                 <div className="flex items-center gap-3 min-w-0 flex-1">
                   <InkSlopeSparkline
                     points={item.sparklinePoints}
                     kind={item.kind}
                   />
-                  <div className="min-w-0 flex-1">
-                    <div className="text-xs font-mono-num font-semibold text-[var(--ink-primary)] truncate">
-                      {item.headline}
-                    </div>
-                    <div className="text-[11px] text-[var(--ink-muted)] truncate">
-                      {item.causeHint}
-                    </div>
+                  <div className="flex items-center gap-2 min-w-0 font-mono-num text-xs">
+                    {item.sparklinePoints.length >= 2 && (
+                      <span className="font-semibold text-[var(--ink-primary)]">
+                        {item.sparklinePoints.slice(-3).join('→')}
+                      </span>
+                    )}
+                    {item.deltaPoints !== null ? (
+                      <span className="px-1.5 py-0.5 rounded-[3px] bg-[var(--accent-carmine-soft)] border border-[var(--accent-carmine-rule)] font-bold text-[var(--accent-carmine)]">
+                        {item.deltaPoints > 0 ? `+${item.deltaPoints}p` : `${item.deltaPoints}p`}
+                      </span>
+                    ) : item.latestScore !== null ? (
+                      <span className="px-1.5 py-0.5 rounded-[3px] bg-[var(--paper-recessed)] border border-[var(--ink-rule)] font-bold text-[var(--ink-primary)]">
+                        {item.latestScore}p
+                      </span>
+                    ) : null}
                   </div>
                 </div>
 

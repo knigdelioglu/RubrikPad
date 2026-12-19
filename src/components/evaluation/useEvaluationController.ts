@@ -1519,8 +1519,8 @@ export function useEvaluationController(
       setCompletionNotice(null);
 
       const message = singleStudent
-        ? `${singleStudent.fullName} · ${result.targetScoreOutOf100}`
-        : `${result.appliedStudentIds.length} · ${result.targetScoreOutOf100}`;
+        ? `${singleStudent.fullName.split(/\s+/).slice(0, 2).join(' ')} ${result.targetScoreOutOf100}P`
+        : `${result.appliedStudentIds.length} kişi ${result.targetScoreOutOf100}P`;
       setDistributeFeedback(message);
       setStatusAnnouncement(message);
     },

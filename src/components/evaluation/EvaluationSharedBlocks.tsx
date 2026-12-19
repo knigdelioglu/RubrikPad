@@ -68,9 +68,6 @@ export const DualResultsStrip: React.FC<DualResultsStripProps> = ({
               : dualResult.provisionalBookPresentationScoreOutOf100}
           </span>
         </span>
-        <span aria-hidden="true" className="text-[var(--ink-faint)]">
-          ·
-        </span>
         <span
           data-testid="fast-dual-speaking-score"
           className={`inline-flex items-center gap-1 font-semibold ${

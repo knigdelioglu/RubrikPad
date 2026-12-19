@@ -2,6 +2,12 @@ import React from 'react';
 import { AlertTriangle, Archive, Check, Play, Trash2, X } from 'lucide-react';
 import { QuickObservationNoteModal } from './QuickObservationNoteModal.tsx';
 import type { EvaluationController } from './useEvaluationController.ts';
+import {
+  formatCompactError,
+  formatRubricTitle,
+  formatSessionTitle,
+  formatStudentShortName,
+} from '../../utils/compactUiText.ts';
 
 interface EvaluationModalsProps {
   controller: EvaluationController;
@@ -30,7 +36,7 @@ export const EvaluationNewSessionPanel: React.FC<EvaluationModalsProps> = ({
     <div className="folio-sheet border-[var(--accent-stamp-rule)] p-5 space-y-3.5">
       <div className="flex items-center justify-between border-b border-[var(--ink-rule)] pb-2.5">
         <h2 className="font-display text-base font-semibold text-[var(--ink-primary)]">
-          Yeni Değerlendirme Oturumu
+          Yeni Oturum
         </h2>
         <button
           type="button"
@@ -96,7 +102,7 @@ export const EvaluationNewSessionPanel: React.FC<EvaluationModalsProps> = ({
             ) : (
               availableNewSessionRubrics.map((r) => (
                 <option key={r.id} value={r.id}>
-                  {r.title}
+                  {formatRubricTitle(r.title)}
                 </option>
               ))
             )}
@@ -146,12 +152,15 @@ export const EvaluationDeleteSessionModal: React.FC<EvaluationModalsProps> = ({
               id="delete-session-modal-title"
               className="font-display text-base font-semibold text-[var(--ink-primary)] truncate"
             >
-              {activeSession.title}
+              {formatSessionTitle(activeSession.title)}
             </h2>
-            <div className="text-xs font-mono-num text-[var(--ink-muted)]">
-              {activeSession.date}
-              {progressStats.fullyEvaluatedCount > 0 &&
-                ` · ${progressStats.fullyEvaluatedCount}/${progressStats.totalStudents}`}
+            <div className="flex items-center gap-2 text-xs font-mono-num text-[var(--ink-muted)]">
+              <span>{activeSession.date}</span>
+              {progressStats.fullyEvaluatedCount > 0 && (
+                <span>
+                  {progressStats.fullyEvaluatedCount}/{progressStats.totalStudents}
+                </span>
+              )}
             </div>
           </div>
           <button
@@ -226,7 +235,9 @@ export const EvaluationOverlays: React.FC<EvaluationModalsProps> = ({
         >
           <div className="flex items-center gap-2 min-w-0">
             <AlertTriangle className="w-4 h-4 shrink-0" />
-            <span className="break-words">{pdfExportError}</span>
+            <span className="break-words">
+              {formatCompactError(pdfExportError, 'PDF hatası')}
+            </span>
           </div>
           <button
             type="button"
@@ -246,7 +257,7 @@ export const EvaluationOverlays: React.FC<EvaluationModalsProps> = ({
           className="fixed top-5 right-5 z-50 rounded-[4px] bg-[var(--accent-pine)] px-4 py-3 text-xs font-semibold text-[#FAF6EE] shadow-lg flex items-center gap-2"
         >
           <Check className="w-4 h-4 shrink-0" />
-          <span>{completionNotice.studentName}</span>
+          <span>{formatStudentShortName(completionNotice.studentName)}</span>
         </div>
       )}
 

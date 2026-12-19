@@ -38,6 +38,12 @@ import {
   STANDARD_SUBJECTS,
   getRubricsForClassrooms,
 } from '../utils/rubricService.ts';
+import {
+  compactToMaxWords,
+  formatCompactError,
+  formatStudentShortName,
+  formatSubjectLabel,
+} from '../utils/compactUiText.ts';
 const LocalOcrVerificationPanel = lazy(() =>
   import('./ocr/LocalOcrVerificationPanel.tsx').then((m) => ({
     default: m.LocalOcrVerificationPanel,
@@ -201,7 +207,7 @@ export const ClassroomManager: React.FC<ClassroomManagerProps> = ({
       classrooms
     );
     if (!validation.isValid) {
-      setNewClassError(validation.error || 'Geçersiz');
+      setNewClassError(formatCompactError(validation.error, 'Geçersiz'));
       return;
     }
     const newCls: Classroom = {
@@ -233,7 +239,7 @@ export const ClassroomManager: React.FC<ClassroomManagerProps> = ({
     );
 
     if (!validation.isValid) {
-      setSingleStudentError(validation.error || 'Geçersiz');
+      setSingleStudentError(formatCompactError(validation.error, 'Geçersiz'));
       return;
     }
 
@@ -285,7 +291,7 @@ export const ClassroomManager: React.FC<ClassroomManagerProps> = ({
     );
 
     if (!validation.isValid) {
-      setEditError(validation.error || 'Geçersiz');
+      setEditError(formatCompactError(validation.error, 'Geçersiz'));
       return;
     }
 
@@ -351,7 +357,7 @@ export const ClassroomManager: React.FC<ClassroomManagerProps> = ({
     onAddStudents(created);
     setVerificationRows([]);
     setBulkText('');
-    setImportSuccessBanner(`+${created.length} · ${activeClassroom.name}`);
+    setImportSuccessBanner(`+${created.length} ${activeClassroom.name}`);
     setTimeout(() => setImportSuccessBanner(null), 3500);
   };
 
@@ -362,11 +368,11 @@ export const ClassroomManager: React.FC<ClassroomManagerProps> = ({
     <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-5">
       {/* Header */}
       <div className="flex items-end justify-between gap-4 border-b border-[var(--ink-rule-strong)] pb-4">
-        <div>
-          <div className="text-[11px] font-mono-num uppercase tracking-[0.14em] text-[var(--ink-muted)]">
-            Sınıf Defteri &amp; Öğrenci Künyesi
-          </div>
-          <h1 className="font-display text-2xl sm:text-3xl font-semibold text-[var(--ink-primary)] tracking-tight mt-0.5">
+        <div className="flex items-center gap-2.5">
+          <span className="w-8 h-8 rounded-[4px] bg-[var(--accent-stamp-soft)] border border-[var(--accent-stamp-rule)] text-[var(--accent-stamp)] flex items-center justify-center shrink-0">
+            <Users className="w-4 h-4" />
+          </span>
+          <h1 className="font-display text-2xl sm:text-3xl font-semibold text-[var(--ink-primary)] tracking-tight">
             Sınıflar
           </h1>
         </div>
@@ -425,7 +431,7 @@ export const ClassroomManager: React.FC<ClassroomManagerProps> = ({
           >
             {STANDARD_SUBJECTS.map((subj) => (
               <option key={subj} value={subj}>
-                {subj}
+                {formatSubjectLabel(subj)}
               </option>
             ))}
           </select>
@@ -509,7 +515,7 @@ export const ClassroomManager: React.FC<ClassroomManagerProps> = ({
                   {cls.name}
                 </div>
                 <div className="text-xs text-[var(--ink-secondary)] mt-1 pr-7 truncate">
-                  {cls.subject}
+                  {formatSubjectLabel(cls.subject)}
                 </div>
               </button>
               {onDeleteClassroom && isSelected && (
@@ -548,10 +554,21 @@ export const ClassroomManager: React.FC<ClassroomManagerProps> = ({
               role="alert"
               className="ink-notice-ochre px-4 py-3 flex items-center justify-between gap-3 text-xs"
             >
-              <span className="font-semibold truncate">
-                {activeClassroom.name}
-                {!canDeleteEmpty && ` · ${clsImpact.studentCount}/${clsImpact.sessionCount}`}
-              </span>
+              <div className="flex items-center gap-2 min-w-0 font-semibold">
+                <span className="truncate">{activeClassroom.name}</span>
+                {!canDeleteEmpty && (
+                  <span className="font-mono-num inline-flex items-center gap-1 shrink-0">
+                    <Users className="w-3 h-3" />
+                    {clsImpact.studentCount}
+                  </span>
+                )}
+                {!canDeleteEmpty && (
+                  <span className="font-mono-num inline-flex items-center gap-1 shrink-0">
+                    <BookOpen className="w-3 h-3" />
+                    {clsImpact.sessionCount}
+                  </span>
+                )}
+              </div>
               <div className="flex items-center gap-1.5 shrink-0">
                 {canDeleteEmpty && onDeleteClassroom && (
                   <button
@@ -591,8 +608,11 @@ export const ClassroomManager: React.FC<ClassroomManagerProps> = ({
 
       {!activeClassroom ? (
         <div className="folio-sheet p-10 flex flex-col items-center justify-center gap-3 text-center">
+          <div className="w-11 h-11 rounded-[4px] bg-[var(--paper-recessed)] border border-[var(--ink-rule)] text-[var(--ink-muted)] flex items-center justify-center">
+            <Users className="w-5 h-5" />
+          </div>
           <div className="text-xs font-mono-num uppercase tracking-[0.14em] text-[var(--ink-muted)]">
-            Henüz kayıtlı sınıf yok
+            Sınıf yok
           </div>
           <button
             type="button"
@@ -788,10 +808,10 @@ export const ClassroomManager: React.FC<ClassroomManagerProps> = ({
                               {stu.studentNumber}
                             </td>
                             <td className="py-2 px-3 font-medium text-[var(--ink-primary)]">
-                              {firstName}
+                              {compactToMaxWords(firstName, 2)}
                             </td>
                             <td className="py-2 px-3 font-semibold text-[var(--ink-primary)]">
-                              {lastName}
+                              {compactToMaxWords(lastName, 2)}
                             </td>
                             <td className="py-2 px-2 text-center">
                               <button
@@ -949,7 +969,7 @@ export const ClassroomManager: React.FC<ClassroomManagerProps> = ({
                   onCommitStudents={(created) => {
                     onAddStudents(created);
                     setImportSuccessBanner(
-                      `+${created.length} · ${activeClassroom.name}`
+                      `+${created.length} ${activeClassroom.name}`
                     );
                     setTimeout(() => setImportSuccessBanner(null), 3500);
                   }}
@@ -963,7 +983,7 @@ export const ClassroomManager: React.FC<ClassroomManagerProps> = ({
                   rows={5}
                   value={bulkText}
                   onChange={(e) => setBulkText(e.target.value)}
-                  placeholder={'101 Ad Soyad\n102 Ad Soyad'}
+                  placeholder="101 Ad Soyad"
                   className="ink-input w-full p-3 text-xs font-mono-num"
                 />
 
@@ -991,10 +1011,12 @@ export const ClassroomManager: React.FC<ClassroomManagerProps> = ({
             {verificationRows.length > 0 && (
               <div className="folio-inset p-3 space-y-2.5">
                 <div className="flex items-center justify-between gap-2 text-xs font-mono-num">
-                  <span className="font-semibold text-[var(--ink-primary)]">
-                    {validRowCount} ✓
-                    {invalidRowCount > 0 ? ` · ${invalidRowCount} !` : ''}
-                  </span>
+                  <div className="flex items-center gap-2 font-semibold">
+                    <span className="text-[var(--accent-pine)]">{validRowCount} ✓</span>
+                    {invalidRowCount > 0 && (
+                      <span className="text-[var(--accent-carmine)]">{invalidRowCount} !</span>
+                    )}
+                  </div>
                   <button
                     type="button"
                     onClick={() => setVerificationRows([])}
@@ -1112,7 +1134,16 @@ export const ClassroomManager: React.FC<ClassroomManagerProps> = ({
                                 colSpan={4}
                                 className="px-2 py-1 text-[11px] font-semibold text-[var(--accent-carmine)]"
                               >
-                                {row.validationErrors.join(' · ')}
+                                <div className="flex flex-wrap items-center gap-1">
+                                  {row.validationErrors.map((err, eIdx) => (
+                                    <span
+                                      key={eIdx}
+                                      className="px-1.5 py-0.5 rounded-[2px] border border-[var(--accent-carmine-rule)]"
+                                    >
+                                      {formatCompactError(err)}
+                                    </span>
+                                  ))}
+                                </div>
                               </td>
                             </tr>
                           )}
@@ -1156,7 +1187,7 @@ export const ClassroomManager: React.FC<ClassroomManagerProps> = ({
                   #{historyStudent.studentNumber}
                 </span>
                 <h3 className="font-display text-base font-semibold text-[var(--ink-primary)] truncate">
-                  {historyStudent.fullName}
+                  {formatStudentShortName(historyStudent.fullName)}
                 </h3>
               </div>
               <button
@@ -1197,10 +1228,10 @@ export const ClassroomManager: React.FC<ClassroomManagerProps> = ({
                 {historyStudent.auditLog.map((entry, idx) => (
                   <div key={idx} className="p-2.5 bg-[var(--paper-sheet)]">
                     <div className="font-mono-num text-[10px] text-[var(--ink-muted)]">
-                      {entry.timestamp.slice(0, 19).replace('T', ' ')}
+                      {entry.timestamp.slice(0, 10)}
                     </div>
                     <div className="text-[var(--ink-primary)] font-medium mt-0.5">
-                      {entry.details}
+                      {compactToMaxWords(entry.details, 3)}
                     </div>
                   </div>
                 ))}

@@ -16,6 +16,12 @@ import {
   type HeatBand,
   type HeatmapSortMode,
 } from '../../domain/index.ts';
+import {
+  compactToMaxWords,
+  formatCriterionTitle,
+  formatSessionTitle,
+  formatStudentShortName,
+} from '../../utils/compactUiText.ts';
 
 interface FailureHeatmapMatrixProps {
   report: ClassDiagnosticReport;
@@ -98,19 +104,23 @@ const StudentTrajectoryCurve: React.FC<{
     <div className="folio-inset px-3 py-2.5">
       <div className="flex items-center justify-between gap-2 mb-1">
         <span className="text-[11px] font-semibold text-[var(--ink-secondary)]">
-          Oturumlar Arası Seyir
+          Seyir
         </span>
-        <span
-          className={`text-xs font-mono-num font-bold ${
+        <div
+          className={`flex items-center gap-1.5 text-xs font-mono-num font-bold ${
             isDeclining
               ? 'text-[var(--accent-carmine)]'
               : 'text-[var(--accent-pine)]'
           }`}
         >
-          {first.scoreOutOf100} → {last.scoreOutOf100} (
-          {last.scoreOutOf100 - first.scoreOutOf100 > 0 ? '+' : ''}
-          {last.scoreOutOf100 - first.scoreOutOf100}p)
-        </span>
+          <span>
+            {first.scoreOutOf100}→{last.scoreOutOf100}
+          </span>
+          <span>
+            {last.scoreOutOf100 - first.scoreOutOf100 > 0 ? '+' : ''}
+            {last.scoreOutOf100 - first.scoreOutOf100}p
+          </span>
+        </div>
       </div>
       <svg
         viewBox={`0 0 ${width} ${height}`}
@@ -258,18 +268,11 @@ export const FailureHeatmapMatrix: React.FC<FailureHeatmapMatrixProps> = ({
     >
       {/* Matrix Header & Controls */}
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h2 className="font-display text-lg font-semibold text-[var(--ink-primary)]">
-            {effectiveMatrixView === 'criteria'
-              ? 'Öğrenci × Ölçüt Kırılma Isı Haritası'
-              : 'Dönem Boyu Öğrenci Seyir Haritası'}
-          </h2>
-          <p className="text-xs text-[var(--ink-muted)]">
-            {effectiveMatrixView === 'criteria'
-              ? 'Başarılı hücreler sakinleşir; çöküşler sol üst köşede toplanır'
-              : 'Her satır bir öğrencinin oturumlar arası yükseliş ve gizli düşüş izi'}
-          </p>
-        </div>
+        <h2 className="font-display text-lg font-semibold text-[var(--ink-primary)]">
+          {effectiveMatrixView === 'criteria'
+            ? 'Kırılma Haritası'
+            : 'Dönem Seyri'}
+        </h2>
 
         <div className="flex flex-wrap items-center gap-2">
           {/* Matrix Mode Switcher */}
@@ -296,11 +299,6 @@ export const FailureHeatmapMatrix: React.FC<FailureHeatmapMatrixProps> = ({
               disabled={!canShowTrajectory}
               aria-pressed={effectiveMatrixView === 'trajectory'}
               onClick={() => setMatrixView('trajectory')}
-              title={
-                canShowTrajectory
-                  ? 'Oturumlar arası öğrenci seyrini gör'
-                  : 'Dönem seyri için en az 2 değerlendirilmiş oturum gerekir'
-              }
               className={`px-2.5 py-1.5 text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed ${
                 effectiveMatrixView === 'trajectory'
                   ? 'ink-segment-active'
@@ -327,7 +325,7 @@ export const FailureHeatmapMatrix: React.FC<FailureHeatmapMatrixProps> = ({
                 >
                   {[...report.trajectorySessions].reverse().map((s) => (
                     <option key={s.id} value={s.id}>
-                      {s.date} · {s.title}
+                      {s.date.slice(5)} {compactToMaxWords(s.title, 2)}
                     </option>
                   ))}
                 </select>
@@ -341,11 +339,11 @@ export const FailureHeatmapMatrix: React.FC<FailureHeatmapMatrixProps> = ({
                     prev === 'severity' ? 'roster' : 'severity'
                   )
                 }
-                aria-label="Sıralama düzenini değiştir"
+                aria-label="Sırala"
                 className="ink-btn-secondary px-2.5 py-1.5 text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
               >
                 <ArrowDownUp className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                {sortMode === 'severity' ? 'Kırılma önceliği' : 'Okul no sırası'}
+                {sortMode === 'severity' ? 'Kırılma' : 'Okul No'}
               </button>
 
               {/* Percent vs Points Unit Toggle */}
@@ -391,34 +389,47 @@ export const FailureHeatmapMatrix: React.FC<FailureHeatmapMatrixProps> = ({
           aria-label="Seçili ölçüt kırılma özeti"
           className="folio-flat px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 bg-[var(--accent-stamp-soft)] border-[var(--accent-stamp-rule)]"
         >
-          <div className="min-w-0 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs">
+          <div className="min-w-0 flex flex-wrap items-center gap-2 text-xs">
             <strong className="font-semibold text-[var(--ink-primary)]">
-              {focusedHotspot.criterionTitle}
+              {formatCriterionTitle(focusedHotspot.criterionTitle)}
             </strong>
+            <span className="px-1.5 py-0.5 rounded-[2px] heat-critical font-mono-num font-semibold">
+              × {focusedHotspot.criticalCount}
+            </span>
+            <span className="px-1.5 py-0.5 rounded-[2px] heat-weak font-mono-num font-semibold">
+              ▾ {focusedHotspot.weakCount}
+            </span>
             <span className="font-mono-num font-semibold text-[var(--accent-carmine)]">
-              {focusedHotspot.criticalCount} kritik · {focusedHotspot.weakCount} sınırda
-              ({focusedHotspot.struggleCount}/{focusedHotspot.scoredCount})
+              {focusedHotspot.struggleCount}/{focusedHotspot.scoredCount}
             </span>
             {focusedHotspot.strugglingStudentIds.length > 0 && (
-              <span className="text-[var(--ink-secondary)]">
-                Takılanlar:{' '}
-                {focusedHotspot.strugglingStudentIds
-                  .slice(0, 6)
-                  .map(
-                    (id) => students.find((s) => s.id === id)?.fullName || ''
-                  )
-                  .filter(Boolean)
-                  .join(', ')}
-                {focusedHotspot.strugglingStudentIds.length > 6
-                  ? ` +${focusedHotspot.strugglingStudentIds.length - 6}`
-                  : ''}
-              </span>
+              <div className="flex flex-wrap items-center gap-1">
+                {focusedHotspot.strugglingStudentIds.slice(0, 6).map((id) => {
+                  const stu = students.find((s) => s.id === id);
+                  if (!stu) return null;
+                  return (
+                    <button
+                      key={id}
+                      type="button"
+                      onClick={() => onSelectStudent(id)}
+                      className="px-1.5 py-0.5 rounded-[2px] bg-[var(--paper-sheet)] border border-[var(--ink-rule)] font-mono-num text-[11px] font-semibold text-[var(--ink-primary)] hover:border-[var(--accent-stamp)] cursor-pointer"
+                    >
+                      #{stu.studentNumber}
+                    </button>
+                  );
+                })}
+                {focusedHotspot.strugglingStudentIds.length > 6 && (
+                  <span className="font-mono-num text-[11px] text-[var(--ink-muted)]">
+                    +{focusedHotspot.strugglingStudentIds.length - 6}
+                  </span>
+                )}
+              </div>
             )}
           </div>
           <button
             type="button"
             onClick={() => onFocusCriterion(null)}
-            aria-label="Ölçüt vurgusunu kaldır"
+            aria-label="Temizle"
             className="ink-btn-ghost px-2 py-1 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer shrink-0"
           >
             <X className="w-3.5 h-3.5" />
@@ -427,36 +438,42 @@ export const FailureHeatmapMatrix: React.FC<FailureHeatmapMatrixProps> = ({
         </div>
       )}
 
-      {/* Inline Student Diagnostic Inspection Sheet (immediately visible above heatmap on selection) */}
+      {/* Inline Student Diagnostic Inspection Sheet */}
       {selectedStudent && selectedHeatmapRow && (
         <aside
-          aria-label="Seçili öğrenci teşhis kartı"
+          aria-label="Öğrenci kartı"
           data-testid="student-diagnostic-drawer"
           className="folio-sheet p-5 space-y-4 border-[var(--accent-stamp-rule)]"
         >
           <div className="flex flex-wrap items-start justify-between gap-3 pb-3 border-b border-[var(--ink-rule)]">
-            <div className="space-y-0.5">
-              <div className="text-xs font-mono-num text-[var(--ink-muted)]">
-                Öğrenci Teşhis Kartı · #{selectedStudent.studentNumber}
+            <div className="space-y-1">
+              <div className="flex flex-wrap items-center gap-2 text-xs font-mono-num">
+                <span className="text-[var(--ink-muted)]">
+                  #{selectedStudent.studentNumber}
+                </span>
                 {selectedStudentAnomaly && (
-                  <>
-                    {' '}
-                    ·{' '}
-                    <span className="font-semibold text-[var(--accent-carmine)]">
-                      {selectedStudentAnomaly.kindLabel}
-                    </span>
-                  </>
+                  <span className="px-1.5 py-0.5 rounded-[3px] bg-[var(--accent-carmine-soft)] border border-[var(--accent-carmine-rule)] font-sans font-semibold text-[var(--accent-carmine)]">
+                    {selectedStudentAnomaly.kindLabel}
+                  </span>
                 )}
+                {selectedStudentAnomaly?.sparklinePoints &&
+                  selectedStudentAnomaly.sparklinePoints.length >= 2 && (
+                    <span className="font-semibold text-[var(--ink-primary)]">
+                      {selectedStudentAnomaly.sparklinePoints.slice(-4).join('→')}
+                    </span>
+                  )}
+                {selectedStudentAnomaly?.deltaPoints !== null &&
+                  selectedStudentAnomaly?.deltaPoints !== undefined && (
+                    <span className="font-bold text-[var(--accent-carmine)]">
+                      {selectedStudentAnomaly.deltaPoints > 0
+                        ? `+${selectedStudentAnomaly.deltaPoints}p`
+                        : `${selectedStudentAnomaly.deltaPoints}p`}
+                    </span>
+                  )}
               </div>
               <h3 className="font-display text-xl font-semibold text-[var(--ink-primary)]">
-                {selectedStudent.fullName}
+                {formatStudentShortName(selectedStudent.fullName)}
               </h3>
-              {selectedStudentAnomaly && (
-                <p className="text-xs text-[var(--ink-secondary)]">
-                  {selectedStudentAnomaly.headline} —{' '}
-                  {selectedStudentAnomaly.causeHint}
-                </p>
-              )}
             </div>
 
             <div className="flex items-center gap-2">
@@ -483,7 +500,7 @@ export const FailureHeatmapMatrix: React.FC<FailureHeatmapMatrixProps> = ({
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             <div className="space-y-2">
               <div className="text-xs font-semibold text-[var(--ink-secondary)]">
-                {heatmap.sessionTitle} · Kırıldığı Ölçütler
+                Kırılan Ölçütler
               </div>
               {brokenCriteriaForSelected.length > 0 ? (
                 <div className="divide-y divide-[var(--ink-rule-soft)] border border-[var(--ink-rule)] rounded-[4px]">
@@ -492,9 +509,9 @@ export const FailureHeatmapMatrix: React.FC<FailureHeatmapMatrixProps> = ({
                       key={crit.criterionId}
                       className="px-3 py-2 flex items-center justify-between gap-2 text-xs"
                     >
-                      <span className="font-medium text-[var(--ink-primary)] truncate">
+                      <div className="min-w-0 flex items-center gap-1.5">
                         <span
-                          className={`font-mono-num font-bold mr-1.5 ${
+                          className={`font-mono-num font-bold shrink-0 ${
                             cell.band === 'critical'
                               ? 'text-[var(--accent-carmine)]'
                               : 'text-[var(--accent-ochre)]'
@@ -502,20 +519,24 @@ export const FailureHeatmapMatrix: React.FC<FailureHeatmapMatrixProps> = ({
                         >
                           {BAND_GLYPH[cell.band]}
                         </span>
-                        {crit.criterionTitle}
-                      </span>
-                      <span className="shrink-0 font-mono-num font-bold text-[var(--ink-primary)]">
-                        {cell.earnedPoints}/{cell.maxPoints}{' '}
-                        <span className="text-[var(--ink-muted)] font-normal">
-                          (%{cell.ratioPct})
+                        <span className="font-medium text-[var(--ink-primary)] truncate">
+                          {formatCriterionTitle(crit.criterionTitle)}
                         </span>
-                      </span>
+                      </div>
+                      <div className="shrink-0 flex items-center gap-1.5 font-mono-num">
+                        <span className="font-bold text-[var(--ink-primary)]">
+                          {cell.earnedPoints}/{cell.maxPoints}
+                        </span>
+                        <span className="text-[var(--ink-muted)]">
+                          %{cell.ratioPct}
+                        </span>
+                      </div>
                     </div>
                   ))}
                 </div>
               ) : (
                 <p className="text-xs text-[var(--accent-pine)] font-medium">
-                  Bu oturumda kırıldığı ölçüt bulunmuyor.
+                  Kırılma yok
                 </p>
               )}
             </div>
@@ -527,28 +548,28 @@ export const FailureHeatmapMatrix: React.FC<FailureHeatmapMatrixProps> = ({
 
               <div className="folio-inset px-3 py-2.5 text-xs space-y-1">
                 <div className="font-semibold text-[var(--ink-secondary)]">
-                  Gözlem Notu
+                  Not
                 </div>
                 {selectedHeatmapRow.note || selectedHeatmapRow.groupNote ? (
                   <>
                     {selectedHeatmapRow.note && (
                       <p className="text-[var(--ink-primary)]">
-                        {selectedHeatmapRow.note}
+                        {compactToMaxWords(selectedHeatmapRow.note, 3)}
                       </p>
                     )}
                     {selectedHeatmapRow.groupNote && (
                       <p className="text-[var(--ink-muted)]">
-                        Grup: {selectedHeatmapRow.groupNote}
+                        {compactToMaxWords(selectedHeatmapRow.groupNote, 3)}
                       </p>
                     )}
                   </>
                 ) : (
-                  <p className="text-[var(--accent-ochre)] flex items-center gap-1.5">
+                  <p className="text-[var(--accent-ochre)] flex items-center gap-1.5 font-semibold">
                     <FileWarning
                       className="w-3.5 h-3.5 shrink-0"
                       aria-hidden="true"
                     />
-                    Bu oturum için henüz gözlem notu girilmemiş.
+                    Not yok
                   </p>
                 )}
               </div>
@@ -625,9 +646,12 @@ export const FailureHeatmapMatrix: React.FC<FailureHeatmapMatrixProps> = ({
               >
                 <div
                   role="columnheader"
-                  className="text-[11px] font-semibold text-[var(--ink-muted)] pl-1"
+                  className="text-[11px] font-semibold text-[var(--ink-muted)] pl-1 flex items-center gap-1.5"
                 >
-                  Öğrenci ({heatmap.evaluatedStudentCount}/{heatmap.totalStudentCount})
+                  <span>Öğrenci</span>
+                  <span className="font-mono-num">
+                    {heatmap.evaluatedStudentCount}/{heatmap.totalStudentCount}
+                  </span>
                 </div>
 
                 {sorted.criteria.map((crit) => {
@@ -640,7 +664,6 @@ export const FailureHeatmapMatrix: React.FC<FailureHeatmapMatrixProps> = ({
                           onFocusCriterion(isFocused ? null : crit.criterionId)
                         }
                         aria-pressed={isFocused}
-                        title={`${crit.criterionTitle} — ${crit.struggleCount}/${crit.scoredCount} öğrenci kırıldı`}
                         className={`w-full text-left px-1.5 py-1 rounded-[3px] transition-colors cursor-pointer ${
                           isFocused
                             ? 'bg-[var(--accent-stamp-soft)]'
@@ -648,7 +671,7 @@ export const FailureHeatmapMatrix: React.FC<FailureHeatmapMatrixProps> = ({
                         }`}
                       >
                         <div className="text-[11px] font-semibold text-[var(--ink-primary)] line-clamp-2 leading-snug min-h-[30px]">
-                          {crit.criterionTitle}
+                          {formatCriterionTitle(crit.criterionTitle)}
                         </div>
                         <div className="mt-1 flex items-center justify-between text-[10px] font-mono-num">
                           <span
@@ -713,7 +736,7 @@ export const FailureHeatmapMatrix: React.FC<FailureHeatmapMatrixProps> = ({
                             {row.studentNumber}
                           </span>
                           <span className="text-xs font-semibold text-[var(--ink-primary)] group-hover:text-[var(--accent-stamp)] truncate">
-                            {row.fullName}
+                            {formatStudentShortName(row.fullName)}
                           </span>
                           {!row.hasObservationNote && row.criticalCount > 0 && (
                             <FileWarning
@@ -742,16 +765,7 @@ export const FailureHeatmapMatrix: React.FC<FailureHeatmapMatrixProps> = ({
                             <button
                               type="button"
                               onClick={() => onSelectStudent(row.studentId)}
-                              title={`${row.fullName} · ${crit.criterionTitle}: ${
-                                cell.earnedPoints !== null
-                                  ? `${cell.earnedPoints}/${cell.maxPoints} (%${cell.ratioPct})`
-                                  : 'Puanlanmadı'
-                              }`}
-                              aria-label={`${row.fullName}, ${crit.criterionTitle}: ${
-                                cell.earnedPoints !== null
-                                  ? `${cell.earnedPoints} / ${cell.maxPoints}, yüzde ${cell.ratioPct}`
-                                  : 'Puanlanmadı'
-                              }`}
+                              aria-label={`${formatStudentShortName(row.fullName)} ${formatCriterionTitle(crit.criterionTitle)}`}
                               className={`w-full h-9 rounded-[3px] font-mono-num text-xs font-semibold flex items-center justify-center cursor-pointer transition-opacity ${
                                 BAND_CLASS[cell.band]
                               } ${isDimmed ? 'opacity-30' : 'opacity-100'}`}
@@ -797,14 +811,15 @@ export const FailureHeatmapMatrix: React.FC<FailureHeatmapMatrixProps> = ({
               >
                 <div
                   role="columnheader"
-                  className="text-[11px] font-semibold text-[var(--ink-muted)] pl-1"
+                  className="text-[11px] font-semibold text-[var(--ink-muted)] pl-1 inline-flex items-center gap-1"
                 >
-                  Öğrenci (Düşüş öncelikli)
+                  <TrendingDown className="w-3 h-3 text-[var(--accent-stamp)]" aria-hidden="true" />
+                  <span>Öğrenci</span>
                 </div>
                 {report.trajectorySessions.map((ses) => (
                   <div key={ses.id} role="columnheader" className="px-1">
                     <div className="text-[11px] font-semibold text-[var(--ink-primary)] truncate">
-                      {ses.title}
+                      {formatSessionTitle(ses.title)}
                     </div>
                     <div className="text-[10px] font-mono-num text-[var(--ink-muted)]">
                       {ses.date}
@@ -848,7 +863,7 @@ export const FailureHeatmapMatrix: React.FC<FailureHeatmapMatrixProps> = ({
                             {row.studentNumber}
                           </span>
                           <span className="text-xs font-semibold text-[var(--ink-primary)] group-hover:text-[var(--accent-stamp)] truncate">
-                            {row.fullName}
+                            {formatStudentShortName(row.fullName)}
                           </span>
                         </button>
                       </div>

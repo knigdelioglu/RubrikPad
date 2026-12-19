@@ -33,6 +33,10 @@ import {
 import { CriterionFocusToolbar } from './RubricCriterionCard.tsx';
 import { MechanicalScoreReadout } from './MechanicalScoreReadout.tsx';
 import {
+  formatGroupName,
+  formatStudentShortName,
+} from '../../utils/compactUiText.ts';
+import {
   DualResultsStrip,
   EvaluationCriterionDeck,
   getPersonInitials,
@@ -546,7 +550,7 @@ export const GroupEvaluationView: React.FC<GroupEvaluationViewProps> = ({
           className="flex-1 min-h-[40px] px-3 py-1.5 folio-inset text-left flex items-center justify-between gap-2 cursor-pointer"
         >
           <span className="text-xs font-semibold text-[var(--ink-primary)] truncate">
-            {selectedGroup ? selectedGroup.name : '—'}
+            {selectedGroup ? formatGroupName(selectedGroup.name) : '—'}
           </span>
           <span className="text-[11px] font-mono-num font-semibold text-[var(--ink-muted)] shrink-0">
             {effectiveGroups.length > 0 ? selectedGroupIndex + 1 : 0}/
@@ -711,7 +715,7 @@ export const GroupEvaluationView: React.FC<GroupEvaluationViewProps> = ({
                   <div className="flex items-center justify-between gap-2">
                     <div className="min-w-0">
                       <div className="text-sm font-semibold text-[var(--ink-primary)] truncate">
-                        {grp.name}
+                        {formatGroupName(grp.name)}
                       </div>
                     </div>
 
@@ -754,7 +758,7 @@ export const GroupEvaluationView: React.FC<GroupEvaluationViewProps> = ({
                             {getPersonInitials(stu.fullName)}
                           </span>
                           <span className="truncate max-w-[105px]">
-                            {stu.fullName}
+                            {formatStudentShortName(stu.fullName)}
                           </span>
                         </span>
                       ))}
@@ -797,15 +801,19 @@ export const GroupEvaluationView: React.FC<GroupEvaluationViewProps> = ({
               aria-live="polite"
               className="bg-[var(--ink-primary)] text-[var(--paper-sheet)] rounded-[4px] px-4 py-2.5 border border-[var(--ink-primary)] flex items-center justify-between gap-3"
             >
-              <div className="flex items-center gap-2 text-xs font-semibold min-w-0">
+              <div className="flex items-center gap-2 text-xs font-semibold min-w-0 font-mono-num">
                 <CheckCircle2 className="w-4 h-4 text-[var(--accent-pine)] shrink-0" />
-                <span className="truncate">
-                  {lastAppliedGroupBanner.previousGroupName} →{' '}
-                  {lastAppliedGroupBanner.memberCount}
-                  {lastAppliedGroupBanner.appliedScoreOutOf100 !== null
-                    ? ` · ${lastAppliedGroupBanner.appliedScoreOutOf100}`
-                    : ''}
+                <span className="truncate font-sans">
+                  {formatGroupName(lastAppliedGroupBanner.previousGroupName)}
                 </span>
+                <span className="shrink-0">
+                  → {lastAppliedGroupBanner.memberCount}
+                </span>
+                {lastAppliedGroupBanner.appliedScoreOutOf100 !== null && (
+                  <span className="shrink-0 text-[var(--accent-pine)]">
+                    {lastAppliedGroupBanner.appliedScoreOutOf100}P
+                  </span>
+                )}
               </div>
 
               <div className="flex items-center gap-1.5 shrink-0">
@@ -841,7 +849,7 @@ export const GroupEvaluationView: React.FC<GroupEvaluationViewProps> = ({
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div className="flex items-center gap-2.5 min-w-0">
                     <h2 className="font-display text-2xl sm:text-[26px] font-semibold text-[var(--ink-primary)] tracking-tight truncate max-w-[300px] sm:max-w-[460px]">
-                      {selectedGroup.name}
+                      {formatGroupName(selectedGroup.name)}
                     </h2>
                     <span className="font-mono-num text-xs font-semibold px-2 py-0.5 rounded-[3px] bg-[var(--paper-recessed)] text-[var(--ink-secondary)] shrink-0">
                       {selectedGroup.studentIds.length}
@@ -1183,9 +1191,10 @@ export const GroupEvaluationView: React.FC<GroupEvaluationViewProps> = ({
                                 </span>
                                 {stu.fullName}
                                 {ev?.groupNote && isTransferred && (
-                                  <div className="text-[11px] font-normal text-[var(--ink-secondary)] truncate max-w-[200px]">
-                                    {ev.groupNote}
-                                  </div>
+                                  <span
+                                    aria-label="Grup notu"
+                                    className="inline-block w-1.5 h-1.5 ml-1.5 bg-[var(--accent-stamp)] align-middle"
+                                  />
                                 )}
                               </td>
 

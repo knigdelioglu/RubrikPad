@@ -9,6 +9,7 @@ import {
   Sun,
   Monitor,
   Layers,
+  Settings,
   X,
 } from 'lucide-react';
 import type { InstitutionSettings, ThemeMode } from '../types.ts';
@@ -21,6 +22,7 @@ import {
   getSystemPrefersDark,
   resolveEffectiveTheme,
 } from '../storage/preferences.ts';
+import { formatCompactError } from '../utils/compactUiText.ts';
 
 interface SettingsPanelProps {
   institutionSettings: InstitutionSettings;
@@ -223,11 +225,11 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
 
   return (
     <div className="w-full max-w-2xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
-      <div className="border-b border-[var(--ink-rule)] pb-4">
-        <p className="text-[11px] font-mono-num uppercase tracking-[0.14em] text-[var(--ink-muted)]">
-          Tercihler &amp; Kurum
-        </p>
-        <h1 className="font-display text-2xl sm:text-3xl font-semibold text-[var(--ink-primary)] tracking-tight mt-0.5">
+      <div className="border-b border-[var(--ink-rule)] pb-4 flex items-center gap-2.5">
+        <span className="w-8 h-8 rounded-[4px] bg-[var(--accent-stamp-soft)] border border-[var(--accent-stamp-rule)] text-[var(--accent-stamp)] flex items-center justify-center shrink-0">
+          <Settings className="w-4 h-4" />
+        </span>
+        <h1 className="font-display text-2xl sm:text-3xl font-semibold text-[var(--ink-primary)] tracking-tight">
           Ayarlar
         </h1>
       </div>
@@ -392,7 +394,9 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
               onClick={async () => {
                 setMigrationBusy(true);
                 try {
-                  setMigrationNotice(await onMigrateSpeakingScores());
+                  setMigrationNotice(
+                    formatCompactError(await onMigrateSpeakingScores(), 'Tamam')
+                  );
                 } catch {
                   setMigrationNotice('Hata');
                 } finally {

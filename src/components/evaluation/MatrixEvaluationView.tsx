@@ -10,6 +10,12 @@ import { hasStudentObservationData } from '../../domain/index.ts';
 import { getScoreLevelVisualTheme } from './RubricCriterionCard.tsx';
 import { MechanicalScoreReadout } from './MechanicalScoreReadout.tsx';
 import type { EvaluationController } from './useEvaluationController.ts';
+import {
+  formatCriterionTitle,
+  formatLevelLabel,
+  formatRubricTitle,
+  formatStudentShortName,
+} from '../../utils/compactUiText.ts';
 
 interface MatrixEvaluationViewProps {
   controller: EvaluationController;
@@ -64,10 +70,16 @@ export const MatrixEvaluationView: React.FC<MatrixEvaluationViewProps> = ({
             >
               <ArrowLeft className="w-4 h-4" />
             </button>
-            <h2 className="font-display text-base font-semibold text-[var(--ink-primary)] truncate max-w-xs sm:max-w-md">
-              {activeClassroom ? `${activeClassroom.name} · ` : ''}
-              {activeRubric.title}
-            </h2>
+            <div className="flex items-baseline gap-2 min-w-0 max-w-xs sm:max-w-md">
+              {activeClassroom && (
+                <span className="font-mono-num text-xs font-semibold text-[var(--ink-muted)] shrink-0">
+                  {activeClassroom.name}
+                </span>
+              )}
+              <h2 className="font-display text-base font-semibold text-[var(--ink-primary)] truncate">
+                {formatRubricTitle(activeRubric.title)}
+              </h2>
+            </div>
             {sessionClassrooms.length > 1 && (
               <div
                 data-testid="matrix-view-class-switcher"
@@ -122,7 +134,7 @@ export const MatrixEvaluationView: React.FC<MatrixEvaluationViewProps> = ({
                       }
                       className={`px-2 py-0.5 text-[11px] font-mono-num font-bold rounded-[3px] border transition-colors cursor-pointer ${theme.compactUnselected}`}
                     >
-                      {isThreeLevel ? lvl.label : lvl.points}
+                      {isThreeLevel ? formatLevelLabel(lvl.label) : lvl.points}
                     </button>
                   );
                 })}
@@ -157,7 +169,7 @@ export const MatrixEvaluationView: React.FC<MatrixEvaluationViewProps> = ({
                       </span>
                     </div>
                     <div className="text-[var(--ink-primary)] font-semibold text-xs line-clamp-1">
-                      {c.title}
+                      {formatCriterionTitle(c.title)}
                     </div>
                   </th>
                 ))}
@@ -212,7 +224,7 @@ export const MatrixEvaluationView: React.FC<MatrixEvaluationViewProps> = ({
                             #{stu.studentNumber}
                           </span>
                           <span className="font-semibold text-[var(--ink-primary)]">
-                            {stu.fullName}
+                            {formatStudentShortName(stu.fullName)}
                           </span>
                         </div>
                         <div className="flex items-center gap-1 shrink-0">
@@ -318,7 +330,9 @@ export const MatrixEvaluationView: React.FC<MatrixEvaluationViewProps> = ({
                                       : lvlTheme.compactUnselected
                                   }`}
                                 >
-                                  {isThreeLevel ? lvl.label : lvl.points}
+                                  {isThreeLevel
+                                    ? formatLevelLabel(lvl.label)
+                                    : lvl.points}
                                 </button>
                               );
                             })}

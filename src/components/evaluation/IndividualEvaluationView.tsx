@@ -18,6 +18,7 @@ import {
 import { QUICK_OBSERVATION_TAGS } from '../../data/seedData.ts';
 import { hasStudentObservationData } from '../../domain/index.ts';
 import { evaluateDeductDraftState } from '../../scoring/index.ts';
+import { formatStudentShortName } from '../../utils/compactUiText.ts';
 import { CriterionFocusToolbar } from './RubricCriterionCard.tsx';
 import {
   DualResultsStrip,
@@ -254,10 +255,19 @@ export const IndividualEvaluationView: React.FC<
           onClick={() => setShowPortraitRosterDrawer(!showPortraitRosterDrawer)}
           className="flex-1 min-h-[44px] px-3 py-1.5 folio-inset text-left flex items-center justify-between gap-2 cursor-pointer"
         >
-          <span className="text-xs font-semibold text-[var(--ink-primary)] truncate">
-            {selectedStudent
-              ? `#${selectedStudent.studentNumber} ${selectedStudent.fullName}`
-              : '—'}
+          <span className="flex items-center gap-1.5 min-w-0">
+            {selectedStudent ? (
+              <>
+                <span className="font-mono-num text-[11px] font-semibold text-[var(--accent-stamp)] shrink-0">
+                  #{selectedStudent.studentNumber}
+                </span>
+                <span className="text-xs font-semibold text-[var(--ink-primary)] truncate">
+                  {formatStudentShortName(selectedStudent.fullName)}
+                </span>
+              </>
+            ) : (
+              <span className="text-xs font-semibold text-[var(--ink-primary)]">—</span>
+            )}
           </span>
           <span className="font-mono-num text-[11px] font-semibold text-[var(--accent-stamp)] shrink-0">
             {currentStudentIndex + 1}/{classStudents.length}
@@ -458,7 +468,7 @@ export const IndividualEvaluationView: React.FC<
                                 : 'font-semibold text-[var(--ink-primary)]'
                             }`}
                           >
-                            {stu.fullName}
+                            {formatStudentShortName(stu.fullName)}
                           </span>
                         </div>
                         <div className="flex items-center gap-1.5 mt-0.5 text-[11px] font-mono-num text-[var(--ink-muted)] whitespace-nowrap overflow-hidden">
@@ -472,7 +482,6 @@ export const IndividualEvaluationView: React.FC<
                             )}
                           {calc.dualResult ? (
                             <span className="font-semibold text-[var(--ink-primary)]">
-                              ·{' '}
                               {calc.dualResult
                                 .finalBookPresentationScoreOutOf100 ?? '—'}
                               /
@@ -481,7 +490,7 @@ export const IndividualEvaluationView: React.FC<
                           ) : calc.isComplete &&
                             calc.finalScoreOutOf100 !== null ? (
                             <span className="font-semibold text-[var(--accent-pine)]">
-                              · {calc.finalScoreOutOf100}
+                              {calc.finalScoreOutOf100}
                             </span>
                           ) : null}
                         </div>
@@ -535,7 +544,7 @@ export const IndividualEvaluationView: React.FC<
                   }`}
                 />
                 <span className="truncate">
-                  {justCompletedBanner.completedStudentName}
+                  {formatStudentShortName(justCompletedBanner.completedStudentName)}
                 </span>
                 <span
                   className={`font-mono-num shrink-0 ${
@@ -579,7 +588,7 @@ export const IndividualEvaluationView: React.FC<
                       className="px-3 py-1.5 rounded-[3px] bg-[var(--paper-sheet)] text-[var(--ink-primary)] text-xs font-semibold hover:opacity-90 flex items-center gap-1 cursor-pointer"
                     >
                       <span className="truncate max-w-[140px]">
-                        {justCompletedBanner.nextStudentName}
+                        {formatStudentShortName(justCompletedBanner.nextStudentName)}
                       </span>
                       <ChevronRight className="w-3.5 h-3.5" />
                     </button>
@@ -614,7 +623,7 @@ export const IndividualEvaluationView: React.FC<
                       #{selectedStudent.studentNumber}
                     </span>
                     <h2 className="font-display text-2xl sm:text-[28px] font-semibold text-[var(--ink-primary)] tracking-[-0.02em] truncate max-w-[260px] sm:max-w-[440px]">
-                      {selectedStudent.fullName}
+                      {formatStudentShortName(selectedStudent.fullName)}
                     </h2>
 
                     {activeLowScoreReminder?.shouldRemind && (

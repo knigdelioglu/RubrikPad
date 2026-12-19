@@ -364,7 +364,7 @@ export function createInitialSessionGroups(classIds: string[]): StudentGroup[] {
     return [
       {
         id: createUniqueEntityId('grp'),
-        name: 'Grup 1: Çalışma Ekibi',
+        name: 'Grup 1',
         studentIds: [],
         scoreSheet: {},
         criterionScores: {},
@@ -374,7 +374,7 @@ export function createInitialSessionGroups(classIds: string[]): StudentGroup[] {
   }
   return uniqueIds.map((classId) => ({
     id: createUniqueEntityId('grp'),
-    name: 'Grup 1: Çalışma Ekibi',
+    name: 'Grup 1',
     classId,
     studentIds: [],
     scoreSheet: {},
