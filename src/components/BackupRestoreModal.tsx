@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   AlertCircle,
   AlertTriangle,
@@ -8,10 +8,7 @@ import {
   Upload,
   X,
 } from 'lucide-react';
-import {
-  MAX_BACKUP_JSON_BYTES,
-  createVerifiedBackupBundle,
-} from '../storage/backupChecksum.ts';
+import { MAX_BACKUP_JSON_BYTES } from '../storage/backupChecksum.ts';
 import type { AppDataState } from '../storage/types.ts';
 import {
   detectNativeAndroidEnvironment,
@@ -53,17 +50,6 @@ export const BackupRestoreModal: React.FC<BackupRestoreModalProps> = ({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [onClose]);
 
-  const currentChecksum = useMemo(
-    () =>
-      createVerifiedBackupBundle({
-        classrooms,
-        students,
-        rubrics,
-        sessions,
-      }).checksum,
-    [classrooms, students, rubrics, sessions]
-  );
-
   const applyRestoredBackupState = async (
     restoredState: AppDataState,
     successMessage: string
@@ -82,7 +68,7 @@ export const BackupRestoreModal: React.FC<BackupRestoreModalProps> = ({
     });
   };
 
-  const handleExportVerifiedBackup = async () => {
+  const handleExportBackup = async () => {
     if (isSavingBackup) return;
     setIsSavingBackup(true);
     setBackupBanner(null);
@@ -95,7 +81,7 @@ export const BackupRestoreModal: React.FC<BackupRestoreModalProps> = ({
       });
 
       if (result.status === 'saved') {
-        setBackupBanner({ type: 'success', message: 'Kaydedildi' });
+        setBackupBanner({ type: 'success', message: 'Yedek kaydedildi' });
       } else if (result.status === 'cancelled') {
         setBackupBanner({ type: 'info', message: 'İptal' });
       } else {
@@ -105,20 +91,21 @@ export const BackupRestoreModal: React.FC<BackupRestoreModalProps> = ({
         });
       }
     } catch {
-      setBackupBanner({
-        type: 'error',
-        message: 'Hata',
-      });
+      setBackupBanner({ type: 'error', message: 'Hata' });
     } finally {
       setIsSavingBackup(false);
     }
   };
 
-  const handleNativeSafRestore = async (mode: 'verified' | 'legacy') => {
+  const handleNativeSafRestore = async () => {
     setBackupBanner(null);
-    const result = await restoreBackupViaAndroidSaf({ mode });
+    const result = await restoreBackupViaAndroidSaf({ mode: 'auto' });
     if (result.status === 'restored' && result.state) {
-      await applyRestoredBackupState(result.state, 'Yüklendi');
+      const msg =
+        result.migratedFromV2 || result.upgradedFromRpkChecksum
+          ? 'Eski yedek uyarlandı'
+          : 'Yedek yüklendi';
+      await applyRestoredBackupState(result.state, msg);
     } else if (result.status === 'cancelled') {
       setBackupBanner({ type: 'info', message: 'İptal' });
     } else {
@@ -129,10 +116,7 @@ export const BackupRestoreModal: React.FC<BackupRestoreModalProps> = ({
     }
   };
 
-  const handleImportFile = async (
-    e: React.ChangeEvent<HTMLInputElement>,
-    mode: 'verified' | 'legacy'
-  ) => {
+  const handleImportFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
     if (file.size > MAX_BACKUP_JSON_BYTES) {
@@ -145,7 +129,7 @@ export const BackupRestoreModal: React.FC<BackupRestoreModalProps> = ({
     }
     try {
       const text = await file.text();
-      const parsed = parseAndVerifyRestoredBackupText(text, mode, file.name);
+      const parsed = parseAndVerifyRestoredBackupText(text, 'auto', file.name);
       if (parsed.status !== 'restored' || !parsed.state) {
         setBackupBanner({
           type: 'error',
@@ -153,12 +137,13 @@ export const BackupRestoreModal: React.FC<BackupRestoreModalProps> = ({
         });
         return;
       }
-      await applyRestoredBackupState(parsed.state, 'Yüklendi');
+      const msg =
+        parsed.migratedFromV2 || parsed.upgradedFromRpkChecksum
+          ? 'Eski yedek uyarlandı'
+          : 'Yedek yüklendi';
+      await applyRestoredBackupState(parsed.state, msg);
     } catch {
-      setBackupBanner({
-        type: 'error',
-        message: 'Hata',
-      });
+      setBackupBanner({ type: 'error', message: 'Hata' });
     } finally {
       e.target.value = '';
     }
@@ -195,15 +180,6 @@ export const BackupRestoreModal: React.FC<BackupRestoreModalProps> = ({
           </button>
         </div>
 
-        <div className="folio-inset px-3 py-2 text-xs flex items-center justify-between gap-2">
-          <span className="font-mono-num font-semibold text-[var(--ink-muted)] shrink-0">
-            SHA-256
-          </span>
-          <span className="font-mono-num font-semibold text-[var(--ink-primary)] truncate">
-            {currentChecksum}
-          </span>
-        </div>
-
         {backupBanner && (
           <div
             role="alert"
@@ -229,56 +205,31 @@ export const BackupRestoreModal: React.FC<BackupRestoreModalProps> = ({
         <div className="grid grid-cols-2 gap-2.5">
           <button
             type="button"
-            onClick={() => void handleExportVerifiedBackup()}
+            onClick={() => void handleExportBackup()}
             disabled={isSavingBackup}
             className="ink-btn-stamp p-3 disabled:opacity-60 text-xs font-semibold flex items-center justify-center gap-2 cursor-pointer"
           >
             <Download className="w-4 h-4" />
-            <span>{isSavingBackup ? '...' : 'İndir'}</span>
+            <span>{isSavingBackup ? '...' : 'Yedek Kaydet'}</span>
           </button>
 
           {isNativeAndroid ? (
             <button
               type="button"
-              onClick={() => void handleNativeSafRestore('verified')}
+              onClick={() => void handleNativeSafRestore()}
               className="ink-btn-primary p-3 text-xs font-semibold flex items-center justify-center gap-2 cursor-pointer"
             >
               <Upload className="w-4 h-4" />
-              <span>Yükle</span>
+              <span>Yedek Yükle</span>
             </button>
           ) : (
             <label className="ink-btn-primary p-3 text-xs font-semibold flex items-center justify-center gap-2 cursor-pointer">
               <Upload className="w-4 h-4" />
-              <span>Yükle</span>
+              <span>Yedek Yükle</span>
               <input
                 type="file"
                 accept="application/json,.json"
-                onChange={(e) => void handleImportFile(e, 'verified')}
-                className="hidden"
-              />
-            </label>
-          )}
-        </div>
-
-        <div className="px-3 py-2 ink-notice-ochre flex items-center justify-between gap-2 text-xs">
-          <span className="font-mono-num font-bold">v1/v2</span>
-          {isNativeAndroid ? (
-            <button
-              type="button"
-              onClick={() => void handleNativeSafRestore('legacy')}
-              className="ink-btn-secondary px-2.5 py-1 font-semibold flex items-center gap-1.5 cursor-pointer shrink-0"
-            >
-              <Upload className="w-3.5 h-3.5" />
-              <span>Aktar</span>
-            </button>
-          ) : (
-            <label className="ink-btn-secondary px-2.5 py-1 font-semibold flex items-center gap-1.5 cursor-pointer shrink-0">
-              <Upload className="w-3.5 h-3.5" />
-              <span>Aktar</span>
-              <input
-                type="file"
-                accept="application/json,.json"
-                onChange={(e) => void handleImportFile(e, 'legacy')}
+                onChange={(e) => void handleImportFile(e)}
                 className="hidden"
               />
             </label>

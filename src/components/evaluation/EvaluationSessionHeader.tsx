@@ -181,43 +181,28 @@ export const EvaluationSessionHeader: React.FC<
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <div
-            className="ink-segment-track inline-flex items-center gap-0.5"
-            role="group"
-            aria-label="Mod"
-          >
-            <button
-              type="button"
-              onClick={() => setSessionMode('individual')}
-              className={`px-3 py-1.5 text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
-                activeSession.mode === 'individual'
-                  ? 'ink-segment-active'
-                  : 'ink-segment-idle'
-              }`}
+          <div className="inline-flex items-center gap-1.5">
+            <label
+              htmlFor="evaluation-view-select"
+              className="text-xs font-semibold text-[var(--ink-secondary)]"
             >
-              <UserCheck className="w-3.5 h-3.5" />
-              <span>Bireysel</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setSessionMode('group')}
-              className={`px-3 py-1.5 text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
-                activeSession.mode === 'group'
-                  ? 'ink-segment-active'
-                  : 'ink-segment-idle'
-              }`}
+              Görünüm
+            </label>
+            <select
+              id="evaluation-view-select"
+              aria-label="Görünüm"
+              value={activeSession.mode}
+              onChange={(e) => {
+                const next = e.target.value as 'individual' | 'group' | 'grid';
+                if (next === 'grid') openMatrixView();
+                else setSessionMode(next);
+              }}
+              className="ink-input h-9 px-2.5 text-xs font-semibold cursor-pointer"
             >
-              <Users className="w-3.5 h-3.5" />
-              <span>Grup</span>
-            </button>
-            <button
-              type="button"
-              onClick={openMatrixView}
-              className="ink-segment-idle px-3 py-1.5 text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
-            >
-              <Grid className="w-3.5 h-3.5" />
-              <span>Matris</span>
-            </button>
+              <option value="individual">Bireysel</option>
+              <option value="group">Grup</option>
+              <option value="grid">Matris</option>
+            </select>
           </div>
 
           {downloadControl}

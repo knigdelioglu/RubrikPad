@@ -91,7 +91,7 @@ export interface SaveBackupFileResult {
 
 export interface RestoreBackupResult {
   status: 'restored' | 'cancelled' | 'error';
-  mode: 'verified' | 'legacy';
+  mode: 'verified' | 'legacy' | 'auto';
   state?: AppDataState;
   checksum?: string;
   fileName?: string;
@@ -307,7 +307,7 @@ export async function saveVerifiedBackupFile(
         uri: response.uri,
         bytesWritten,
         bundle,
-        message: `Doğrulanabilir yedek dosyası seçilen konuma kaydedildi: ${savedFileName} (Bütünlük kodu: ${bundle.checksum}).`,
+        message: 'Yedek kaydedildi',
       };
     } catch (err) {
       if (isAbortError(err)) {
@@ -389,7 +389,7 @@ export async function saveVerifiedBackupFile(
         fileName: savedName,
         bytesWritten: utf8ByteLength,
         bundle,
-        message: `Doğrulanabilir yedek dosyası seçilen konuma kaydedildi: ${savedName} (Bütünlük kodu: ${bundle.checksum}).`,
+        message: 'Yedek kaydedildi',
       };
     } catch (err) {
       if (isAbortError(err)) {
@@ -458,7 +458,7 @@ export async function saveVerifiedBackupFile(
       fileName,
       bytesWritten: utf8ByteLength,
       bundle,
-      message: `Doğrulanabilir yedek dosyası kaydedildi: ${fileName} (Bütünlük kodu: ${bundle.checksum}).`,
+      message: 'Yedek kaydedildi',
     };
   } catch (err) {
     const errDetail =
@@ -475,19 +475,17 @@ export async function saveVerifiedBackupFile(
 }
 
 /**
- * Validates and parses a JSON backup string in either 'verified' (v3 SHA-256 / rpk-) or 'legacy' (v1/v2) mode,
- * preserving all classrooms, students, rubrics, and evaluation session scores.
+ * Validates and parses a JSON backup string, automatically adapting older unsigned backups
+ * when `mode` is `'auto'` while never bypassing a tampered verification signature.
  */
 export function parseAndVerifyRestoredBackupText(
   jsonText: string,
-  mode: 'verified' | 'legacy' = 'verified',
+  mode: 'verified' | 'legacy' | 'auto' = 'verified',
   fileName?: string
 ): RestoreBackupResult {
   const byteLength = new TextEncoder().encode(jsonText || '').byteLength;
   if (byteLength > MAX_BACKUP_JSON_BYTES) {
-    const limitMsg = `Yedek dosyası boyutu güvenli sınırı (${Math.round(
-      MAX_BACKUP_JSON_BYTES / (1024 * 1024)
-    )} MB) aşıyor.`;
+    const limitMsg = 'Dosya boyutu yüksek';
     return {
       status: 'error',
       mode,
@@ -500,19 +498,10 @@ export function parseAndVerifyRestoredBackupText(
   if (mode === 'legacy') {
     const imported = importLegacyBackupBundle(jsonText);
     if (!imported.isValid || !imported.state) {
-      const errMsg =
-        imported.error || 'Eski sürüm yedek aktarma işlemi başarısız oldu.';
-      return {
-        status: 'error',
-        mode: 'legacy',
-        fileName,
-        message: errMsg,
-        error: errMsg,
-      };
+      const errMsg = imported.error || 'Yedek okunamadı';
+      return { status: 'error', mode: 'legacy', fileName, message: errMsg, error: errMsg };
     }
-
-    const checksum =
-      imported.newChecksum || computePayloadChecksum(imported.state);
+    const checksum = imported.newChecksum || computePayloadChecksum(imported.state);
     return {
       status: 'restored',
       mode: 'legacy',
@@ -520,36 +509,57 @@ export function parseAndVerifyRestoredBackupText(
       checksum,
       fileName,
       migratedFromV2: true,
-      message: `Eski sürüm (v1/v2) yedek dosyası v3 şemasına dönüştürülerek aktarıldı ve yeni SHA-256 imzası oluşturuldu (${checksum.slice(
-        0,
-        22
-      )}...).`,
+      message: 'Eski yedek uyarlandı',
     };
   }
 
   const verified = verifyAndParseBackupBundle(jsonText);
-  if (!verified.isValid || !verified.state) {
-    const errMsg = verified.error || 'Yedek doğrulaması başarısız oldu.';
+  if (verified.isValid && verified.state) {
+    const checksum = computePayloadChecksum(verified.state);
     return {
-      status: 'error',
-      mode: 'verified',
+      status: 'restored',
+      mode: mode === 'auto' ? 'verified' : mode,
+      state: verified.state,
+      checksum,
       fileName,
-      message: errMsg,
-      error: errMsg,
+      upgradedFromRpkChecksum: Boolean(verified.upgradedFromRpkChecksum),
+      message: verified.upgradedFromRpkChecksum ? 'Eski yedek uyarlandı' : 'Yedek yüklendi',
     };
   }
 
-  const checksum = computePayloadChecksum(verified.state);
+  // In auto mode, fall back silently to legacy import ONLY when no integrity signature is present
+  if (mode === 'auto') {
+    let hasSignatureField = false;
+    try {
+      const rawObj = JSON.parse(jsonText) as Record<string, unknown> | null;
+      hasSignatureField = Boolean(rawObj && typeof rawObj === 'object' && 'checksum' in rawObj);
+    } catch {
+      hasSignatureField = false;
+    }
+    if (!hasSignatureField) {
+      const imported = importLegacyBackupBundle(jsonText);
+      if (imported.isValid && imported.state) {
+        const checksum = imported.newChecksum || computePayloadChecksum(imported.state);
+        return {
+          status: 'restored',
+          mode: 'legacy',
+          state: imported.state,
+          checksum,
+          fileName,
+          migratedFromV2: true,
+          message: 'Eski yedek uyarlandı',
+        };
+      }
+    }
+  }
+
+  const errMsg = verified.error || 'Yedek doğrulanamadı';
   return {
-    status: 'restored',
-    mode: 'verified',
-    state: verified.state,
-    checksum,
+    status: 'error',
+    mode,
     fileName,
-    upgradedFromRpkChecksum: Boolean(verified.upgradedFromRpkChecksum),
-    message: verified.upgradedFromRpkChecksum
-      ? 'Önceki v3 (rpk- imzalı) yedek dosyası doğrulandı, yeni SHA-256 imzasına yükseltildi ve geri yüklendi.'
-      : 'Yedek dosyası SHA-256 bütünlük kontrolünden (Checksum) geçti ve başarıyla geri yüklendi.',
+    message: errMsg,
+    error: errMsg,
   };
 }
 
@@ -557,10 +567,10 @@ export function parseAndVerifyRestoredBackupText(
  * Opens and verifies a JSON backup file using Android's native Storage Access Framework (`Intent.ACTION_OPEN_DOCUMENT`).
  */
 export async function restoreBackupViaAndroidSaf(options?: {
-  mode?: 'verified' | 'legacy';
+  mode?: 'verified' | 'legacy' | 'auto';
   safBridge?: SafBackupPluginContract;
 }): Promise<RestoreBackupResult> {
-  const mode = options?.mode ?? 'verified';
+  const mode = options?.mode ?? 'auto';
   const bridge = options?.safBridge ?? SafBackupBridge;
 
   try {

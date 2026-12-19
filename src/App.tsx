@@ -1,10 +1,11 @@
-import React, { Suspense, lazy, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import {
   AlertTriangle,
   Archive,
   BarChart3,
   BookOpen,
   Check,
+  ChevronDown,
   ClipboardCheck,
   Settings,
   ShieldCheck,
@@ -109,7 +110,29 @@ const AppShell: React.FC = () => {
 
   const [activeTab, setActiveTab] = useState<ActiveTab>('evaluate');
   const [showDataModal, setShowDataModal] = useState(false);
+  const [showMoreMenu, setShowMoreMenu] = useState(false);
   const [isExportingEmergency, setIsExportingEmergency] = useState(false);
+  const moreMenuRef = useRef<HTMLDivElement | null>(null);
+  const isSecondaryTabActive =
+    activeTab === 'rubrics' || activeTab === 'archive' || activeTab === 'settings';
+
+  useEffect(() => {
+    if (!showMoreMenu) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setShowMoreMenu(false);
+    };
+    const onClickOutside = (e: MouseEvent) => {
+      if (moreMenuRef.current && !moreMenuRef.current.contains(e.target as Node)) {
+        setShowMoreMenu(false);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    window.addEventListener('mousedown', onClickOutside);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      window.removeEventListener('mousedown', onClickOutside);
+    };
+  }, [showMoreMenu]);
 
   const handleEmergencyBackupExport = async () => {
     if (isExportingEmergency) return;
@@ -207,16 +230,19 @@ const AppShell: React.FC = () => {
             </span>
           </a>
 
-          {/* Zone 2: Clean Typographic Navigation */}
+          {/* Zone 2: Clean Primary Workflow Navigation + Secondary Menu */}
           <nav
-            className="flex items-center gap-1 sm:gap-4 overflow-x-auto h-full"
+            className="flex items-center gap-1 sm:gap-4 h-full"
             aria-label="Gezinme"
           >
             <button
               type="button"
               aria-label="Değerlendir"
               aria-current={activeTab === 'evaluate' ? 'page' : undefined}
-              onClick={() => setActiveTab('evaluate')}
+              onClick={() => {
+                setActiveTab('evaluate');
+                setShowMoreMenu(false);
+              }}
               className={navTabClass('evaluate')}
             >
               <ClipboardCheck className={iconClass('evaluate')} />
@@ -227,7 +253,10 @@ const AppShell: React.FC = () => {
               type="button"
               aria-label="Sınıflar"
               aria-current={activeTab === 'classes' ? 'page' : undefined}
-              onClick={() => setActiveTab('classes')}
+              onClick={() => {
+                setActiveTab('classes');
+                setShowMoreMenu(false);
+              }}
               data-testid="nav-tab-classes"
               className={navTabClass('classes')}
             >
@@ -237,48 +266,99 @@ const AppShell: React.FC = () => {
 
             <button
               type="button"
-              aria-label="Rubrikler"
-              aria-current={activeTab === 'rubrics' ? 'page' : undefined}
-              onClick={() => setActiveTab('rubrics')}
-              className={navTabClass('rubrics')}
-            >
-              <BookOpen className={iconClass('rubrics')} />
-              <span>Rubrikler</span>
-            </button>
-
-            <button
-              type="button"
               aria-label="Raporlar"
               aria-current={activeTab === 'reports' ? 'page' : undefined}
-              onClick={() => setActiveTab('reports')}
+              onClick={() => {
+                setActiveTab('reports');
+                setShowMoreMenu(false);
+              }}
               className={navTabClass('reports')}
             >
               <BarChart3 className={iconClass('reports')} />
               <span>Raporlar</span>
             </button>
 
-            <button
-              type="button"
-              aria-label="Arşiv"
-              aria-current={activeTab === 'archive' ? 'page' : undefined}
-              onClick={() => setActiveTab('archive')}
-              className={navTabClass('archive')}
-            >
-              <Archive className={iconClass('archive')} />
-              <span>Arşiv</span>
-            </button>
+            <div className="relative h-full flex items-center" ref={moreMenuRef}>
+              <button
+                type="button"
+                aria-label="Diğer"
+                aria-expanded={showMoreMenu}
+                aria-haspopup="menu"
+                onClick={() => setShowMoreMenu((prev) => !prev)}
+                className={`relative h-14 px-2 sm:px-3 text-[13px] font-medium flex items-center gap-1 whitespace-nowrap shrink-0 transition-colors duration-150 cursor-pointer border-b-2 ${
+                  isSecondaryTabActive
+                    ? 'border-[var(--accent-stamp)] text-[var(--ink-primary)] font-semibold'
+                    : 'border-transparent text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]'
+                }`}
+              >
+                <span>Diğer</span>
+                <ChevronDown className="w-3.5 h-3.5 shrink-0" />
+              </button>
 
-            <button
-              type="button"
-              aria-label="Ayarlar"
-              aria-current={activeTab === 'settings' ? 'page' : undefined}
-              onClick={() => setActiveTab('settings')}
-              data-testid="nav-tab-settings"
-              className={navTabClass('settings')}
-            >
-              <Settings className={iconClass('settings')} />
-              <span>Ayarlar</span>
-            </button>
+              {showMoreMenu && (
+                <div
+                  role="menu"
+                  aria-label="Diğer"
+                  className="absolute right-0 top-[54px] z-50 min-w-[160px] folio-modal py-1.5 shadow-lg border border-[var(--ink-rule-strong)]"
+                >
+                  <button
+                    type="button"
+                    role="menuitem"
+                    aria-label="Rubrikler"
+                    aria-current={activeTab === 'rubrics' ? 'page' : undefined}
+                    onClick={() => {
+                      setActiveTab('rubrics');
+                      setShowMoreMenu(false);
+                    }}
+                    className={`w-full px-3.5 py-2 text-xs font-medium flex items-center gap-2 cursor-pointer transition-colors ${
+                      activeTab === 'rubrics'
+                        ? 'bg-[var(--paper-recessed)] text-[var(--ink-primary)] font-semibold'
+                        : 'text-[var(--ink-secondary)] hover:bg-[var(--paper-recessed)]'
+                    }`}
+                  >
+                    <BookOpen className="w-4 h-4 shrink-0" />
+                    <span>Rubrikler</span>
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    aria-label="Arşiv"
+                    aria-current={activeTab === 'archive' ? 'page' : undefined}
+                    onClick={() => {
+                      setActiveTab('archive');
+                      setShowMoreMenu(false);
+                    }}
+                    className={`w-full px-3.5 py-2 text-xs font-medium flex items-center gap-2 cursor-pointer transition-colors ${
+                      activeTab === 'archive'
+                        ? 'bg-[var(--paper-recessed)] text-[var(--ink-primary)] font-semibold'
+                        : 'text-[var(--ink-secondary)] hover:bg-[var(--paper-recessed)]'
+                    }`}
+                  >
+                    <Archive className="w-4 h-4 shrink-0" />
+                    <span>Arşiv</span>
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    aria-label="Ayarlar"
+                    aria-current={activeTab === 'settings' ? 'page' : undefined}
+                    onClick={() => {
+                      setActiveTab('settings');
+                      setShowMoreMenu(false);
+                    }}
+                    data-testid="nav-tab-settings"
+                    className={`w-full px-3.5 py-2 text-xs font-medium flex items-center gap-2 cursor-pointer transition-colors ${
+                      activeTab === 'settings'
+                        ? 'bg-[var(--paper-recessed)] text-[var(--ink-primary)] font-semibold'
+                        : 'text-[var(--ink-secondary)] hover:bg-[var(--paper-recessed)]'
+                    }`}
+                  >
+                    <Settings className="w-4 h-4 shrink-0" />
+                    <span>Ayarlar</span>
+                  </button>
+                </div>
+              )}
+            </div>
           </nav>
 
           {/* Zone 3: Single Primary Utility Action */}

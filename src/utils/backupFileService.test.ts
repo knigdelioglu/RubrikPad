@@ -141,7 +141,26 @@ test('Android SAF saveJsonDocument succeeds only when file is written and byte l
   assert.ok(result.uri?.startsWith('content://'));
   assert.ok(result.checksum.startsWith('sha256-'));
   assert.ok(capturedContent.includes('"stu-11a-1"'));
-  assert.ok(result.message.includes('rubrikpad_yedek_secilen.json'));
+  assert.equal(result.message, 'Yedek kaydedildi');
+});
+
+test('auto restore mode accepts both verified and unsigned legacy backups while rejecting tampered checksums', async () => {
+  const state = buildRichSampleState();
+  const { parseAndVerifyRestoredBackupText, prepareVerifiedBackupPayload } = await import('./backupFileService.ts');
+  const verifiedJson = prepareVerifiedBackupPayload(state).jsonContent;
+
+  const okVerified = parseAndVerifyRestoredBackupText(verifiedJson, 'auto', 'yedek.json');
+  assert.equal(okVerified.status, 'restored');
+  assert.equal(okVerified.message, 'Yedek yüklendi');
+
+  const okLegacy = parseAndVerifyRestoredBackupText(JSON.stringify(state), 'auto', 'eski.json');
+  assert.equal(okLegacy.status, 'restored');
+  assert.equal(okLegacy.message, 'Eski yedek uyarlandı');
+
+  const tampered = JSON.parse(verifiedJson) as Record<string, unknown>;
+  tampered.checksum = 'sha256-0000000000000000000000000000000000000000000000000000000000000000';
+  const badTampered = parseAndVerifyRestoredBackupText(JSON.stringify(tampered), 'auto', 'bozuk.json');
+  assert.equal(badTampered.status, 'error');
 });
 
 test('Android SAF user cancellation returns status=cancelled and never reports success', async () => {
