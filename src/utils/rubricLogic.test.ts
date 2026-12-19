@@ -62,7 +62,7 @@ import {
   distributeTargetScoreToStudents,
   DEFAULT_DISTRIBUTE_SCOPE_MODE,
   resolveDistributeScopeTarget,
-} from './rubricLogic.ts';
+} from '../domain/index.ts';
 import { parseJsonSafelyWithoutPrototypePollution } from '../storage/types.ts';
 import {
   MAX_BACKUP_JSON_BYTES,

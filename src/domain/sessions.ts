@@ -82,6 +82,7 @@ export function applyIndividualCriterionEdit(
     isComplete: nextEvalRes.isComplete,
     performanceBand: nextEvalRes.performanceBand,
     performanceLabel: nextEvalRes.performanceLabel,
+    outputs: nextEvalRes.outputs,
     ...(nextEvalRes.dualResult ? { dualResult: nextEvalRes.dualResult } : {}),
   };
 

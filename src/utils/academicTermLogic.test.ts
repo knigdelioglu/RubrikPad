@@ -162,7 +162,7 @@ test('computeStudentTermPercentageComparison calculates percentage change betwee
 import {
   normalizeClassroomBranchInput,
   validateClassroomRecord,
-} from './rubricLogic.ts';
+} from '../domain/index.ts';
 
 test('normalizeClassroomBranchInput strips numbers/symbols and converts Turkish letters to uppercase without Caps Lock', () => {
   assert.equal(normalizeClassroomBranchInput('a'), 'A');
@@ -195,7 +195,7 @@ test('normalizeClassroomBranchInput strips numbers/symbols and converts Turkish 
 
 
 test('archiving survives backup and excludes scores from active reports until restored', async () => {
-  const { archiveEvaluationSession, partitionSessionsByArchiveStatus, getStudentProgressHistory } = await import('./rubricLogic.ts');
+  const { archiveEvaluationSession, partitionSessionsByArchiveStatus, getStudentProgressHistory } = await import('../domain/index.ts');
   const { createVerifiedBackupBundle, verifyAndParseBackupBundle } = await import('../storage/backupChecksum.ts');
   const first = session('2026-10-01', 40);
   const second = session('2026-10-02', 80);
@@ -217,7 +217,7 @@ test('archiving survives backup and excludes scores from active reports until re
 
 test('a finished book score is included in progress and averages even when speaking-only criteria remain', async () => {
   const { INFORMATIVE_BOOK_PRESENTATION_RUBRIC } = await import('../data/bookPresentationRubric.ts');
-  const { getStudentProgressHistory, getNextPendingStudent } = await import('./rubricLogic.ts');
+  const { getStudentProgressHistory, getNextPendingStudent } = await import('../domain/index.ts');
   const r = INFORMATIVE_BOOK_PRESENTATION_RUBRIC;
   const partial: EvaluationSession = {
     id: 'book-only', title: 'Kitap', date: '2026-10-29', classId: 'class', rubricId: r.id,

@@ -19,7 +19,11 @@ import {
 } from '../domain/index.ts';
 import {
   OUTPUT_ID_BOOK,
+  OUTPUT_ID_CONTENT,
   OUTPUT_ID_SPEAKING,
+  evaluateCriterionEntry,
+  evaluateOutputCriterion,
+  extractStudentScoreSheets,
   getOutputReportCriteria,
   getOutputReportLegendNotes,
 } from '../scoring/index.ts';
@@ -591,23 +595,17 @@ export function generatePaginatedSessionPdfBytes(
       const { individualCalc, groupCalc, effectiveCalc, activeSource } =
         getStudentEvaluationBreakdown(effectiveRubric, ev);
 
-      const activeScores =
-        activeSource === 'group'
-          ? ev?.groupCriterionScores || {}
-          : ev?.criterionScores || {};
-      const activeDirect =
-        activeSource === 'group'
-          ? ev?.groupDirectScores || {}
-          : ev?.directCriterionScores || {};
-
+      const { individualSheet, groupSheet } = extractStudentScoreSheets(ev);
+      const activeSheet = activeSource === 'group' ? groupSheet : individualSheet;
+      const contentOut = effectiveCalc.outputs[OUTPUT_ID_CONTENT];
       const dual = effectiveCalc.dualResult;
 
       const indStr = (
-        isDualRubric && dual
-          ? dual.isContentComplete
-            ? `${dual.contentScoreOutOf70}/70`
-            : dual.completedContentCount > 0
-            ? `Eksik(${dual.completedContentCount}/${dual.totalContentCount})`
+        isDualRubric && contentOut
+          ? contentOut.isComplete
+            ? `${contentOut.finalScore ?? contentOut.provisionalScore}/${contentOut.maxScore}`
+            : contentOut.completedCount > 0
+            ? `Eksik(${contentOut.completedCount}/${contentOut.totalCount})`
             : '-'
           : individualCalc.finalScoreOutOf100 !== null
           ? String(individualCalc.finalScoreOutOf100)
@@ -653,23 +651,25 @@ export function generatePaginatedSessionPdfBytes(
           const bandOffset = bandIdx * criteriaPerBand;
           const critVals = colOpts.showCriterionScores
             ? band
-                .map((c, idx) => {
-                  const codePrefix = `K${allCriteria.indexOf(c) + 1}:`;
-                  const d = activeDirect[c.id];
-                  const weighted = reportCriterion(c, 'book', activeScores, activeDirect);
+                .map((c) => {
+                  const critIdx = allCriteria.indexOf(c);
+                  const codePrefix = `K${critIdx + 1}:`;
+                  const weighted = isDualRubric
+                    ? evaluateOutputCriterion(effectiveRubric, critIdx, OUTPUT_ID_BOOK, activeSheet)
+                    : null;
                   if (weighted) return `${codePrefix}${weighted.earned ?? '-'}`.padEnd(8, ' ');
-                  if (isScoreAssigned(d)) {
-                    return `${codePrefix}${d}`.padEnd(8, ' ');
-                  }
-                  const p = activeScores[c.id];
-                  if (!isScoreAssigned(p)) {
+                  const entry = activeSheet[c.id];
+                  if (!entry) {
                     return `${codePrefix}-`.padEnd(8, ' ');
+                  }
+                  if (entry.kind === 'direct') {
+                    return `${codePrefix}${entry.points}`.padEnd(8, ' ');
                   }
                   const maxLvl = Math.max(...c.levels.map((l) => l.points), 1);
                   const displayVal =
                     isDualRubric || maxLvl === 2
-                      ? getCriterionEarnedPoints(c, p, d) ?? p
-                      : p;
+                      ? evaluateCriterionEntry(c, entry).earnedPoints ?? entry.levelPoints
+                      : entry.levelPoints;
                   return `${codePrefix}${displayVal}`.padEnd(8, ' ');
                 })
                 .join(' ')
@@ -802,24 +802,17 @@ export function generatePaginatedSessionPdfBytes(
       );
       const dual = effectiveCalc.dualResult;
 
-      const activeScores =
-        activeSource === 'group'
-          ? ev?.groupCriterionScores || {}
-          : ev?.criterionScores || {};
-      const activeDirect =
-        activeSource === 'group'
-          ? ev?.groupDirectScores || {}
-          : ev?.directCriterionScores || {};
+      const { individualSheet, groupSheet } = extractStudentScoreSheets(ev);
+      const activeSheet = activeSource === 'group' ? groupSheet : individualSheet;
 
       const spkVals = colOpts.showCriterionScores
         ? speakingCriteria
             .map((c, idx) => {
-              const weighted = reportCriterion(c, 'speaking', activeScores, activeDirect);
-              const earned = weighted ? weighted.earned : getCriterionEarnedPoints(
-                c,
-                activeScores[c.id],
-                activeDirect[c.id]
-              );
+              const critIdx = allCriteria.indexOf(c);
+              const weighted = evaluateOutputCriterion(effectiveRubric, critIdx, OUTPUT_ID_SPEAKING, activeSheet);
+              const earned = weighted
+                ? weighted.earned
+                : evaluateCriterionEntry(c, activeSheet[c.id]).earnedPoints;
               const valStr = earned !== null ? String(earned) : '-';
               return `${speakingCodes[idx]}:${valStr}`.padEnd(9, ' ');
             })

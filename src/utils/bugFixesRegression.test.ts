@@ -13,7 +13,7 @@ import {
   getStudentConsecutiveLowScoreReminder,
   isScoreAssigned,
   sanitizeExportFilename,
-} from './rubricLogic.ts';
+} from '../domain/index.ts';
 import { computeTermComparisonAnalytics } from './academicTermLogic.ts';
 import { validateUploadedImageMagicBytes } from './ocr/imagePreprocessor.ts';
 import {

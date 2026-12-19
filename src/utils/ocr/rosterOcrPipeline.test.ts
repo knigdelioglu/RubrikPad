@@ -894,7 +894,7 @@ test('OCR #14: Puanla order-preserving 1-to-1 surname matching algorithm resolve
 });
 
 test('OCR #15: Real e-Okul camera scan with Turkish gender ("Kız"/"Erkek") and boarding status ("Yat."/"Günd.") never absorbs gender/boarding into surname and never merges sequence "1." + "105" into "1105"', async () => {
-  const { parseStudentRosterText } = await import('../rubricLogic.ts');
+  const { parseStudentRosterText } = await import('../../domain/index.ts');
 
   // Headerless camera scan matching exact user report:
   // Row 1: "1." | "105" | "AYŞE" | "MELEK" | "Kız" | "Yat."

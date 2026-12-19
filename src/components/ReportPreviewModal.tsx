@@ -17,13 +17,17 @@ import type {
   InstitutionSettings,
 } from '../types.ts';
 import {
-  getCriterionEarnedPoints,
   getCriterionSection,
   getStudentEvaluationBreakdown,
   getStudentProgressHistory,
   isScoreAssigned,
   isDualBookSpeakingRubric,
 } from '../domain/index.ts';
+import {
+  OUTPUT_ID_CONTENT,
+  evaluateCriterionEntry,
+  extractStudentScoreSheets,
+} from '../scoring/index.ts';
 import {
   resolvePdfColumnOptions,
   type PdfColumnOptions,
@@ -677,14 +681,14 @@ export const ReportPreviewModal: React.FC<ReportPreviewModalProps> = ({
                                 activeReportRubric
                               );
                               const dual = effectiveCalc.dualResult;
-                              const activeScores =
+                              const { individualSheet, groupSheet } =
+                                extractStudentScoreSheets(ev);
+                              const activeSheet =
                                 activeSource === 'group'
-                                  ? ev?.groupCriterionScores || {}
-                                  : ev?.criterionScores || {};
-                              const activeDirect =
-                                activeSource === 'group'
-                                  ? ev?.groupDirectScores || {}
-                                  : ev?.directCriterionScores || {};
+                                  ? groupSheet
+                                  : individualSheet;
+                              const contentOut =
+                                effectiveCalc.outputs[OUTPUT_ID_CONTENT];
                               const combinedNote = [
                                 ev?.note,
                                 ev?.groupNote
@@ -704,14 +708,10 @@ export const ReportPreviewModal: React.FC<ReportPreviewModalProps> = ({
                                   </td>
                                   {colOpts.showCriterionScores &&
                                     activeReportRubric.criteria.map((c) => {
-                                      const directVal = activeDirect[c.id];
-                                      const pts = activeScores[c.id];
-                                      const earnedPts =
-                                        getCriterionEarnedPoints(
-                                          c,
-                                          pts,
-                                          directVal
-                                        );
+                                      const earnedPts = evaluateCriterionEntry(
+                                        c,
+                                        activeSheet[c.id]
+                                      ).earnedPoints;
                                       return (
                                         <td
                                           key={c.id}
@@ -725,11 +725,11 @@ export const ReportPreviewModal: React.FC<ReportPreviewModalProps> = ({
                                     })}
                                   {colOpts.showFinalScoreAndLevel && (
                                     <>
-                                      {isDual && dual ? (
+                                      {isDual && dual && contentOut ? (
                                         <>
                                           <td className="py-2 px-2 text-center font-mono-num font-semibold text-[#4D463D]">
-                                            {dual.completedContentCount > 0
-                                              ? `${dual.contentScoreOutOf70}/70`
+                                            {contentOut.completedCount > 0
+                                              ? `${contentOut.finalScore ?? Math.min(contentOut.maxScore, Math.round(contentOut.rawEarnedSum))}/${contentOut.maxScore}`
                                               : '—'}
                                           </td>
                                           <td className="py-2 px-2 text-center font-mono-num font-semibold text-[#4D463D]">
@@ -852,14 +852,12 @@ export const ReportPreviewModal: React.FC<ReportPreviewModalProps> = ({
                                     ev
                                   );
                                 const dual = effectiveCalc.dualResult;
-                                const activeScores =
+                                const { individualSheet, groupSheet } =
+                                  extractStudentScoreSheets(ev);
+                                const activeSheet =
                                   activeSource === 'group'
-                                    ? ev?.groupCriterionScores || {}
-                                    : ev?.criterionScores || {};
-                                const activeDirect =
-                                  activeSource === 'group'
-                                    ? ev?.groupDirectScores || {}
-                                    : ev?.directCriterionScores || {};
+                                    ? groupSheet
+                                    : individualSheet;
                                 const combinedNote = [
                                   ev?.note,
                                   ev?.groupNote
@@ -889,11 +887,10 @@ export const ReportPreviewModal: React.FC<ReportPreviewModalProps> = ({
                                     {colOpts.showCriterionScores &&
                                       speakingCriteria.map((c) => {
                                         const earnedPts =
-                                          getCriterionEarnedPoints(
+                                          evaluateCriterionEntry(
                                             c,
-                                            activeScores[c.id],
-                                            activeDirect[c.id]
-                                          );
+                                            activeSheet[c.id]
+                                          ).earnedPoints;
                                         return (
                                           <td
                                             key={c.id}

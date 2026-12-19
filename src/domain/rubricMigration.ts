@@ -522,6 +522,7 @@ export function getStudentEvaluationBreakdown(
     isComplete: individualRes.isComplete,
     performanceBand: individualRes.performanceBand,
     performanceLabel: individualRes.performanceLabel,
+    outputs: individualRes.outputs,
     ...(individualRes.dualResult ? { dualResult: individualRes.dualResult } : {}),
   };
 
@@ -536,6 +537,7 @@ export function getStudentEvaluationBreakdown(
     isComplete: groupRes.isComplete,
     performanceBand: groupRes.performanceBand,
     performanceLabel: groupRes.performanceLabel,
+    outputs: groupRes.outputs,
     ...(groupRes.dualResult ? { dualResult: groupRes.dualResult } : {}),
   };
 

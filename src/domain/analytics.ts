@@ -7,6 +7,7 @@ import type {
 } from '../types.ts';
 import {
   OUTPUT_ID_BOOK,
+  OUTPUT_ID_CONTENT,
   OUTPUT_ID_SPEAKING,
   evaluateCriterionEntry,
   evaluateOutputCriterion,
@@ -100,7 +101,10 @@ export function getStudentProgressHistory(
       effectiveSheet
     );
 
-    const dual = effectiveCalc.dualResult;
+    const contentOut = effectiveCalc.outputs[OUTPUT_ID_CONTENT];
+    const speakingOut = effectiveCalc.outputs[OUTPUT_ID_SPEAKING];
+    const bookOut = effectiveCalc.outputs[OUTPUT_ID_BOOK];
+    const isComposite = Boolean(effectiveCalc.dualResult);
 
     history.push({
       sessionId: session.id,
@@ -111,16 +115,18 @@ export function getStudentProgressHistory(
       finalScoreOutOf100: effectiveCalc.finalScoreOutOf100,
       individualScoreOutOf100: individualCalc.finalScoreOutOf100,
       groupScoreOutOf100: groupCalc.finalScoreOutOf100,
-      isDualEvaluation: Boolean(dual),
-      bookPresentationScoreOutOf100: dual
-        ? dual.finalBookPresentationScoreOutOf100
+      isDualEvaluation: isComposite,
+      bookPresentationScoreOutOf100: isComposite
+        ? bookOut?.finalScore ?? null
         : undefined,
-      speakingExamScoreOutOf100: dual
-        ? dual.finalSpeakingScoreOutOf100
+      speakingExamScoreOutOf100: isComposite
+        ? speakingOut?.finalScore ?? null
         : undefined,
-      contentScoreOutOf70: dual ? dual.finalContentScoreOutOf70 : undefined,
-      speakingContributionOutOf30: dual
-        ? dual.speakingContributionOutOf30
+      contentScoreOutOf70: isComposite
+        ? contentOut?.finalScore ?? null
+        : undefined,
+      speakingContributionOutOf30: isComposite
+        ? effectiveCalc.dualResult?.speakingContributionOutOf30
         : undefined,
       isComplete: true,
       performanceLabel: effectiveCalc.performanceLabel,

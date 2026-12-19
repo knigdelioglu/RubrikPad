@@ -39,7 +39,7 @@ import {
   applyCriterionScoreToStudents,
   applyIndividualCriterionEdit,
   generateSessionCsv,
-} from '../rubricLogic.ts';
+} from '../../domain/index.ts';
 import type { Classroom, EvaluationSession, Rubric } from '../../types.ts';
 import {
   RubrikService,
@@ -1230,7 +1230,7 @@ test('multi-class evaluation sessions isolate students and groups per classroom 
     redistributeGroupsSafely,
     toggleGroupMemberAndReconcile,
     transferAllCompletedGroupsToMembers,
-  } = await import('../rubricLogic.ts');
+  } = await import('../../domain/index.ts');
 
   const classrooms: Classroom[] = [
     {
