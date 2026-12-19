@@ -4,10 +4,10 @@ import { INITIAL_RUBRICS } from '../data/seedData.ts';
 import { INFORMATIVE_BOOK_PRESENTATION_RUBRIC } from '../data/bookPresentationRubric.ts';
 import { generateRubricCatalogPdfBytes, decodePdfTextWithToUnicode, normalizePdfTextLine } from './pdfGenerator.ts';
 
-test('catalog PDF contains every rubric, criterion and untruncated level descriptions', () => {
-  const pdf = generateRubricCatalogPdfBytes(INITIAL_RUBRICS);
-  assert.equal(new TextDecoder('ascii').decode(pdf.slice(0, 8)), '%PDF-1.4');
-  const text = decodePdfTextWithToUnicode(pdf).replace(/\s+/g, ' ');
+test('catalog PDF contains every rubric, criterion and untruncated level descriptions', async () => {
+  const pdf = await generateRubricCatalogPdfBytes(INITIAL_RUBRICS);
+  assert.match(new TextDecoder('ascii').decode(pdf.slice(0, 8)), /^%PDF-1\.\d/);
+  const text = (await decodePdfTextWithToUnicode(pdf)).replace(/\s+/g, ' ');
   for (const rubric of INITIAL_RUBRICS) {
     assert.ok(text.includes(normalizePdfTextLine(rubric.title)), `Missing rubric: ${rubric.title}`);
     for (const criterion of rubric.criteria) {
@@ -21,17 +21,17 @@ test('catalog PDF contains every rubric, criterion and untruncated level descrip
   assert.ok(text.includes('Konuşma: 10 Puan'));
   assert.ok(text.includes('Ölçüt | Puan & Ağırlık'));
   assert.ok(text.includes('1. Düzey - Destek Gerekli'));
-  assert.match(new TextDecoder('latin1').decode(pdf), / re S Q/);
 });
 
-test('selected rubric PDF keeps its own content and rejects an empty list', () => {
-  const text = decodePdfTextWithToUnicode(generateRubricCatalogPdfBytes([INFORMATIVE_BOOK_PRESENTATION_RUBRIC]));
+test('selected rubric PDF keeps its own content and rejects an empty list', async () => {
+  const bytes = await generateRubricCatalogPdfBytes([INFORMATIVE_BOOK_PRESENTATION_RUBRIC]);
+  const text = await decodePdfTextWithToUnicode(bytes);
   assert.ok(text.includes(INFORMATIVE_BOOK_PRESENTATION_RUBRIC.title));
   assert.ok(!text.includes('Dinleme / İzleme Rubriği'));
-  assert.throws(() => generateRubricCatalogPdfBytes([]), /rubrik bulunamadı/);
+  await assert.rejects(() => generateRubricCatalogPdfBytes([]), /rubrik bulunamadı/);
 });
 
-test('table PDF preserves long cell content and includes all levels across page breaks', () => {
+test('table PDF preserves long cell content and includes all levels across page breaks', async () => {
   const base = structuredClone(INITIAL_RUBRICS[0]);
   base.title = 'Uzun açıklamalı test rubriği';
   base.description = '';
@@ -40,12 +40,12 @@ test('table PDF preserves long cell content and includes all levels across page 
   base.criteria[0].levels = Array.from({ length: 6 }, (_, index) => ({
     level: index, points: index, label: `Seviye ${index}`, description: index === 0 ? description : `Özgün açıklama ${index}`,
   }));
-  const bytes = generateRubricCatalogPdfBytes([base]);
-  const text = decodePdfTextWithToUnicode(bytes).replace(/\s+/g, ' ');
+  const bytes = await generateRubricCatalogPdfBytes([base]);
+  const text = (await decodePdfTextWithToUnicode(bytes)).replace(/\s+/g, ' ');
   assert.ok(text.includes('BAŞLANGIÇ'));
   assert.ok(text.includes('SONBÖLÜM'));
   assert.equal((text.match(/açıklama\b/g) || []).length, 1205);
   assert.ok(text.includes('5. Düzey - Seviye 5'));
   assert.ok(text.includes('Özgün açıklama 5'));
-  assert.ok((new TextDecoder('latin1').decode(bytes).match(/\/Type \/Page\b/g) || []).length > 2);
+  assert.ok((new TextDecoder('latin1').decode(bytes).match(/\/Type\s+\/Page\b/g) || []).length > 2);
 });

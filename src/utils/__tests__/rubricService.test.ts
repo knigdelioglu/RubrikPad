@@ -689,7 +689,7 @@ test('generateStudentPortfolioPdfBytes and generateClassroomOverviewPdfBytes pro
     classId: 'cls-11a',
   };
 
-  const overviewBytes = generateClassroomOverviewPdfBytes(
+  const overviewBytes = await generateClassroomOverviewPdfBytes(
     cls,
     [stu],
     [],
@@ -698,8 +698,8 @@ test('generateStudentPortfolioPdfBytes and generateClassroomOverviewPdfBytes pro
   const overviewHeader = new TextDecoder('ascii').decode(
     overviewBytes.slice(0, 8)
   );
-  assert.equal(overviewHeader, '%PDF-1.4');
-  const overviewText = decodePdfTextWithToUnicode(overviewBytes);
+  assert.match(overviewHeader, /^%PDF-1\.\d/);
+  const overviewText = await decodePdfTextWithToUnicode(overviewBytes);
   assert.equal(
     overviewText.includes('SINIF GELİŞİM VE RUBRİK DEĞERLENDİRME ÖZET RAPORU'),
     true
@@ -746,17 +746,17 @@ test('generateStudentPortfolioPdfBytes and generateClassroomOverviewPdfBytes pro
     },
   };
 
-  const dualSessionPdfBytes = generatePaginatedSessionPdfBytes(
+  const dualSessionPdfBytes = await generatePaginatedSessionPdfBytes(
     dualSession,
     LITERARY_BOOK_PRESENTATION_RUBRIC,
     cls,
     [stu]
   );
-  const dualSessionPdfText = decodePdfTextWithToUnicode(dualSessionPdfBytes);
+  const dualSessionPdfText = await decodePdfTextWithToUnicode(dualSessionPdfBytes);
   assert.equal(dualSessionPdfText.includes('Kitap(100)'), true);
   assert.equal(dualSessionPdfText.includes('Konuşma Sınavı Notu: 80/100'), true);
 
-  const portfolioBytes = generateStudentPortfolioPdfBytes(
+  const portfolioBytes = await generateStudentPortfolioPdfBytes(
     stu,
     cls,
     [dualSession],
@@ -765,8 +765,8 @@ test('generateStudentPortfolioPdfBytes and generateClassroomOverviewPdfBytes pro
   const portfolioHeader = new TextDecoder('ascii').decode(
     portfolioBytes.slice(0, 8)
   );
-  assert.equal(portfolioHeader, '%PDF-1.4');
-  const portfolioText = decodePdfTextWithToUnicode(portfolioBytes);
+  assert.match(portfolioHeader, /^%PDF-1\.\d/);
+  const portfolioText = await decodePdfTextWithToUnicode(portfolioBytes);
   assert.equal(
     portfolioText.includes('ÖĞRENCİ GELİŞİM VE PERFORMANS RAPORU'),
     true
@@ -816,14 +816,14 @@ test('resolvePdfColumnOptions and PDF generators respect Sadece İsimler, Puanla
     classId: 'cls-11a',
   };
 
-  const overviewNamesOnlyBytes = generateClassroomOverviewPdfBytes(
+  const overviewNamesOnlyBytes = await generateClassroomOverviewPdfBytes(
     cls,
     [stu],
     [],
     INITIAL_RUBRICS,
     { preset: 'names_only' }
   );
-  const overviewNamesOnlyText = decodePdfTextWithToUnicode(
+  const overviewNamesOnlyText = await decodePdfTextWithToUnicode(
     overviewNamesOnlyBytes
   );
   assert.equal(overviewNamesOnlyText.includes('Sadece İsimler'), true);
@@ -849,7 +849,7 @@ test('resolvePdfColumnOptions and PDF generators respect Sadece İsimler, Puanla
     },
   };
 
-  const sessionNamesOnlyBytes = generatePaginatedSessionPdfBytes(
+  const sessionNamesOnlyBytes = await generatePaginatedSessionPdfBytes(
     sessionObj,
     INITIAL_RUBRICS[1],
     cls,
@@ -857,11 +857,11 @@ test('resolvePdfColumnOptions and PDF generators respect Sadece İsimler, Puanla
     16,
     { preset: 'names_only' }
   );
-  const sessionNamesOnlyText = decodePdfTextWithToUnicode(sessionNamesOnlyBytes);
+  const sessionNamesOnlyText = await decodePdfTextWithToUnicode(sessionNamesOnlyBytes);
   assert.equal(sessionNamesOnlyText.includes('Çağrı Şahin'), true);
   assert.equal(sessionNamesOnlyText.includes('Özel gözlem notu metni'), false);
 
-  const sessionWithNotesBytes = generatePaginatedSessionPdfBytes(
+  const sessionWithNotesBytes = await generatePaginatedSessionPdfBytes(
     sessionObj,
     INITIAL_RUBRICS[1],
     cls,
@@ -869,7 +869,7 @@ test('resolvePdfColumnOptions and PDF generators respect Sadece İsimler, Puanla
     16,
     { preset: 'with_notes' }
   );
-  const sessionWithNotesText = decodePdfTextWithToUnicode(sessionWithNotesBytes);
+  const sessionWithNotesText = await decodePdfTextWithToUnicode(sessionWithNotesBytes);
   assert.equal(sessionWithNotesText.includes('Özel gözlem notu metni'), true);
 });
 
@@ -1472,6 +1472,6 @@ test('listening exam scores appear correctly in CSV and PDF reports', async () =
   const session: EvaluationSession = { id: 'session', title: 'Dinleme Sınavı', classId: 'class', rubricId: rubric.id, rubricSnapshot: rubric, date: '2026-12-15', status: 'completed', mode: 'individual', groups: [], generalSessionNote: '', evaluations: { student: { studentId: 'student', criterionScores: Object.fromEntries(rubric.criteria.map((c, i) => [c.id, levels[i]])), note: '', tags: [], updatedAt: '2026-12-15' } } };
   const csv = generateSessionCsv(session, rubric, [student], classroom.id);
   assert.ok(csv.includes('25,18,10,0'));
-  const pdf = decodePdfTextWithToUnicode(generatePaginatedSessionPdfBytes(session, rubric, classroom, [student]));
+  const pdf = await decodePdfTextWithToUnicode(await generatePaginatedSessionPdfBytes(session, rubric, classroom, [student]));
   assert.match(pdf, /123\s+Örnek Öğrenci[^\n]*K1:25[^\n]*K2:18[^\n]*K3:10[^\n]*K4:0[^\n]*53/);
 });

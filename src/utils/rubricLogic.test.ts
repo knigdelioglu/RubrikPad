@@ -474,7 +474,7 @@ test('P1: Balanced random group generation, membership validation, and longitudi
   assert.equal(groupHistory[1].scoreOutOf100, 100);
 });
 
-test('P1: Undo snapshot creation and P2 CSV formula injection sanitization + PDF generation', () => {
+test('P1: Undo snapshot creation and P2 CSV formula injection sanitization + PDF generation', async () => {
   const session: EvaluationSession = {
     id: 'ses-csv',
     title: 'CSV Test Oturumu',
@@ -532,14 +532,14 @@ test('P1: Undo snapshot creation and P2 CSV formula injection sanitization + PDF
   }, /geçerli rubrik bulunamadı/);
 
   // Direct PDF generation produces valid %PDF-1.4 binary buffer
-  const pdfBytes = generatePaginatedSessionPdfBytes(
+  const pdfBytes = await generatePaginatedSessionPdfBytes(
     session,
     sampleRubric,
     { id: 'cls-7a', name: '7-A', gradeLevel: '7', subject: 'Fen', academicYear: '2026' },
     students
   );
   const pdfHeader = new TextDecoder().decode(pdfBytes.slice(0, 8));
-  assert.equal(pdfHeader, '%PDF-1.4');
+  assert.match(pdfHeader, /^%PDF-1\.\d/);
 });
 
 test('getSessionProgressStats and getNextPendingStudent work with 0-point valid scores', () => {
@@ -951,7 +951,7 @@ test('Audit #6: Scored-session rubric change protection blocks silent overwrites
   );
 });
 
-test('Audit #7: PDF generator includes ALL criteria (10+ criteria without truncation) and preserves Turkish characters', () => {
+test('Audit #7: PDF generator includes ALL criteria (10+ criteria without truncation) and preserves Turkish characters', async () => {
   const tenCriteriaRubric: Rubric = {
     id: 'rub-10',
     title: 'Kapsamlı 10 Ölçütlü Değerlendirme Rubriği',
@@ -1033,7 +1033,7 @@ test('Audit #7: PDF generator includes ALL criteria (10+ criteria without trunca
     },
   ];
 
-  const pdfBytes = generatePaginatedSessionPdfBytes(
+  const pdfBytes = await generatePaginatedSessionPdfBytes(
     session10,
     tenCriteriaRubric,
     {
@@ -1055,7 +1055,7 @@ test('Audit #7: PDF generator includes ALL criteria (10+ criteria without trunca
   assert.ok(pdfRawAscii.includes('/ToUnicode'));
 
   // 2. Decode <GGGG> Tj glyph operators using the embedded /ToUnicode CMap
-  const decodedViaToUnicode = decodePdfTextWithToUnicode(pdfBytes);
+  const decodedViaToUnicode = await decodePdfTextWithToUnicode(pdfBytes);
   assert.ok(
     decodedViaToUnicode.includes(
       'ÖLÇÜT TEMELLİ DEĞERLENDİRME RAPORU - 7-A Sınıfı'
@@ -2741,7 +2741,7 @@ test('Data Security Audit Fix: Multi-tab revision sync, atomic replacement, and 
   assert.equal((await sharedBackend.readAll()).state.students.length, 2);
 });
 
-test('Data Security Audit Fix: Multi-class session isolation in PDF & CSV and whitespace/pipe formula sanitization', () => {
+test('Data Security Audit Fix: Multi-class session isolation in PDF & CSV and whitespace/pipe formula sanitization', async () => {
   // 1. Leading whitespace, newline, and pipe formula injection vectors are neutralized
   assert.equal(sanitizeCsvFormulaInjection('  =SUM(A1:A5)'), "'  =SUM(A1:A5)");
   assert.equal(sanitizeCsvFormulaInjection('\n=CMD|calc'), "'\n=CMD|calc");
@@ -2811,13 +2811,13 @@ test('Data Security Audit Fix: Multi-class session isolation in PDF & CSV and wh
   };
 
   // PDF for 7/A must contain Zeynep Aydın (7/A) and MUST NOT leak Burak Polat (7/B)
-  const pdf7ABytes = generatePaginatedSessionPdfBytes(
+  const pdf7ABytes = await generatePaginatedSessionPdfBytes(
     sharedSession,
     sampleRubric,
     cls7A,
     [stu7A, stu7B]
   );
-  const decodedPdf7A = decodePdfTextWithToUnicode(pdf7ABytes);
+  const decodedPdf7A = await decodePdfTextWithToUnicode(pdf7ABytes);
   assert.ok(decodedPdf7A.includes('Zeynep Aydın'));
   assert.equal(decodedPdf7A.includes('Burak Polat'), false);
 
@@ -3897,7 +3897,7 @@ test('Regression: runtime legacy V3 session without rubricSnapshot, bulk criteri
   assert.equal(remainingMemberDual?.finalSpeakingScoreOutOf100, 80);
 });
 
-test('Dual Evaluation Reports: Progress history, CSV, and PDF use real earned points (20, 10, 5, 0) instead of raw level indices (2, 1, 0) and include dedicated Speaking Exam Report', () => {
+test('Dual Evaluation Reports: Progress history, CSV, and PDF use real earned points (20, 10, 5, 0) instead of raw level indices (2, 1, 0) and include dedicated Speaking Exam Report', async () => {
   const stu: Student = {
     id: 'stu-rep-1',
     classId: 'cls-rep-1',
@@ -3972,7 +3972,7 @@ test('Dual Evaluation Reports: Progress history, CSV, and PDF use real earned po
   );
 
   // 3. PDF includes real earned points (K1:20, K4:10, K6:10, S1:20, S2:10, S6:5) and dedicated Konuşma Sınavı Raporu page
-  const pdfBothBytes = generatePaginatedSessionPdfBytes(
+  const pdfBothBytes = await generatePaginatedSessionPdfBytes(
     session,
     LITERARY_BOOK_PRESENTATION_RUBRIC,
     cls,
@@ -3980,7 +3980,7 @@ test('Dual Evaluation Reports: Progress history, CSV, and PDF use real earned po
     16,
     { dualReportMode: 'both' }
   );
-  const pdfBothText = new TextDecoder('utf-8').decode(pdfBothBytes);
+  const pdfBothText = await decodePdfTextWithToUnicode(pdfBothBytes);
   assert.ok(pdfBothText.includes('K1:20'));
   assert.ok(pdfBothText.includes('K4:10'));
   assert.ok(pdfBothText.includes('K6:10'));
@@ -3993,7 +3993,7 @@ test('Dual Evaluation Reports: Progress history, CSV, and PDF use real earned po
   assert.ok(pdfBothText.includes('K10:5'));
 
   // 4. Standalone Speaking Exam PDF mode ('speaking') generates only the Speaking Exam Report
-  const pdfSpeakingOnlyBytes = generatePaginatedSessionPdfBytes(
+  const pdfSpeakingOnlyBytes = await generatePaginatedSessionPdfBytes(
     session,
     LITERARY_BOOK_PRESENTATION_RUBRIC,
     cls,
@@ -4001,7 +4001,7 @@ test('Dual Evaluation Reports: Progress history, CSV, and PDF use real earned po
     16,
     { dualReportMode: 'speaking' }
   );
-  const pdfSpeakingText = new TextDecoder('utf-8').decode(pdfSpeakingOnlyBytes);
+  const pdfSpeakingText = await decodePdfTextWithToUnicode(pdfSpeakingOnlyBytes);
   assert.ok(!pdfSpeakingText.includes('Konuşma notu ağırlıkları: K1 10'));
   assert.ok(!pdfSpeakingText.includes('K1:10'));
   assert.ok(pdfSpeakingText.includes('K5(20P)'));
@@ -4017,7 +4017,7 @@ test('Dual Evaluation Reports: Progress history, CSV, and PDF use real earned po
   );
 
   // 5. Standalone Book Presentation PDF mode ('book') and CSV ('book') must NEVER contain Konuşma Sınavı Notu
-  const pdfBookOnlyBytes = generatePaginatedSessionPdfBytes(
+  const pdfBookOnlyBytes = await generatePaginatedSessionPdfBytes(
     session,
     LITERARY_BOOK_PRESENTATION_RUBRIC,
     cls,
@@ -4025,7 +4025,7 @@ test('Dual Evaluation Reports: Progress history, CSV, and PDF use real earned po
     16,
     { dualReportMode: 'book' }
   );
-  const pdfBookText = decodePdfTextWithToUnicode(pdfBookOnlyBytes);
+  const pdfBookText = await decodePdfTextWithToUnicode(pdfBookOnlyBytes);
   assert.match(pdfBookText, /111\s+Ayşe Kaya[^\n]*K5:10[^\n]*K7:5[^\n]*90/);
   assert.ok(!pdfBookText.includes('İçerik(70)'));
   assert.ok(!pdfBookText.includes('Sunum(30)'));
@@ -4053,7 +4053,7 @@ test('Dual Evaluation Reports: Progress history, CSV, and PDF use real earned po
   assert.ok(!csvBookOnly.includes('Konuşma Sınavı Notu (100)'));
 });
 
-test('Institution Settings & Official Signatures: Settings persist schoolName, teacherName, principalName and PDF reports display Okul Adı, Ders Öğretmeni, and Okul Müdürü without Öğrenci Velisi', () => {
+test('Institution Settings & Official Signatures: Settings persist schoolName, teacherName, principalName and PDF reports display Okul Adı, Ders Öğretmeni, and Okul Müdürü without Öğrenci Velisi', async () => {
   __clearInstitutionSettingsForTests();
   try {
     const saved = saveInstitutionSettings({
@@ -4108,7 +4108,7 @@ test('Institution Settings & Official Signatures: Settings persist schoolName, t
       },
     };
 
-    const sessionPdfBytes = generatePaginatedSessionPdfBytes(
+    const sessionPdfBytes = await generatePaginatedSessionPdfBytes(
       session,
       LITERARY_BOOK_PRESENTATION_RUBRIC,
       cls,
@@ -4116,7 +4116,7 @@ test('Institution Settings & Official Signatures: Settings persist schoolName, t
       16,
       { dualReportMode: 'both' }
     );
-    const decodedSessionPdf = decodePdfTextWithToUnicode(sessionPdfBytes);
+    const decodedSessionPdf = await decodePdfTextWithToUnicode(sessionPdfBytes);
     assert.ok(!decodedSessionPdf.includes('Düzey'));
     assert.ok(decodedSessionPdf.includes('Atatürk Anadolu Lisesi'));
     assert.ok(decodedSessionPdf.includes('Ayşe Yılmaz'));
@@ -4130,21 +4130,21 @@ test('Institution Settings & Official Signatures: Settings persist schoolName, t
     assert.ok(!decodedSessionPdf.includes('Okul Müdürlüğü'));
 
     const branchClass = { ...cls, name: 'A', gradeLevel: '11. Sınıf' };
-    const branchPdf = decodePdfTextWithToUnicode(generatePaginatedSessionPdfBytes(
+    const branchPdf = await decodePdfTextWithToUnicode(await generatePaginatedSessionPdfBytes(
       session, LITERARY_BOOK_PRESENTATION_RUBRIC, branchClass, [stu], 16, { dualReportMode: 'both' }
     ));
     assert.ok(branchPdf.includes('(KİTAP SUNUMU - 100 PUAN) - 11/A Sınıfı'));
     assert.ok(branchPdf.includes('KONUŞMA SINAVI DEĞERLENDİRME RAPORU (100 PUAN) - 11/A Sınıfı'));
-    const branchPortfolio = decodePdfTextWithToUnicode(generateStudentPortfolioPdfBytes(
+    const branchPortfolio = await decodePdfTextWithToUnicode(await generateStudentPortfolioPdfBytes(
       stu, branchClass, [session], { [LITERARY_BOOK_PRESENTATION_RUBRIC.id]: LITERARY_BOOK_PRESENTATION_RUBRIC }
     ));
     assert.ok(branchPortfolio.includes('Sınıf: 11/A Sınıfı'));
-    const branchOverview = decodePdfTextWithToUnicode(generateClassroomOverviewPdfBytes(
+    const branchOverview = await decodePdfTextWithToUnicode(await generateClassroomOverviewPdfBytes(
       branchClass, [stu], [session], [LITERARY_BOOK_PRESENTATION_RUBRIC]
     ));
     assert.ok(branchOverview.includes('ÖZET RAPORU - 11/A Sınıfı'));
 
-    const portfolioPdfBytes = generateStudentPortfolioPdfBytes(
+    const portfolioPdfBytes = await generateStudentPortfolioPdfBytes(
       stu,
       cls,
       [session],
@@ -4152,7 +4152,7 @@ test('Institution Settings & Official Signatures: Settings persist schoolName, t
         [LITERARY_BOOK_PRESENTATION_RUBRIC.id]: LITERARY_BOOK_PRESENTATION_RUBRIC,
       }
     );
-    const decodedPortfolioPdf = decodePdfTextWithToUnicode(portfolioPdfBytes);
+    const decodedPortfolioPdf = await decodePdfTextWithToUnicode(portfolioPdfBytes);
     assert.ok(!decodedPortfolioPdf.includes('Başarı Düzeyi'));
     assert.ok(decodedPortfolioPdf.includes('Atatürk Anadolu Lisesi'));
     assert.ok(decodedPortfolioPdf.includes('Ayşe Yılmaz'));
@@ -4164,13 +4164,13 @@ test('Institution Settings & Official Signatures: Settings persist schoolName, t
     assert.ok(!decodedPortfolioPdf.includes('Öğrenci Velisi'));
     assert.ok(!decodedPortfolioPdf.includes('Veli Adı Soyadı'));
 
-    const overviewPdfBytes = generateClassroomOverviewPdfBytes(
+    const overviewPdfBytes = await generateClassroomOverviewPdfBytes(
       cls,
       [stu],
       [session],
       [LITERARY_BOOK_PRESENTATION_RUBRIC]
     );
-    const decodedOverviewPdf = decodePdfTextWithToUnicode(overviewPdfBytes);
+    const decodedOverviewPdf = await decodePdfTextWithToUnicode(overviewPdfBytes);
     assert.ok(decodedOverviewPdf.includes('Atatürk Anadolu Lisesi'));
     assert.ok(decodedOverviewPdf.includes('Ayşe Yılmaz'));
     assert.ok(decodedOverviewPdf.includes('Türk Dili ve Edebiyatı Öğretmeni'));
