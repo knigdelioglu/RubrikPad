@@ -75,6 +75,7 @@ import {
   importLegacyBackupBundle,
   validateFullAppDataStructure,
 } from '../storage/backupChecksum.ts';
+import { stripSyntheticSeedEntities } from '../storage/legacyMigration.ts';
 import {
   STORAGE_KEY,
   LEGACY_V3_ROLLBACK_KEY,
@@ -90,7 +91,6 @@ import {
   __clearMemoryIndexedDbForTests,
   __setMemoryIndexedDbSnapshotForTests,
   __getMemoryIndexedDbSnapshotForTests,
-  stripSyntheticSeedEntities,
 } from '../storage/stateNormalizer.ts';
 import {
   loadInstitutionSettings,

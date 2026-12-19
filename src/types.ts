@@ -97,6 +97,10 @@ export interface Rubric {
   criteria: RubricCriterion[];
   createdAt: string;
   version?: number;
+  tags?: string[];
+  packId?: string;
+  packVersion?: string;
+  isTemplate?: boolean;
   scoringMode?: RubricScoringMode;
   scoringProfile?: RubricScoringProfile;
 }

@@ -34,6 +34,7 @@ import {
   RubrikService,
   STANDARD_GRADE_LEVELS,
   STANDARD_SUBJECTS,
+  cloneRubricAsIndependentUserTemplate,
   getEffectiveRubricGradeLevel,
   getEffectiveRubricSubject,
   summarizeRubricCatalogByGradeAndSubject,
@@ -253,15 +254,12 @@ export const RubricBuilder: React.FC<RubricBuilderProps> = ({
       .split(/\s+/)
       .slice(0, 2)
       .join(' ');
-    const cloned: Rubric = {
-      ...JSON.parse(JSON.stringify(rubric)),
+    const cloned = cloneRubricAsIndependentUserTemplate(rubric, {
       id: createUniqueEntityId('rub'),
       title: `${baseTitle} Kopya`.trim(),
-      gradeLevel: getEffectiveRubricGradeLevel(rubric),
-      subject: getEffectiveRubricSubject(rubric),
       createdAt: new Date().toISOString().slice(0, 10),
-      version: isDualBookSpeakingRubric(rubric) ? (rubric.version ?? 8) : 1,
-    };
+    });
+    cloned.version = isDualBookSpeakingRubric(rubric) ? (rubric.version ?? 8) : 1;
     onSaveRubric(cloned);
     setSelectedRubricId(cloned.id);
     setSaveNotification('Kopyalandı');

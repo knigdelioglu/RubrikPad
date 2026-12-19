@@ -45,30 +45,68 @@ import {
   RubrikService,
   normalizeGradeLevel,
   normalizeSubjectName,
-  isEleventhGradeTurkishLiterature,
+  cloneRubricAsIndependentUserTemplate,
   getRubricsForClassrooms,
   getRubricsByGradeAndSubject,
   summarizeRubricCatalogByGradeAndSubject,
-  TDE_11_RUBRIC_IDS,
-  ALL_GRADE_TDE_RUBRIC_IDS,
 } from '../../services/RubrikService.ts';
+import {
+  BUILT_IN_CONTENT_PACKS,
+  getContentPackRubrics,
+  type ContentPack,
+} from '../../content/packs/index.ts';
 
-test('INITIAL_RUBRICS retains the 8 100-point 11th grade rubrics alongside the 2 all-grade book presentation rubrics', () => {
+test('INITIAL_RUBRICS and declarative content packs expose 8 grade-11 and 4 all-grade TDE rubrics via pure metadata', () => {
+  const packRubrics = getContentPackRubrics(BUILT_IN_CONTENT_PACKS);
   assert.equal(INITIAL_RUBRICS.length, 12);
-  const grade11Rubrics = INITIAL_RUBRICS.filter((r) => TDE_11_RUBRIC_IDS.has(r.id));
+  assert.equal(packRubrics.length, 12);
+  const grade11Rubrics = packRubrics.filter((r) => r.gradeLevel === '11. Sınıf');
   assert.equal(grade11Rubrics.length, 8);
   for (const rubric of grade11Rubrics) {
-    assert.equal(TDE_11_RUBRIC_IDS.has(rubric.id), true);
     const assoc = RubrikService.getRubricAssociation(rubric);
     assert.equal(assoc.gradeLevel, '11. Sınıf');
     assert.equal(assoc.subject, 'Türk Dili ve Edebiyatı');
-    assert.equal(assoc.isEleventhGradeTurkishLiterature, true);
     const totalPoints = rubric.criteria.reduce(
       (sum, c) => sum + Number(c.maxPoints ?? c.weight ?? 0),
       0
     );
     assert.equal(totalPoints, 100, `${rubric.title} toplam puanı 100 olmalı`);
   }
+});
+
+test('new subject/grade content packs work purely from data and cloned templates are unlocked', () => {
+  const mathPack: ContentPack = {
+    packId: 'tr-mat-10',
+    packVersion: '1.0.0',
+    subject: 'Matematik',
+    gradeLevels: ['10. Sınıf'],
+    rubrics: [
+      {
+        ...INITIAL_RUBRICS[0],
+        id: 'rub-mat-10-problem',
+        title: 'Problem Çözme Rubriği',
+        subject: 'Matematik',
+        gradeLevel: '10. Sınıf',
+      },
+    ],
+  };
+  const allRubrics = getContentPackRubrics([...BUILT_IN_CONTENT_PACKS, mathPack]);
+  const mathMatched = getRubricsByGradeAndSubject(allRubrics, '10. Sınıf', 'Matematik');
+  assert.equal(mathMatched.length, 1);
+  assert.equal(mathMatched[0].id, 'rub-mat-10-problem');
+
+  // Cloning a built-in template strips pack locks so it can be freely reassigned to any grade/subject
+  const cloned = cloneRubricAsIndependentUserTemplate(allRubrics[0], {
+    id: 'rub-user-copy',
+    title: 'Özgür Kopya',
+    gradeLevel: '9. Sınıf',
+    subject: 'Tarih',
+  });
+  assert.equal(cloned.packId, undefined);
+  assert.equal(cloned.isTemplate, false);
+  assert.equal(RubrikService.getEffectiveRubricGradeLevel(cloned), '9. Sınıf');
+  assert.equal(RubrikService.getEffectiveRubricSubject(cloned), 'Tarih');
+  assert.equal(getRubricsByGradeAndSubject([cloned], '9. Sınıf', 'Tarih').length, 1);
 });
 
 test('normalizeGradeLevel and normalizeSubjectName handle common Turkish input variations', () => {
@@ -84,18 +122,6 @@ test('normalizeGradeLevel and normalizeSubjectName handle common Turkish input v
   );
   assert.equal(normalizeSubjectName('Edebiyat'), 'Türk Dili ve Edebiyatı');
   assert.equal(normalizeSubjectName('TDE'), 'Türk Dili ve Edebiyatı');
-  assert.equal(
-    isEleventhGradeTurkishLiterature('11. Sınıf', 'Türk Dili ve Edebiyatı'),
-    true
-  );
-  assert.equal(
-    isEleventhGradeTurkishLiterature('10. Sınıf', 'Türk Dili ve Edebiyatı'),
-    false
-  );
-  assert.equal(
-    isEleventhGradeTurkishLiterature('11. Sınıf', 'Matematik'),
-    false
-  );
 });
 
 test('11th grade rubrics remain restricted while both book presentation rubrics are shared across 9, 10, 11, and 12th grade TDE', () => {
@@ -331,7 +357,6 @@ test('both Edebî Eser and Bilgilendirici Kitap rubrics implement Tek Değerlend
   );
 
   for (const rubric of [literary, informative]) {
-    assert.equal(ALL_GRADE_TDE_RUBRIC_IDS.has(rubric.id), true);
     assert.equal(isDualBookSpeakingRubric(rubric), true);
     assert.equal(rubric.scoringMode, 'dual_weighted_book_and_speaking');
     assert.equal(rubric.gradeLevel, 'Genel');

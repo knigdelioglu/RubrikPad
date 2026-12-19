@@ -10,7 +10,6 @@ import type { AppDataState } from './types.ts';
 import {
   migrateV2ToV3,
   normalizeAndMigrateState,
-  stripSyntheticSeedEntities,
 } from './schemaMigration.ts';
 import {
   CURRENT_SCHEMA_VERSION,
@@ -19,7 +18,7 @@ import {
   verifyAndParseBackupBundle,
 } from './backupChecksum.ts';
 
-export { migrateV2ToV3, normalizeAndMigrateState, stripSyntheticSeedEntities };
+export { migrateV2ToV3, normalizeAndMigrateState };
 
 // Legacy v1/v2/v3 storage key constants — isolated strictly at the migration boundary
 export const STORAGE_KEY = 'rubrikpad_state_v3';

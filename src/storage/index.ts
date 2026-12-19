@@ -59,7 +59,6 @@ export {
   LEGACY_V2_KEYS,
   migrateV2ToV3,
   normalizeAndMigrateState,
-  stripSyntheticSeedEntities,
   loadLegacyV2FromLocalStorage,
   loadVerifiedInitialStateWithMeta,
   loadVerifiedInitialState,
@@ -101,6 +100,7 @@ export {
 
 export {
   reconcileBuiltInRubricsInState,
+  stripSyntheticSeedEntities,
   retireLegacyLocalStorageBlobs,
   bootstrapOrMigrateLegacyStorage,
   type ReconcileResult,

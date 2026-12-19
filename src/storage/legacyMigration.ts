@@ -23,9 +23,44 @@ import {
   STORAGE_KEY,
   loadInitialStateWithRecovery,
   normalizeAndMigrateState,
-  stripSyntheticSeedEntities,
 } from './stateNormalizer.ts';
 import type { RubrikDbBackend } from './rubrikDb.ts';
+
+const SYNTHETIC_CLASSROOM_IDS = new Set(['cls-7a', 'cls-8b', 'cls-6c']);
+const SYNTHETIC_STUDENT_IDS = new Set([
+  'stu-101', 'stu-102', 'stu-103', 'stu-104', 'stu-105', 'stu-106', 'stu-107', 'stu-108',
+  'stu-201', 'stu-202', 'stu-203', 'stu-204', 'stu-205',
+  'stu-301', 'stu-302', 'stu-303', 'stu-304',
+]);
+const SYNTHETIC_RUBRIC_IDS = new Set(['rub-lab', 'rub-pres', 'rub-group', 'rub-stem-8']);
+const SYNTHETIC_SESSION_IDS = new Set(['ses-hist-1', 'ses-hist-2', 'ses-active-3']);
+
+/**
+ * One-time legacy migration sanitizer: strips obsolete synthetic demo entities
+ * strictly during legacy storage migration — never during general app startup.
+ */
+export function stripSyntheticSeedEntities(state: AppDataState): {
+  cleaned: AppDataState;
+  hadSynthetic: boolean;
+} {
+  const classrooms = (state.classrooms || []).filter((c) => !SYNTHETIC_CLASSROOM_IDS.has(c.id));
+  const students = (state.students || []).filter(
+    (s) => !SYNTHETIC_STUDENT_IDS.has(s.id) && !SYNTHETIC_CLASSROOM_IDS.has(s.classId)
+  );
+  const rubrics = (state.rubrics || []).filter((r) => !SYNTHETIC_RUBRIC_IDS.has(r.id));
+  const sessions = (state.sessions || []).filter(
+    (ses) =>
+      !SYNTHETIC_SESSION_IDS.has(ses.id) &&
+      !SYNTHETIC_CLASSROOM_IDS.has(ses.classId) &&
+      !SYNTHETIC_RUBRIC_IDS.has(ses.rubricId)
+  );
+  const hadSynthetic =
+    classrooms.length !== (state.classrooms || []).length ||
+    students.length !== (state.students || []).length ||
+    rubrics.length !== (state.rubrics || []).length ||
+    sessions.length !== (state.sessions || []).length;
+  return { cleaned: { classrooms, students, rubrics, sessions }, hadSynthetic };
+}
 
 export interface ReconcileResult {
   state: AppDataState;
@@ -304,15 +339,16 @@ export async function bootstrapOrMigrateLegacyStorage(
     };
   }
 
-  const { cleaned } = stripSyntheticSeedEntities(legacy.state);
-  const normalized = normalizeAndMigrateState(cleaned);
+  const isLegacyDataPresent = legacy.source !== 'seed_fallback';
+  const sourceState = isLegacyDataPresent
+    ? stripSyntheticSeedEntities(legacy.state).cleaned
+    : legacy.state;
+  const normalized = normalizeAndMigrateState(sourceState);
   const reconciled = reconcileBuiltInRubricsInState(
     normalized,
     fallbackSeed.rubrics
   );
   const finalState = reconciled.state;
-
-  const isLegacyDataPresent = legacy.source !== 'seed_fallback';
   const nowIso = new Date().toISOString();
 
   const commit = await backend.replaceAll(
