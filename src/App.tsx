@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
+import React, { Suspense, useEffect, useRef, useState } from 'react';
 import {
   AlertTriangle,
   Archive,
@@ -14,33 +14,34 @@ import {
 } from 'lucide-react';
 import { AppStateProvider, useAppState } from './state/index.ts';
 import { EvaluationWorkspace } from './components/EvaluationWorkspace.tsx';
+import { lazyWithPreload } from './utils/lazyWithPreload.tsx';
 
-const ClassroomManager = lazy(() =>
+const ClassroomManager = lazyWithPreload(() =>
   import('./components/ClassroomManager.tsx').then((m) => ({
     default: m.ClassroomManager,
   }))
 );
-const RubricBuilder = lazy(() =>
+const RubricBuilder = lazyWithPreload(() =>
   import('./components/RubricBuilder.tsx').then((m) => ({
     default: m.RubricBuilder,
   }))
 );
-const ProgressAndReports = lazy(() =>
+const ProgressAndReports = lazyWithPreload(() =>
   import('./components/ProgressAndReports.tsx').then((m) => ({
     default: m.ProgressAndReports,
   }))
 );
-const ArchivePanel = lazy(() =>
+const ArchivePanel = lazyWithPreload(() =>
   import('./components/ArchivePanel.tsx').then((m) => ({
     default: m.ArchivePanel,
   }))
 );
-const SettingsPanel = lazy(() =>
+const SettingsPanel = lazyWithPreload(() =>
   import('./components/SettingsPanel.tsx').then((m) => ({
     default: m.SettingsPanel,
   }))
 );
-const BackupRestoreModal = lazy(() =>
+const BackupRestoreModal = lazyWithPreload(() =>
   import('./components/BackupRestoreModal.tsx').then((m) => ({
     default: m.BackupRestoreModal,
   }))
@@ -115,6 +116,29 @@ const AppShell: React.FC = () => {
   const moreMenuRef = useRef<HTMLDivElement | null>(null);
   const isSecondaryTabActive =
     activeTab === 'rubrics' || activeTab === 'archive' || activeTab === 'settings';
+  const isBooting = !isStorageHydrated && !storageSaveError;
+
+  useEffect(() => {
+    if (!isStorageHydrated) return;
+    const run = () => {
+      for (const c of [
+        ClassroomManager,
+        ProgressAndReports,
+        RubricBuilder,
+        SettingsPanel,
+        ArchivePanel,
+        BackupRestoreModal,
+      ]) {
+        void c.preload().catch(() => {});
+      }
+    };
+    if (typeof window.requestIdleCallback === 'function') {
+      const id = window.requestIdleCallback(run, { timeout: 2000 });
+      return () => window.cancelIdleCallback(id);
+    }
+    const t = window.setTimeout(run, 300);
+    return () => window.clearTimeout(t);
+  }, [isStorageHydrated]);
 
   useEffect(() => {
     if (!showMoreMenu) return;
@@ -452,102 +476,108 @@ const AppShell: React.FC = () => {
 
       {/* Main Content Area — Lazy-loaded feature tabs */}
       <main className="flex-1">
-        {activeTab === 'evaluate' && (
-          <EvaluationWorkspace
-            classrooms={classrooms}
-            students={students}
-            rubrics={rubrics}
-            sessions={activeSessions}
-            activeSessionId={activeSessionId}
-            selectedGradeLevel={selectedGradeLevel}
-            selectedSubject={selectedSubject}
-            onChangeGradeLevel={setSelectedGradeLevel}
-            onChangeSubject={setSelectedSubject}
-            onSelectSession={selectSession}
-            onUpdateSession={updateSession}
-            onCreateSession={createSession}
-            onDeleteSession={deleteSession}
-            onArchiveSession={archiveSession}
-            onNavigateTab={setActiveTab}
-            swipeGradingEnabled={swipeGradingEnabled}
-            onUpdateSwipeGradingEnabled={updateSwipeGradingEnabled}
-          />
+        {isBooting ? (
+          <div className="flex-1" aria-busy="true" />
+        ) : (
+          <>
+            {activeTab === 'evaluate' && (
+              <EvaluationWorkspace
+                classrooms={classrooms}
+                students={students}
+                rubrics={rubrics}
+                sessions={activeSessions}
+                activeSessionId={activeSessionId}
+                selectedGradeLevel={selectedGradeLevel}
+                selectedSubject={selectedSubject}
+                onChangeGradeLevel={setSelectedGradeLevel}
+                onChangeSubject={setSelectedSubject}
+                onSelectSession={selectSession}
+                onUpdateSession={updateSession}
+                onCreateSession={createSession}
+                onDeleteSession={deleteSession}
+                onArchiveSession={archiveSession}
+                onNavigateTab={setActiveTab}
+                swipeGradingEnabled={swipeGradingEnabled}
+                onUpdateSwipeGradingEnabled={updateSwipeGradingEnabled}
+              />
+            )}
+
+            <Suspense fallback={<TabLoadingFallback />}>
+              {activeTab === 'classes' && (
+                <ClassroomManager
+                  classrooms={classrooms}
+                  students={students}
+                  rubrics={rubrics}
+                  sessions={sessions}
+                  activeClassId={activeClassId}
+                  onSelectClass={selectClassroom}
+                  onAddClassroom={addClassroom}
+                  onUpdateClassroom={updateClassroom}
+                  onDeleteClassroom={deleteClassroom}
+                  onAddStudents={addStudents}
+                  onUpdateStudent={updateStudent}
+                  onDeleteStudent={deleteStudent}
+                />
+              )}
+
+              {activeTab === 'rubrics' && (
+                <RubricBuilder
+                  rubrics={filteredRubricsForBuilder}
+                  allRubrics={rubrics}
+                  catalogSummaries={rubricCatalogSummaries}
+                  sessions={sessions}
+                  classrooms={classrooms}
+                  students={students}
+                  selectedGradeLevel={selectedGradeLevel}
+                  selectedSubject={selectedSubject}
+                  onChangeGradeLevel={setSelectedGradeLevel}
+                  onChangeSubject={setSelectedSubject}
+                  onSaveRubric={saveRubric}
+                  onDeleteRubric={deleteRubric}
+                />
+              )}
+
+              {activeTab === 'reports' && (
+                <ProgressAndReports
+                  classrooms={classrooms}
+                  students={students}
+                  rubrics={rubrics}
+                  sessions={activeSessions}
+                  activeClassId={activeClassId}
+                  onSelectClass={selectClassroom}
+                  onUpdateSession={updateSession}
+                  onDeleteSession={deleteSession}
+                  onArchiveSession={archiveSession}
+                  onNavigateTab={setActiveTab}
+                  institutionSettings={institutionSettings}
+                />
+              )}
+
+              {activeTab === 'archive' && (
+                <ArchivePanel
+                  classrooms={classrooms}
+                  students={students}
+                  rubrics={rubrics}
+                  sessions={sessions}
+                  onRestore={(id) => archiveSession(id, false)}
+                  onDelete={deleteSession}
+                />
+              )}
+
+              {activeTab === 'settings' && (
+                <SettingsPanel
+                  institutionSettings={institutionSettings}
+                  onUpdateSettings={updateInstitutionSettings}
+                  themeMode={themeMode}
+                  onUpdateThemeMode={updateThemeMode}
+                  swipeGradingEnabled={swipeGradingEnabled}
+                  onUpdateSwipeGradingEnabled={updateSwipeGradingEnabled}
+                  onMigrateSpeakingScores={migrateExistingSpeakingScores}
+                />
+              )}
+            </Suspense>
+          </>
         )}
-
-        <Suspense fallback={<TabLoadingFallback />}>
-          {activeTab === 'classes' && (
-            <ClassroomManager
-              classrooms={classrooms}
-              students={students}
-              rubrics={rubrics}
-              sessions={sessions}
-              activeClassId={activeClassId}
-              onSelectClass={selectClassroom}
-              onAddClassroom={addClassroom}
-              onUpdateClassroom={updateClassroom}
-              onDeleteClassroom={deleteClassroom}
-              onAddStudents={addStudents}
-              onUpdateStudent={updateStudent}
-              onDeleteStudent={deleteStudent}
-            />
-          )}
-
-          {activeTab === 'rubrics' && (
-            <RubricBuilder
-              rubrics={filteredRubricsForBuilder}
-              allRubrics={rubrics}
-              catalogSummaries={rubricCatalogSummaries}
-              sessions={sessions}
-              classrooms={classrooms}
-              students={students}
-              selectedGradeLevel={selectedGradeLevel}
-              selectedSubject={selectedSubject}
-              onChangeGradeLevel={setSelectedGradeLevel}
-              onChangeSubject={setSelectedSubject}
-              onSaveRubric={saveRubric}
-              onDeleteRubric={deleteRubric}
-            />
-          )}
-
-          {activeTab === 'reports' && (
-            <ProgressAndReports
-              classrooms={classrooms}
-              students={students}
-              rubrics={rubrics}
-              sessions={activeSessions}
-              activeClassId={activeClassId}
-              onSelectClass={selectClassroom}
-              onUpdateSession={updateSession}
-              onDeleteSession={deleteSession}
-              onArchiveSession={archiveSession}
-              onNavigateTab={setActiveTab}
-              institutionSettings={institutionSettings}
-            />
-          )}
-
-          {activeTab === 'archive' && (
-            <ArchivePanel
-              classrooms={classrooms}
-              students={students}
-              rubrics={rubrics}
-              sessions={sessions}
-              onRestore={(id) => archiveSession(id, false)}
-              onDelete={deleteSession}
-            />
-          )}
-
-          {activeTab === 'settings' && (
-            <SettingsPanel
-              institutionSettings={institutionSettings}
-              onUpdateSettings={updateInstitutionSettings}
-              themeMode={themeMode}
-              onUpdateThemeMode={updateThemeMode}
-              swipeGradingEnabled={swipeGradingEnabled}
-              onUpdateSwipeGradingEnabled={updateSwipeGradingEnabled}
-              onMigrateSpeakingScores={migrateExistingSpeakingScores}
-            />
-          )}
-        </Suspense>
       </main>
 
       {showDataModal && (

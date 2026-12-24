@@ -137,18 +137,26 @@ export const EvaluationSessionHeader: React.FC<
             className="ink-input px-3 py-2 text-sm font-semibold max-w-xs sm:max-w-md cursor-pointer"
           >
             {visibleSessions.map((ses) => {
-              const clsNames = classrooms
+              const targetClassNames = classrooms
                 .filter((c) =>
                   (ses.classIds && ses.classIds.length > 0
                     ? ses.classIds
                     : [ses.classId]
                   ).includes(c.id)
                 )
-                .map((c) => c.name)
-                .join('+');
+                .map((c) => c.name);
+              const sessionTitle = (ses.title || '').trim() || 'Oturum';
+              const classSummary =
+                targetClassNames.length === 0
+                  ? ''
+                  : targetClassNames.length <= 2
+                    ? targetClassNames.join(', ')
+                    : `${targetClassNames[0]} +${targetClassNames.length - 1}`;
               return (
                 <option key={ses.id} value={ses.id}>
-                  {compactToMaxWords(`${clsNames} ${formatSessionTitle(ses.title)}`, 3)}
+                  {classSummary
+                    ? `${sessionTitle} — ${classSummary}`
+                    : sessionTitle}
                 </option>
               );
             })}

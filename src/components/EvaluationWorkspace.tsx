@@ -1,4 +1,4 @@
-import React, { Suspense, lazy } from 'react';
+import React from 'react';
 import { IndividualEvaluationView } from './evaluation/IndividualEvaluationView.tsx';
 import { SwipeCardEvaluationView } from './evaluation/SwipeCardEvaluationView.tsx';
 import { ClassScoreDistributeBar } from './evaluation/ClassScoreDistributeBar.tsx';
@@ -17,31 +17,9 @@ import {
   type EvaluationWorkspaceProps,
 } from './evaluation/useEvaluationController.ts';
 
-const FastEvaluationView = lazy(() =>
-  import('./evaluation/FastEvaluationView.tsx').then((m) => ({
-    default: m.FastEvaluationView,
-  }))
-);
-const MatrixEvaluationView = lazy(() =>
-  import('./evaluation/MatrixEvaluationView.tsx').then((m) => ({
-    default: m.MatrixEvaluationView,
-  }))
-);
-const GroupEvaluationView = lazy(() =>
-  import('./evaluation/GroupEvaluationView.tsx').then((m) => ({
-    default: m.GroupEvaluationView,
-  }))
-);
-
-const ViewLoadingFallback = (
-  <div
-    className="w-full py-20 flex items-center justify-center"
-    role="status"
-    aria-label="Yükleniyor"
-  >
-    <div className="w-5 h-5 border-2 border-[var(--ink-rule-strong)] border-t-[var(--accent-stamp)] animate-spin rounded-[2px]" />
-  </div>
-);
+import { FastEvaluationView } from './evaluation/FastEvaluationView.tsx';
+import { MatrixEvaluationView } from './evaluation/MatrixEvaluationView.tsx';
+import { GroupEvaluationView } from './evaluation/GroupEvaluationView.tsx';
 
 export const EvaluationWorkspace: React.FC<EvaluationWorkspaceProps> = (
   props
@@ -94,21 +72,19 @@ export const EvaluationWorkspace: React.FC<EvaluationWorkspaceProps> = (
     return (
       <>
         <EvaluationOverlays controller={controller} />
-        <Suspense fallback={ViewLoadingFallback}>
-          {controller.fastFlowSubMode === 'matrix' ? (
-            <MatrixEvaluationView
-              controller={controller}
-              distributeControl={compactDistributeControl}
-              downloadControl={downloadControl}
-            />
-          ) : (
-            <FastEvaluationView
-              controller={controller}
-              distributeControl={compactDistributeControl}
-              downloadControl={downloadControl}
-            />
-          )}
-        </Suspense>
+        {controller.fastFlowSubMode === 'matrix' ? (
+          <MatrixEvaluationView
+            controller={controller}
+            distributeControl={compactDistributeControl}
+            downloadControl={downloadControl}
+          />
+        ) : (
+          <FastEvaluationView
+            controller={controller}
+            distributeControl={compactDistributeControl}
+            downloadControl={downloadControl}
+          />
+        )}
       </>
     );
   }
@@ -145,9 +121,7 @@ export const EvaluationWorkspace: React.FC<EvaluationWorkspaceProps> = (
       )}
 
       {activeSession.mode === 'group' && (
-        <Suspense fallback={ViewLoadingFallback}>
-          <GroupEvaluationView controller={controller} />
-        </Suspense>
+        <GroupEvaluationView controller={controller} />
       )}
 
       <EvaluationDeleteSessionModal controller={controller} />
